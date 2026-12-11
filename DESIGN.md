@@ -42,8 +42,8 @@ There are four file types, each with its own `$schema` URL. settle determines th
 |---|---|---|
 | `windows-machine` | Per machine | Must run elevated |
 | `windows-user` | Per user | Must run unelevated, in the session of the account being configured |
-| `edge` | Per user (browser profile) | Must run unelevated, in the user's session |
-| `chrome` | Per user (browser profile) | Must run unelevated, in the user's session |
+| `edge` | Per user: browser-wide settings and the last-used profile | Must run unelevated, in the user's session |
+| `chrome` | Per user: browser-wide settings and the last-used profile | Must run unelevated, in the user's session |
 
 The boundary is the product, not "ships with Windows". Edge and Chrome are separate file types that share one Chromium implementation underneath.
 
@@ -51,15 +51,37 @@ Machine and user scopes stay separate because the main use case is several Windo
 
 Schema URLs carry a version (for example `.../windows-user/v1.json`). Adding keys is a non-breaking change. Renaming or removing keys is breaking. Because unknown keys are errors, an older settle will reject a file that uses a newer key, so that error message must say a newer version of settle may support the key.
 
-Illustrative user file (the top-level shape is still open):
+Example user file (drafts covering every setting in the original notes are in the [appendix](#appendix-draft-settings-for-the-original-notes)):
 
 ```json
 {
   "$schema": "https://example.invalid/settle/windows-user/v1.json",
-  "autoPlay": { "enabled": false },
-  "lockScreen": { "showTips": false }
+  "autoPlay": false,
+  "taskbar": { "search": false, "taskView": false },
+  "ads": { "lockScreen": false, "start": false }
 }
 ```
+
+## Settings file shape
+
+Top-level keys are features. These rules keep files readable in IntelliSense and keys stable while Windows moves its UI around.
+
+1. **Features, with an on/off shorthand.** A feature's on/off switch can be written as a scalar: `"autoPlay": false`. This applies only when the setting's UI label names the feature itself (AutoPlay, SmartScreen, Do Not Track), not one behaviour of it ("store my activity history on this device"). A feature with other settings is an object, and its switch, if it has one, is `enabled` in that form. A scalar-only feature can gain the object form later without breaking files. `false` changes only the switch, never the feature's other settings. The CLI, the state file, and output name the switch by the feature path (`autoPlay`) in either form. The shorthand is provisional: revisit it if settings keep straining it.
+2. **Nesting follows the feature, not the UI.** Settings move between Control Panel and the Settings app across releases, so keys never name the UI that hosts a setting; manual steps in `x-settle` carry the UI path. At most three levels, not counting the browser files' `browser` and `profile` sections.
+3. **No catch-all groups, except `ads`.** Groups like "privacy" are UI grab bags. `ads` is the one deliberate exception, because making promotional toggles easy to find and turn off is a core reason to use settle. Each ad setting lives only under `ads`, named after where the ads appear (`ads.lockScreen`, `ads.start`). A setting belongs there if it promotes a product, service, or content from Microsoft or a partner. There is no `"ads": false` for all of them: after an upgrade that adds an ad setting, the same file would change a setting it never named. The README offers a snippet instead.
+4. **Booleans say what is on when true.** No `disable*` or `hide*` keys.
+5. **Off is `false`.** If a setting has several "on" choices, its value is `false` or the choice's name (`"search": false`, `"search": "box"`); `true` is invalid there because it doesn't say which. Where no choice means off, values stay words (`"frequency": "never"`, `"location": "block"`).
+6. **Known collections are objects of booleans.** Optional features, startup apps, search engines, and extensions are keyed by IDs that settle defines, never arrays or raw system identifiers. Files stay sparse, each item restores on its own, and a file can target only items settle knows.
+7. **Same Chromium preference, same key** in the edge and chrome schemas. Each browser's UI wording goes in the description, so a shared key may not match one browser's label (Edge's "basic info" is `addresses`).
+8. **camelCase, with acronyms as words** (`thisPc`, `voip`, `wmic`). Enum values are lowerCamel forms of the UI's option names.
+
+Names avoid version numbers that change (`netFramework4AdvancedServices`, not 4.8) and prefer current branding over guessing at future names (`windowsSecurity`, not `defenderAntivirus`); renames go through schema versions.
+
+**Special accounts** are named sections in the machine file, because users see them as machine settings and changing them needs elevation. `systemAccounts` holds the values that Control Panel's "Copy settings" writes for the welcome screen and system accounts. The file holds explicit values; settle never copies from the account running it, because the result would depend on who ran it and check would have nothing to compare against.
+
+**No one-off actions.** Every setting has a state that check can read. Clearing activity history, search history, or File Explorer history is not a setting, so settle does not do it.
+
+**Scope follows storage, not where the notes put it.** Every account, including the system accounts, has its own regional format and input language hotkeys. The user file sets the current user's; the machine file's `systemAccounts` section sets the system accounts'. The original notes set them in the machine pass only because of the "Copy settings" step. Each setting's scope is confirmed with Process Monitor when it is implemented. Moving a setting between file types is free until v1 schemas are published, and breaking afterwards.
 
 ## Semantics
 
@@ -68,6 +90,8 @@ Illustrative user file (the top-level shape is still open):
 **Feature absence.** Each setting has an explicit presence probe; absence is never inferred from missing storage. Each setting declares which of its values absence satisfies, usually only the "off" value. The default is that absence satisfies nothing. A satisfied value on a machine without the feature is a silent success (for example `widgets: off` where there are no widgets). An unsatisfiable value is an error. If the feature exists but its storage moved, that is an "unsupported on this build" error, not absence. A feature that moves elsewhere in a future build gets a new setting at its new location.
 
 **No `default` value.** Files use explicit values only. Defaults vary by edition, build, OEM image, region, and upgrade path, and cannot be verified comprehensively. Instead, the docs show the stock values recorded from verification runs on clean installs, so users who want stock behavior can copy the value.
+
+**Child settings.** When a parent toggle is off and the UI greys out its children, check reports and apply writes each child's stored value, which is what takes effect when the parent is turned back on. Policy is different: there the effective value counts, as described next.
 
 **Effective state and policy.** Getters report the effective state, including whether a policy controls the setting. If the effective value matches the file, the setting is satisfied regardless of why, and settle writes nothing. If a policy forces a different value, that is an error, because writing the preference would succeed without taking effect. With `--skip-policy-controlled`, such settings are skipped instead (listed with `-v`, exit 0). This lets one file work both on personal machines and on managed ones such as a work PC. When a policy later stops controlling a setting, the next run applies it. If a policy that happened to match is removed, the underlying preference may differ; check reports that drift, and re-running fixes it.
 
@@ -109,7 +133,11 @@ Partial apply after a runtime failure is accepted. Applying is idempotent, so fi
 
 ## Write paths and manual steps
 
-Each setting's write path is `direct`, `uia`, or `manual`. Without `--enable-uia`, apply performs everything else, then exits 1 listing the UIA settings with their manual steps. Manual-only settings are always listed with their steps. Examples include settings behind OS re-authentication (secure-desktop prompts cannot be automated) and Start pins: settle can read the current pins, so check works, but writing them is blocked.
+Each setting's write path is `direct`, `uia`, or `manual`. Prefer `direct` wherever possible, then `uia`; `manual` is the last resort, and the setting's `x-settle` says why. Automating settings is the point of settle. The write path can differ by direction or value: uninstalling an optional feature is direct but reinstalling it may need a download, and removing a browser extension may need UIA while reinstalling it is manual.
+
+A setting whose current value cannot be read without the UI is not a settle setting. The docs keep a list of known unsupported settings with the reasons, so nobody re-investigates them.
+
+Without `--enable-uia`, apply performs everything else, then exits 1 listing the UIA settings with their manual steps. Manual-only settings are always listed with their steps. Examples include settings behind OS re-authentication (secure-desktop prompts cannot be automated) and Start pins: settle can read the current pins, so check works, but writing them is blocked.
 
 Manual steps hold the UI path and the `ms-settings:` URI when one exists, are tagged with the builds they were verified on, and are English-only in v1. They enable a possible future walkthrough mode that opens each page and tells the user what to change.
 
@@ -122,6 +150,20 @@ Protected storage (Defender settings under Tamper Protection, driver-protected k
 **Unprotected preferences.** settle edits the profile's `Preferences` file or databases (search engines live in SQLite) with the browser fully closed, including background and startup-boost processes. If the browser is running, settle fails before writing anything. It never kills the browser unasked.
 
 **Integrity-protected preferences** (for example search engine, homepage, startup pages) are never edited directly. Such edits appear to succeed but are detected and reset on the next launch. settle never computes integrity hashes, since that is a browser-hijacker technique. These settings use UIA on the browser's settings pages when `--enable-uia` is set, or manual steps otherwise.
+
+**File shape and profiles.** A browser file has two sections: `browser` for browser-wide settings (Local State or registry) and `profile` for per-profile settings:
+
+```json
+{
+  "$schema": "https://example.invalid/settle/edge/v1.json",
+  "browser": { "startupBoost": false, "backgroundApps": false },
+  "profile": { "doNotTrack": true, "smartScreen": false }
+}
+```
+
+The `profile` section applies to the profile the browser last used, the way a user file applies to the account running settle. To configure another profile, open it, close the browser, and run settle again; a file meant only for that profile leaves out `browser`. Files never name profiles. settle never creates profiles: on an account where the browser has never run, it tells the user to open and close the browser once. `-v` names the profile settle configured. The state file identifies profiles by folder, which, unlike the visible name, does not change. `restore` and `forget` act on the browser-wide settings and the last-used profile, as they act on the current user. v1 supports the Stable channel only.
+
+Rationale: targeting by context matches user files, keeps profile names and keywords out of files, and lets one file serve every account in a household. Browser-wide and per-profile settings share one file because, unlike machine and user settings, they run in the same context (unelevated, same session, browser closed); separate file types would be very unbalanced for now. Revisit if that changes.
 
 **No remote debugging protocol**, unless a serious roadblock makes it worth revisiting. Recent Chrome versions ignore remote debugging on the default profile anyway.
 
@@ -139,6 +181,8 @@ settle keeps one state file per scope: user scope under `%LOCALAPPDATA%\settle\`
 | Equals the original | Already restored; entry dropped silently |
 | Anything else | Conflict reported with all values. Resolve by setting either value by hand, `restore --force <key>`, or `forget <key>` |
 
+Check is required for every setting; restore is not. When settle cannot put a value back itself (for example, a removed browser extension), the setting's `x-settle` carries restore steps or says restore is impossible. `settle restore` lists it with those steps (exit 1) and keeps its entry. Once the user has followed the steps, the next restore finds the original value and drops the entry, as in the table above; `settle forget <key>` drops it without restoring. Restore compares only the key's value, so anything the value does not capture (for example, a reinstalled extension's data) is outside what restore promises.
+
 Apply is unconditional, because it acts on explicit current intent. Restore is conditional, because it acts on recorded state that may be stale. The asymmetry is intentional. Restore shares the engine with apply (a write with a per-key precondition), including partial-result reporting and exit codes.
 
 A "track" command was rejected: under these rules it would restore values to what they already are, and it would violate the ownership principle. A sparse `settle snapshot <file>` (current values of the keys in a file, written as a normal settings file) may be added later if a need appears.
@@ -148,7 +192,7 @@ A "track" command was rejected: under these rules it would restore values to wha
 Each feature is a folder holding a hand-authored schema fragment and C# classes. Schema fragments use an `x-settle` extension for user-facing metadata, with its own meta-schema so that authoring metadata also gets IntelliSense. A build step assembles each file type's schema from the fragments. Tests cross-check schema and code: every schema leaf has exactly one owning implementation, types match, and every implementation's key exists in the schema.
 
 ```json
-"enabled": {
+"autoPlay": {
   "type": "boolean",
   "markdownDescription": "Whether AutoPlay runs when you insert media or connect a device.",
   "x-settle": {
@@ -163,7 +207,7 @@ Each feature is a folder holding a hand-authored schema fragment and C# classes.
 ```
 
 ```csharp
-[SettingKey("windows-user", "autoPlay.enabled")]
+[SettingKey("windows-user", "autoPlay")]
 sealed class AutoPlayEnabled : RegistryBoolSetting
 {
     protected override RegistryValue Location { get; } = new(
@@ -179,7 +223,12 @@ The registry location and source in this example are illustrative and have not y
 
 Shared base classes cover the common patterns, so simple registry settings stay a few lines. Implementation details (storage, presence probe, which values absence satisfies, write path) live in code. User-facing facts (manual steps, sources, user-visible side effects, whether a setting syncs) live in `x-settle`. Validate this split with the first two or three settings (suggested: an AutoPlay toggle, the regional-format batch, and one browser setting) before writing the rest.
 
-**Batching.** A setting owns either a leaf or a subtree of the schema. Ownership never overlaps. Values that must change together are one setting with an object value, for example `regionalFormat: { shortDate, longDate, shortTime, longTime }`, which is one schema object and one implementation.
+**Batching.** A batch is one implementation that owns several keys. Use one only when the writes must happen in a set order or together:
+- `regionalFormat`: a future `locale` must be written before the formats, because changing it resets them.
+- `inputLanguageHotkeys`: moving a key combination from one hotkey to the other passes through an invalid state if written one at a time.
+- A parent toggle and the children the UI greys out when it is off: UIA must change the children before turning the parent off, and may need to turn the parent on briefly to change a child.
+
+A rule about which combinations are valid is validation, not a batch (for example, Spotlight with `ads.lockScreen: false`). A batch may own any set of keys, not only a subtree; a parent and its children can span groups (Edge's "buy now, pay later" appears to be a child of "Save and fill payment info" but lives under `ads`). Ownership never overlaps. Batches are invisible outside the code: files, the state file, and CLI keys always name individual keys, and restoring one key of a batch is the batch's job.
 
 **Discovery.** Use Process Monitor filtered to registry writes and deletes from `SystemSettings.exe` and `explorer.exe`, rather than before-and-after snapshot diffs, which are noisy. Debloat and privacy tools are useful research references; check licenses before porting anything.
 
@@ -205,11 +254,222 @@ C#, published as a single file with Native AOT for fast startup. UIA lives in a 
 
 | Topic | Notes |
 |---|---|
-| Top-level schema shape | Feature names and nesting for each file type; draft against the original setup notes (`Windows 11 Machine Setup.txt`, `Windows 11 User Setup.txt`) |
-| Browser profiles | Default profile only, all profiles, or named profiles; browser channels (Beta, Dev, Canary) have separate profile folders |
 | Schema hosting | GitHub Pages (stable URL) or raw GitHub links (tied to a branch) |
 | Platform | .NET version; x64 and ARM64 builds |
 | Distribution | Code signing (unsigned binaries meet SmartScreen and Defender friction); license |
-| New-user defaults | Whether to support the Default user profile (the original notes' "copy settings to new user accounts" step) |
+| New-user defaults | Whether to support the Default user profile (the original notes' "copy settings to new user accounts" step). If supported, it is a named section in the machine file. The Default profile is a full user hive, but Windows rewrites some user settings at first sign-in, so each setting would need verifying |
+| Browser channels | Beta, Dev, and Canary have separate profile folders; v1 is Stable only. A `channel` key can be added later without breaking files |
+| Browser-closing flag | Startup boost keeps Edge running, but settle needs it closed. An opt-in flag (perhaps `--enable-browser-restart`) would close it. When added, rename the other opt-in flags (`--enable-uia`, `--allow-sync`, `--restart-explorer`) to one consistent pattern |
+| Browser sign-out | Chrome `signIn: false` signs out a signed-in user; it may need its own opt-in, like sync |
+| Key qualification | How `restore --force` and `forget` say which file type a key belongs to, since one scope can hold the same key twice (`doNotTrack` in both edge and chrome) |
 | State file | Name of the opt-out flag |
 | Snapshot | Whether `settle snapshot <file>` is worth adding |
+
+## Appendix: draft settings for the original notes
+
+Draft key names covering every setting in `docs/notes/`, following [Settings file shape](#settings-file-shape). They move to `docs/examples/` once schemas exist.
+
+**windows-machine**
+
+```json
+{
+  "$schema": "https://example.invalid/settle/windows-machine/v1.json",
+  "optionalFeatures": {
+    "extendedThemeContent": false,
+    "facialRecognition": false,
+    "internetExplorerMode": false,
+    "mathRecognizer": false,
+    "printManagement": false,
+    "stepsRecorder": false,
+    "wmic": false,
+    "windowsMediaPlayerLegacy": false,
+    "windowsPowerShellIse": false,
+    "wordPad": false
+  },
+  "windowsFeatures": {
+    "netFramework4AdvancedServices": false,
+    "mediaFeatures": false,
+    "windowsPowerShell2": false,
+    "workFoldersClient": false
+  },
+  "startupApps": { "windowsSecurityNotificationIcon": false },
+  "windowsSecurity": {
+    "informationalNotifications": false,
+    "cloudDeliveredProtection": false,
+    "automaticSampleSubmission": false
+  },
+  "systemAccounts": {
+    "regionalFormat": {
+      "shortDate": "yyyy-MM-dd",
+      "longDate": "dddd, dd MMMM yyyy",
+      "shortTime": "HH:mm",
+      "longTime": "HH:mm:ss"
+    }
+  }
+}
+```
+
+**windows-user**
+
+```json
+{
+  "$schema": "https://example.invalid/settle/windows-user/v1.json",
+  "ads": {
+    "lockScreen": false,
+    "start": false,
+    "search": false,
+    "settingsApp": false,
+    "tips": false,
+    "finishSetup": false,
+    "welcomeExperience": false
+  },
+  "notifications": {
+    "onLockScreen": false,
+    "remindersAndVoipCallsOnLockScreen": false
+  },
+  "clipboard": { "suggestedActions": false },
+  "autoPlay": false,
+  "lockScreen": {
+    "background": "picture",
+    "backgroundOnSignInScreen": false
+  },
+  "start": {
+    "layout": "morePins",
+    "recentlyAddedApps": false
+  },
+  "taskbar": { "search": false, "taskView": false, "widgets": false },
+  "shareAcrossDevices": false,
+  "startupApps": { "microsoftEdge": false },
+  "gameBar": { "openWithController": false },
+  "windowsSecurity": { "accountProtectionNotifications": false },
+  "feedback": { "frequency": "never" },
+  "activityHistory": { "storeOnDevice": false },
+  "search": {
+    "microsoftAccountContent": false,
+    "workOrSchoolContent": false,
+    "deviceHistory": false
+  },
+  "appPermissions": { "unpairedDevices": false },
+  "fileExplorer": {
+    "openTo": "thisPc",
+    "recentFiles": false,
+    "frequentFolders": false,
+    "officeComFiles": false
+  },
+  "regionalFormat": {
+    "shortDate": "yyyy-MM-dd",
+    "longDate": "dddd, dd MMMM yyyy",
+    "shortTime": "HH:mm",
+    "longTime": "HH:mm:ss"
+  },
+  "inputLanguageHotkeys": {
+    "switchInputLanguage": false,
+    "switchKeyboardLayout": false
+  }
+}
+```
+
+**edge**
+
+```json
+{
+  "$schema": "https://example.invalid/settle/edge/v1.json",
+  "browser": {
+    "startupBoost": false,
+    "backgroundApps": false
+  },
+  "profile": {
+    "ads": {
+      "newTabPage": false,
+      "shopping": false,
+      "copilotShopping": false,
+      "discover": false,
+      "nonprofitCauses": false,
+      "rewards": false,
+      "buyNowPayLater": false
+    },
+    "windowsIntegration": { "shareBrowsingData": false },
+    "passwords": { "offerToSave": false, "saveAutomatically": false, "autofill": false },
+    "payments": {
+      "saveAndFill": false,
+      "saveAutomatically": false,
+      "expressCheckout": false,
+      "allowSitesToCheck": false
+    },
+    "addresses": { "saveAndFill": false, "fillSignUpForms": false },
+    "memberships": { "saveAndFill": false },
+    "doNotTrack": true,
+    "smartScreen": false,
+    "typoProtection": false,
+    "navigationErrors": { "useWebService": false, "suggestSimilarSites": false },
+    "findOnPage": { "relatedMatches": false },
+    "tabOrganization": false,
+    "search": { "engines": { "google": false, "yahoo": false, "duckDuckGo": false } },
+    "addressBar": {
+      "searchAndSiteSuggestions": false,
+      "localSuggestions": true,
+      "searchFilters": false
+    },
+    "sidebar": {
+      "alwaysShow": false,
+      "personalizeTopSites": false,
+      "appNotifications": false,
+      "copilot": {
+        "showButton": false,
+        "openAutomatically": false,
+        "pageContentAccess": false
+      },
+      "search": { "openAutomatically": false },
+      "games": { "openAutomatically": false, "pageUrlAccess": false },
+      "microsoft365": { "openAutomatically": false },
+      "outlook": { "openAutomatically": false }
+    },
+    "newTabPage": {
+      "quickLinks": false,
+      "weather": false,
+      "content": false,
+      "preload": false
+    },
+    "siteSettings": { "protectedContentIds": false }
+  }
+}
+```
+
+**chrome**
+
+```json
+{
+  "$schema": "https://example.invalid/settle/chrome/v1.json",
+  "browser": { "backgroundApps": false },
+  "profile": {
+    "signIn": false,
+    "addressBar": { "improveSearchSuggestions": false },
+    "passwords": { "offerToSave": false, "signInAutomatically": false, "breachWarnings": false },
+    "payments": { "saveAndFill": false, "allowSitesToCheck": false },
+    "addresses": { "saveAndFill": false },
+    "doNotTrack": true,
+    "adPrivacy": { "adTopics": false, "siteSuggestedAds": false, "adMeasurement": false },
+    "siteSettings": { "location": "block" },
+    "preloadPages": false,
+    "search": {
+      "defaultEngine": "bing",
+      "engines": { "google": false, "yahoo": false, "duckDuckGo": false, "yandex": false }
+    },
+    "extensions": { "googleDocsOffline": false }
+  }
+}
+```
+
+Notes on the drafts:
+
+- "Print and Document Services" is omitted until the maintainer checks which items were removed.
+- Edge's new tab page "Layout: Custom" follows from changing its options, so it is not a setting.
+- Chrome's ad privacy settings control how websites target ads, not ads from Google, so they are `adPrivacy`, not `ads`.
+
+To verify when implementing (current beliefs, not findings):
+
+- Which accounts "Copy settings" writes (believed: LocalSystem, LocalService, NetworkService), and whether the sign-in screen reads its formats from them. Also whether it copies input language hotkeys; if so, `systemAccounts` gains `inputLanguageHotkeys`.
+- Scope: account protection notifications (believed per-user), the Windows Security notification icon (believed machine), the lock screen background on the sign-in screen, and Edge's protected content IDs (possibly browser-wide).
+- Overlap: `windowsFeatures.mediaFeatures` and `optionalFeatures.windowsMediaPlayerLegacy` may control the same component.
+- Likely not direct: Defender cloud-delivered protection and sample submission (Tamper Protection; try UIA in Windows Sandbox first, because automating Windows Security may look like malware), `taskbar.widgets`, `lockScreen.background` and `backgroundOnSignInScreen`, and Chrome's default search engine and extension removal. Edge's new tab page settings may be unreadable, which would make them unsupported.
+- Edge's Windows startup entry has a hashed value name, so it must be found by prefix.
