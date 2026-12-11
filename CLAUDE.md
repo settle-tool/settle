@@ -10,6 +10,10 @@ The Principles section, and anything DESIGN.md records as decided, changes only 
 
 Push back when something seems wrong, including the maintainer's own suggestions. When proposing designs, prefer concrete examples (sample settings files, sample code) over abstract descriptions.
 
+Work on a branch, never directly on master, and commit there as you go without asking; the branch and its commits are what the maintainer reviews. Ask before merging into master or pushing.
+
+Commit messages start with a short subject line written as a sentence, ending with a period. Credit Claude's contributions to code with a `Co-Authored-By` trailer, and to design with a plain sentence in the body (for example, "Drafted in a design discussion with Claude."). Other changes, such as edits to CLAUDE.md, get no credit.
+
 Don't adopt Microsoft DSC conventions beyond get/test/set unless explicitly agreed. Keep the engine simple, and call out generality creep (dependsOn, variables, expressions, runtime plugins) when it appears.
 
 ## Safety
