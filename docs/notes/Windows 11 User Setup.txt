@@ -1,0 +1,184 @@
+Settings
+* System
+  * Notifications
+    * Notifications
+      * Show notifications on the lock screen => unchecked
+      * Show reminders and incoming VoIP calls on the lock screen => unchecked
+    * Additional Settings
+      * Show the Windows welcome experience after updates and when signed in to show what's new and suggested => unchecked
+      * Suggest ways to get the most out of Windows and finish setting up this device => unchecked
+      * Get tips and suggestions when using Windows => unchecked
+    * Clipboard
+      * Suggested actions => Off
+* Bluetooth & devices
+  * AutoPlay
+    * Use AutoPlay for all media and devices => Off
+* Personalization
+  * Lock screen
+    * Personalize your lock screen => Picture
+      * Get fun facts, tips, tricks, and more on your lock screen => unchecked
+    * Show the lock screen background picture on the sign-in screen => Off
+  * Start
+    * Layout => More pins
+    * Show recently added apps => Off
+    * Show recommendations for tips, shortcuts, new apps, and more => Off
+  * Taskbar
+    * Search => Hide
+    * Task view => Off
+    * Widgets => Off
+* Apps
+  * Advanced app settings
+    * Share across devices => Off
+  * Startup
+    * Microsoft Edge => Off
+* Gaming
+  * Game Bar
+    * Allow your controller to open Game Bar => Off
+* Privacy & security
+  * Windows Security
+    * Open Windows Security
+      * Settings
+        * Manage notifications
+          * Get account protection notifications => Off, Dismiss
+  * General
+    * Show me suggested content in the Settings app => Off
+  * Diagnostics & feedback
+    * Feedback frequency => Never
+  * Activity history
+    * Activity History
+      * Store my activity history on this device => Off
+      * Clear activity history for this account => Clear history
+  * Search permissions
+    * Microsoft account => Off
+    * Work or school account => Off
+    * Search history on this device => Off
+    * History => Clear device search history
+    * Show search highlights => Off
+  * Other devices
+    * Communicate with unpaired devices => Off
+
+File Explorer
+* Options
+  * Open File Explorer to => This PC
+  * Show recently used files => unchecked
+  * Show frequently used folders => unchecked
+  * Show files from Office.com => unchecked
+  * Clear File Explorer history => Clear
+
+Microsoft Edge
+* Settings
+  * Profiles
+    * Microsoft Rewards
+      * Earn Microsoft Rewards in Microsoft Edge => Off
+      * Share browsing data with other Windows features => Off
+  * Microsoft Wallet
+    * Open Wallet
+      * Settings
+        * Automatically save payment info => Off
+        * Show Buy now, pay later option on sites when you shop => Off
+        * Show Express checkout on sites when you shop => Off
+        * Save and fill payment info => Off
+        * Automatically save passwords => Off
+        * Autofill passwords and passkeys => Off
+        * Offer to save passwords => Off
+        * Automatically fill my info on sign up forms => Off
+        * Save and fill basic info => Off
+        * Save and fill memberships => Off
+  * Privacy, search, and services
+    * Send "Do Not Track" requests => On
+    * Allow sites to check if you have payment methods saved => Off
+    * Microsoft Defender SmartScreen => Off
+    * Website typo protection => Off
+    * Use a web service to help resolve navigation errors => Off
+    * Suggest similar sites when a website can't be found => Off
+    * Save time and money with Shopping in Microsoft Edge => Off
+    * Show opportunities to support causes and nonprofits you care about => Off
+    * Get notifications of related things you can explore with Discover => Off
+    * Include related matches in Find on page => Off
+    * Let Microsoft Edge help keep your tabs organized => Off
+    * Address bar and search
+      * Manage search engines
+        * Yahoo! => Delete
+        * Google => Delete
+        * DuckDuckGo => Delete
+      * Search suggestions and filters
+        * Show me search and site suggestions using my typed characters => Off
+        * Show me suggestions from history, favorites and other data on this device using my typed characters => On
+        * Search filters => Off
+  * Sidebar
+    * Personalize my top sites in customize sidebar => Off
+    * Allow sidebar apps to show notifications => Off
+    * Copilot
+      * Always show sidebar => Off
+      * Automatically open Copilot in the sidebar => Off
+      * Allow Microsoft to access page content => Off
+      * Show shopping notifications => Off
+      * Show Copilot => Off
+    * Search
+      * Automatically open Search => Off
+    * Games
+      * Automatically open Casual Games in the side pane => Off
+      * Allow access to page URLs => Off
+    * Microsoft 365
+      * Automatically open Office in the side pane => Off
+    * Outlook
+      * Automatically open Outlook email context in the side pane => Off
+  * Start, home, and new tabs
+    * Customize
+      * Layout => Custom
+      * Quick links => Off
+      * Show sponsored links => Off
+      * Show weather => Off
+      * Content => Content Off
+    * Preload your new tab page for a faster experience => Off
+  * Cookies and site permissions
+    * Protected content IDs
+      * Allow identifiers for protected content (computer restart may be required) => Off
+  * System and performance
+    * Startup boost => Off
+    * Continue running background extensions and apps when Microsoft Edge is closed => Off
+
+Google Chrome
+* Settings
+  * You and Google
+    * Sync and Google Services
+      * Allow Chrome sign-in => Off
+      * Improve search suggestions => Off
+  * Autofill and passwords
+    * Google Password Manager
+      * Settings
+        * Offer to save passwords => Off
+        * Sign in automatically => Off
+    * Payment methods
+      * Save and fill payment methods => Off
+      * Allow sites to check if you have payment methods saved => Off
+    * Addresses and more
+      * Save and fill addresses => Off
+  * Privacy and security
+    * Third-party cookies
+      * Send a "Do Not Track" request with your browsing traffic => On
+    * Ad privacy
+      * Ad topics
+        * Ad topics => Off
+      * Site-suggested ads
+        * Site-suggested ads => Off
+      * Ad measurement
+        * Ad measurement => Off
+    * Security
+      * Warn you if passwords are exposed in a data breach => Off
+    * Site settings
+      * Location
+        * Don't allow sites to see your location => On
+  * Performance
+    * Preload pages => Off
+  * Search
+    * Search engine used in the address bar => Bing
+    * Manage search engines and site search
+      * Google => Delete
+      * Yahoo! => Delete
+      * DuckDuckGo => Delete
+      * Yandex => Delete
+  * System
+    * Continue running background apps when Chrome is closed => Off
+  * Extensions
+    * Google Docs Offline => Remove

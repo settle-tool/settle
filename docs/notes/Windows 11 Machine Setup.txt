@@ -1,0 +1,61 @@
+Settings
+* System
+  * Optional features
+    * Extended Theme Content => Uninstall
+    * Facial Recognition (Windows Hello) => Uninstall
+    * Internet Explorer mode => Uninstall
+    * Math Recognizer => Uninstall
+    * Print Management => Uninstall
+    * Steps Recorder => Uninstall
+    * WMIC => Uninstall
+    * Windows Media Player Legacy => Uninstall
+    * Windows PowerShell ISE => Uninstall
+    * WordPad => Uninstall
+* Apps
+  * Startup
+    * Windows Security notification icon => Off
+* Time & language
+  * Language & region
+    * Regional format
+      * Change formats
+        * Short date => yyyy-MM-dd
+        * Long date => dddd, d MMMM, yyyy
+        * Short time => HH:mm
+        * Long time => HH:mm:ss
+  * Typing
+    * Advanced keyboard settings
+      * Input language hot keys
+        * Change key sequence ...
+          * Switch Input Language => Not Assigned
+          * Switch Keyboard Layout => Not Assigned
+* Privacy & security
+  * Windows Security
+    * Open Windows Security
+      * Settings
+        * Manage notifications
+          * Get informational notifications => Off, Dismiss
+            * Virus & threat protection settings
+              * Cloud-delivered protection => Off
+              * Automatic sample submission => Off
+          * Get account protection notifications => Off, Dismiss
+
+Control Panel
+* Clock and Region
+  * Change date, time, or number formats
+    * Additional settings ...
+      * Date
+        * Long date => dddd, dd MMMM yyyy
+    * Apply
+    * Administrative
+      * Copy settings ...
+        * Welcome screen and system accounts => checked
+        * New user accounts => checked
+        * OK
+* Programs
+  * Turn Windows features on or off
+    * .NET Framework 4.8 Advanced Services => unchecked
+    * Media Features => unchecked
+    * Print and Document Services
+    * Windows PowerShell 2.0 => unchecked
+    * Work Folders Client => unchecked
+    * OK
