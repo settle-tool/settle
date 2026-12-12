@@ -30,3 +30,5 @@ Everything committed must be publishable. That means no usernames, machine names
 
 - `DESIGN.md` — design, principles, and decisions
 - `docs/notes/` — the original setup notes the first settings come from
+- `src/Settle/` — the product binary
+- `tests/Settle.Tests/` — its tests
