@@ -41,13 +41,17 @@ There are four file types, each with its own `$schema` URL. settle determines th
 | File type | Scope | Elevation |
 |---|---|---|
 | `windows-machine` | Per machine | Must run elevated |
-| `windows-user` | Per user | Must run unelevated, in the session of the account being configured |
-| `edge` | Per user: browser-wide settings and the last-used profile | Must run unelevated, in the user's session |
-| `chrome` | Per user: browser-wide settings and the last-used profile | Must run unelevated, in the user's session |
+| `windows-user` | Per user | Must run as the account signed in to the session, elevated or not |
+| `edge` | Per user: browser-wide settings and the last-used profile | Must run as the account signed in to the session, elevated or not |
+| `chrome` | Per user: browser-wide settings and the last-used profile | Must run as the account signed in to the session, elevated or not |
 
 The boundary is the product, not "ships with Windows". Edge and Chrome are separate file types that share one Chromium implementation underneath.
 
-Machine and user scopes stay separate because the main use case is several Windows accounts per PC, each possibly with different user files. User-scope files must not be run elevated as a different account, because that writes to the admin's own registry hive instead of the target user's. settle errors when run in the wrong context.
+Machine and user scopes stay separate because the main use case is several Windows accounts per PC, each possibly with different user files. User-scope files must not be run as a different account, for example after a standard user enters an admin's credentials at a UAC prompt, because that writes to the admin's own registry hive instead of the target user's. settle compares the process's account with the account signed in to the session and errors when they differ ("This file configures the signed-in account, but settle is running as ADMIN. Run settle without 'Run as administrator'."). Elevation itself is allowed: an admin who approves a UAC prompt keeps the same account and hive, and with UAC disabled an admin cannot run unelevated at all. Processes settle launches in the user's session (an Explorer restart, a browser opened for UIA) start with the shell's unelevated token, because an elevated Explorer or browser is a real harm.
+
+**Platform.** Windows 11 or later. settle refuses to run on earlier builds (below 22000), because no verification records will ever exist for them.
+
+**Schema hosting.** The source lives in `settle-tool/settle`. Schemas are published to the organization's root GitHub Pages site (`https://settle-tool.github.io/windows-user/v1.json`), which GitHub serves only from a repository named `settle-tool/settle-tool.github.io`. When a release is tagged, a workflow in the source repository pushes the built schemas there with a deploy key, committing as a bot identity; published versions stay in place, so `v1.json` survives once `v2.json` exists. Rationale: release-tag publishing keeps editors from offering keys the released binary rejects; the organization keeps the maintainer's username out of every user's file; and the second repository buys a short URL that every user's file carries forever, for about 15 minutes of one-time setup and a deploy key that never expires. The alternative, Pages from the source repository itself, needs no secret but adds `/settle/` to every URL. The URL is only an identifier: settle embeds its schemas, matches `$schema` exactly against the URLs it knows, and never fetches them.
 
 Schema URLs carry a version (for example `.../windows-user/v1.json`). Adding keys is a non-breaking change. Renaming or removing keys is breaking. Because unknown keys are errors, an older settle will reject a file that uses a newer key, so that error message must say a newer version of settle may support the key.
 
@@ -55,7 +59,7 @@ Example user file (drafts covering every setting in the original notes are in th
 
 ```json
 {
-  "$schema": "https://example.invalid/settle/windows-user/v1.json",
+  "$schema": "https://settle-tool.github.io/windows-user/v1.json",
   "autoPlay": false,
   "taskbar": { "search": false, "taskView": false },
   "ads": { "lockScreen": false, "start": false }
@@ -85,7 +89,7 @@ Names avoid version numbers that change (`netFramework4AdvancedServices`, not 4.
 
 ## Semantics
 
-**Validation.** The whole file is validated before anything changes. Unknown keys are errors.
+**Validation.** The whole file is validated before anything changes. Unknown keys are errors. The code validates at runtime: each setting declares its value type, and settle walks the document itself, with no JSON Schema library in the binary. The schema exists for editors, and tests keep the two in sync. Rationale: good error messages matter, generic schema errors ("does not match oneOf") are poor for the scalar-or-object shorthand, and rules that span keys need code anyway. Schemas use draft-07 for the widest editor support; revisit if it gets in the way.
 
 **Feature absence.** Each setting has an explicit presence probe; absence is never inferred from missing storage. Each setting declares which of its values absence satisfies, usually only the "off" value. The default is that absence satisfies nothing. A satisfied value on a machine without the feature is a silent success (for example `widgets: off` where there are no widgets). An unsatisfiable value is an error. If the feature exists but its storage moved, that is an "unsupported on this build" error, not absence. A feature that moves elsewhere in a future build gets a new setting at its new location.
 
@@ -107,7 +111,17 @@ Names avoid version numbers that change (`netFramework4AdvancedServices`, not 4.
 | `settle forget <key>` | Keep the current value and stop tracking the key's original |
 | `settle forget --all` | Stop tracking all originals in this scope (changes no settings; `--all` must be explicit) |
 
-Flags: `--enable-uia`, `--allow-sync`, `--restart-explorer`, `--skip-policy-controlled`, `-v`, and `--json` (later).
+Flags: `--allow-uia`, `--allow-sync`, `--allow-explorer-restart`, `--skip-policy-controlled`, `-v`, and `--json` (later). Opt-in flags for actions with user impact all use the `--allow-*` pattern.
+
+**Key qualification.** A key is written `<fileType>:<path>`, where the path follows the file's own nesting, including a browser file's `browser` or `profile` section:
+
+```powershell
+settle forget windows-user:autoPlay
+settle restore --force chrome:profile.doNotTrack
+settle forget autoPlay        # accepted: only one file type in this scope has it
+```
+
+An unqualified key is accepted when exactly one file type in the scope has it; an ambiguous one is an error listing the candidates. The state file and output always use the qualified form, so a key can be pasted from output into a command. Windows file names cannot contain colons, so qualified keys never collide with file arguments.
 
 **Argument parsing.** Subcommand names always win; `settle ./check` forces a file named `check`. A lone argument that is not a subcommand and exists as a file is applied. Otherwise settle reports that no such file exists and, when the word is close to a subcommand, suggests it ("did you mean `settle check`?"). Extensionless files work, which matters for a possible future Linux version.
 
@@ -127,7 +141,7 @@ Flags: `--enable-uia`, `--allow-sync`, `--restart-explorer`, `--skip-policy-cont
 2. Verify the execution context (elevation and session) for the file type.
 3. Read pass: read each setting's effective state and skip the ones already satisfied. Each unsatisfied setting requests its preconditions on demand (browser running, sync on, UIA needed, policy control). Each precondition is evaluated at most once and cached. All preconditions are therefore known before the first write, but a fully satisfied file never pays for them; for example, it never checks whether the browser is running.
 4. Write, recording original values (see [Restore](#original-values-and-restore)).
-5. Aggregate side effects and report them. Explorer restarts only with `--restart-explorer`.
+5. Aggregate side effects and report them. Explorer restarts only with `--allow-explorer-restart`.
 
 Partial apply after a runtime failure is accepted. Applying is idempotent, so fixing the cause and re-running is the recovery. There is no generic re-read after writing; the effective-state getters and the UI verification tier cover the real failure modes.
 
@@ -137,7 +151,7 @@ Each setting's write path is `direct`, `uia`, or `manual`. Prefer `direct` where
 
 A setting whose current value cannot be read without the UI is not a settle setting. The docs keep a list of known unsupported settings with the reasons, so nobody re-investigates them.
 
-Without `--enable-uia`, apply performs everything else, then exits 1 listing the UIA settings with their manual steps. Manual-only settings are always listed with their steps. Examples include settings behind OS re-authentication (secure-desktop prompts cannot be automated) and Start pins: settle can read the current pins, so check works, but writing them is blocked.
+Without `--allow-uia`, apply performs everything else, then exits 1 listing the UIA settings with their manual steps. Manual-only settings are always listed with their steps. Examples include settings behind OS re-authentication (secure-desktop prompts cannot be automated) and Start pins: settle can read the current pins, so check works, but writing them is blocked.
 
 Manual steps hold the UI path and the `ms-settings:` URI when one exists, are tagged with the builds they were verified on, and are English-only in v1. They enable a possible future walkthrough mode that opens each page and tells the user what to change.
 
@@ -149,13 +163,13 @@ Protected storage (Defender settings under Tamper Protection, driver-protected k
 
 **Unprotected preferences.** settle edits the profile's `Preferences` file or databases (search engines live in SQLite) with the browser fully closed, including background and startup-boost processes. If the browser is running, settle fails before writing anything. It never kills the browser unasked.
 
-**Integrity-protected preferences** (for example search engine, homepage, startup pages) are never edited directly. Such edits appear to succeed but are detected and reset on the next launch. settle never computes integrity hashes, since that is a browser-hijacker technique. These settings use UIA on the browser's settings pages when `--enable-uia` is set, or manual steps otherwise.
+**Integrity-protected preferences** (for example search engine, homepage, startup pages) are never edited directly. Such edits appear to succeed but are detected and reset on the next launch. settle never computes integrity hashes, since that is a browser-hijacker technique. These settings use UIA on the browser's settings pages when `--allow-uia` is set, or manual steps otherwise.
 
 **File shape and profiles.** A browser file has two sections: `browser` for browser-wide settings (Local State or registry) and `profile` for per-profile settings:
 
 ```json
 {
-  "$schema": "https://example.invalid/settle/edge/v1.json",
+  "$schema": "https://settle-tool.github.io/edge/v1.json",
   "browser": { "startupBoost": false, "backgroundApps": false },
   "profile": { "doNotTrack": true, "smartScreen": false }
 }
@@ -234,11 +248,11 @@ A rule about which combinations are valid is validation, not a batch (for exampl
 
 ## Testing and verification
 
-**Fast tier** (every build): real reads and writes in a disposable environment, never on a developer's own machine. For each setting: check, apply, check passes, apply again changes nothing, and restore returns the original.
+**Fast tier** (every build): real reads and writes in a disposable environment, never on a developer's own machine. For each setting: check, apply, check passes, apply again changes nothing, and restore returns the original. The fast tier runs on GitHub Actions Windows runners, which are fresh VMs per job and free for public repositories, and locally in Windows Sandbox started by a script. Tests that write settings refuse to run unless a marker that only CI and the sandbox script set is present (for example `SETTLE_DISPOSABLE_ENVIRONMENT=1`), so the rule against touching a developer's machine is enforced in code. Whether a runner job counts as signed in to an interactive session, which user-scope files require, needs a spike; the product binary never gets a bypass for its context check.
 
 **UI tier**: apply a value with settle, then use UIA to follow the setting's manual path and assert that the UI shows the same value. This verifies both the mapping and the manual steps, which tend to break together on new builds. UIA in tests does not conflict with "check never uses UIA", since this is test code, not product code. The UI showing the value is a strong proxy for the setting taking effect, not proof; a few settings (for example Widgets, which needs an Explorer restart) warrant manual spot checks.
 
-**Results are cached, and the cache is the verification record.** Each result is keyed on the full Windows build including the monthly update number, the edition (or the browser's major version), the setting's source, and its test source. Changes to shared helpers invalidate everything. Results are committed, and the "verified on" information in the docs comes from them rather than from hand-maintained claims. A runner flag chooses whether staleness means "not verified on this exact build" or "not verified on this build ignoring the monthly update". Running is on demand, never a gate, and stale records stay honest ("last verified on build X").
+**Results are cached, and the cache is the verification record.** Each result is keyed on the full Windows build including the monthly update number, the edition (or the browser's major version), the processor architecture, the setting's source, and its test source. Changes to shared helpers invalidate everything. Results are committed, and the "verified on" information in the docs comes from them rather than from hand-maintained claims. A runner flag chooses whether staleness means "not verified on this exact build" or "not verified on this build ignoring the monthly update". Running is on demand, never a gate, and stale records stay honest ("last verified on build X").
 
 **Stock values.** Verification runs start from clean installs, so each test records the value it found before changing anything. The docs show these stock values per edition and build.
 
@@ -248,20 +262,28 @@ A rule about which combinations are valid is validation, not a batch (for exampl
 
 ## Implementation notes
 
-C#, published as a single file with Native AOT for fast startup. UIA lives in a separate, non-AOT binary, because the common UIA wrappers rely on COM interop that is unlikely to be AOT-compatible. That separation also enforces the `--enable-uia` boundary.
+C# on .NET 10 (LTS), moving to the next LTS when it ships, published as a single file with Native AOT for fast startup. Users never install .NET, so the version matters only for build tools and patch rebuilds.
+
+Builds target win-x64 and win-arm64 while ARM64 stays nearly free; if it starts to cost real effort, drop it.
+
+UIA lives in the same binary, using source-generated COM interop (for example interfaces generated by CsWin32), which is AOT-compatible; the common UIA wrappers rely on the older COM interop, which is not. A small spike (open Settings, flip one toggle) confirms this when the first UIA setting is implemented. If it fails, UIA moves to a separate non-AOT binary and releases ship as a zip. The `--allow-uia` check enforces the UIA boundary either way. The UI test tier is not AOT, so it can use any UIA library.
+
+## Distribution and license
+
+Releases ship through GitHub Releases and winget. Chocolatey is skipped for now: settle is Windows 11 only, so every user already has winget, and a second package with a moderation queue adds little reach. Revisit if users ask; Scoop would be the next candidate.
+
+MIT license for the whole repository, including schema fragments, manual steps, and verification records. The LICENSE file's notice uses the © symbol and the maintainer's name, not "Copyright (c)". Text files are UTF-8 without a byte order mark, enforced by `.editorconfig`, which may need per-file-type tweaks so common tools agree. Facts may be reused from other tools' research, but not code or text from copyleft projects.
 
 ## Open questions
 
 | Topic | Notes |
 |---|---|
-| Schema hosting | GitHub Pages (stable URL) or raw GitHub links (tied to a branch) |
-| Platform | .NET version; x64 and ARM64 builds |
-| Distribution | Code signing (unsigned binaries meet SmartScreen and Defender friction); license |
+| Code signing | Decide at the first release. Leaning toward a Certum Open Source certificate (cloud key, about €49 for 459 days, renewed only while releasing), signed locally at release time. Azure Artifact Signing signs in CI but needs a paid personal Azure subscription at about $10 a month. Unsigned binaries meet SmartScreen and Defender friction, and either certificate builds SmartScreen reputation only gradually |
+| Artifact attestations | Cheap, and they prove a release binary was built by this repository's workflow, but only if signing happens in CI; local signing changes the file after it is attested. Decide with code signing |
 | New-user defaults | Whether to support the Default user profile (the original notes' "copy settings to new user accounts" step). If supported, it is a named section in the machine file. The Default profile is a full user hive, but Windows rewrites some user settings at first sign-in, so each setting would need verifying |
 | Browser channels | Beta, Dev, and Canary have separate profile folders; v1 is Stable only. A `channel` key can be added later without breaking files |
-| Browser-closing flag | Startup boost keeps Edge running, but settle needs it closed. An opt-in flag (perhaps `--enable-browser-restart`) would close it. When added, rename the other opt-in flags (`--enable-uia`, `--allow-sync`, `--restart-explorer`) to one consistent pattern |
+| Browser-closing flag | Startup boost keeps Edge running, but settle needs it closed. An opt-in flag, `--allow-browser-close`, would close it |
 | Browser sign-out | Chrome `signIn: false` signs out a signed-in user; it may need its own opt-in, like sync |
-| Key qualification | How `restore --force` and `forget` say which file type a key belongs to, since one scope can hold the same key twice (`doNotTrack` in both edge and chrome) |
 | State file | Name of the opt-out flag |
 | Snapshot | Whether `settle snapshot <file>` is worth adding |
 
@@ -273,7 +295,7 @@ Draft key names covering every setting in `docs/notes/`, following [Settings fil
 
 ```json
 {
-  "$schema": "https://example.invalid/settle/windows-machine/v1.json",
+  "$schema": "https://settle-tool.github.io/windows-machine/v1.json",
   "optionalFeatures": {
     "extendedThemeContent": false,
     "facialRecognition": false,
@@ -313,7 +335,7 @@ Draft key names covering every setting in `docs/notes/`, following [Settings fil
 
 ```json
 {
-  "$schema": "https://example.invalid/settle/windows-user/v1.json",
+  "$schema": "https://settle-tool.github.io/windows-user/v1.json",
   "ads": {
     "lockScreen": false,
     "start": false,
@@ -373,7 +395,7 @@ Draft key names covering every setting in `docs/notes/`, following [Settings fil
 
 ```json
 {
-  "$schema": "https://example.invalid/settle/edge/v1.json",
+  "$schema": "https://settle-tool.github.io/edge/v1.json",
   "browser": {
     "startupBoost": false,
     "backgroundApps": false
@@ -439,7 +461,7 @@ Draft key names covering every setting in `docs/notes/`, following [Settings fil
 
 ```json
 {
-  "$schema": "https://example.invalid/settle/chrome/v1.json",
+  "$schema": "https://settle-tool.github.io/chrome/v1.json",
   "browser": { "backgroundApps": false },
   "profile": {
     "signIn": false,
