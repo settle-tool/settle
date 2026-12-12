@@ -22,7 +22,7 @@ Never run `settle apply`, `settle restore`, or any test that changes settings on
 
 Never commit raw research artifacts: Process Monitor captures, registry exports, screenshots, logs, or settle state files. Record findings as short summaries in `x-settle` sources.
 
-Everything committed must be publishable. That means no usernames, machine names, SIDs, personal paths, or email addresses in code, docs, test data, or verification records.
+Everything committed must be publishable. That means no usernames, machine names, SIDs, personal paths, or email addresses in code, docs, test data, or verification records. The one exception is the maintainer's name in LICENSE. Git commit metadata (author name and GitHub no-reply email) is public by nature and outside this rule.
 
 ## Repository layout
 
