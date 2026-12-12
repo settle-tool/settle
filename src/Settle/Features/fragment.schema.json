@@ -1,0 +1,71 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "settle schema fragment",
+  "description": "A feature's part of a file type's schema. Tests assemble fragments into schemas/<fileType>/v1.json.",
+  "type": "object",
+  "required": ["fileType", "properties"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "fileType": {
+      "description": "The file type whose schema this fragment adds to.",
+      "enum": ["windows-machine", "windows-user", "edge", "chrome"]
+    },
+    "properties": {
+      "description": "The keys this fragment adds. Groups that several fragments define are merged.",
+      "type": "object",
+      "additionalProperties": { "$ref": "#/definitions/key" }
+    }
+  },
+  "definitions": {
+    "key": {
+      "description": "A group (with properties) or a setting (with type, markdownDescription, and x-settle).",
+      "allOf": [{ "$ref": "http://json-schema.org/draft-07/schema#" }],
+      "properties": {
+        "properties": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/definitions/key" }
+        },
+        "markdownDescription": {
+          "description": "What the setting does, in the UI's terms. Shown by editors.",
+          "type": "string"
+        },
+        "x-settle": { "$ref": "#/definitions/x-settle" }
+      },
+      "if": { "required": ["properties"] },
+      "else": { "required": ["type", "markdownDescription", "x-settle"] }
+    },
+    "x-settle": {
+      "description": "User-facing facts about a setting. Implementation details live in code.",
+      "type": "object",
+      "required": ["manual", "sources"],
+      "additionalProperties": false,
+      "properties": {
+        "manual": {
+          "description": "How to change the setting by hand.",
+          "type": "object",
+          "required": ["steps"],
+          "additionalProperties": false,
+          "properties": {
+            "uri": {
+              "description": "A URI that opens the page holding the setting, for example ms-settings:autoplay.",
+              "type": "string"
+            },
+            "steps": {
+              "description": "The UI path, one element per step, ending with the control's label.",
+              "type": "array",
+              "minItems": 1,
+              "items": { "type": "string" }
+            }
+          }
+        },
+        "sources": {
+          "description": "How the storage was found, as short summaries (never raw captures).",
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" }
+        }
+      }
+    }
+  }
+}

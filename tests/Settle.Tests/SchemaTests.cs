@@ -1,0 +1,105 @@
+using System.Text.Json.Nodes;
+using Settle.Files;
+using Settle.Settings;
+
+namespace Settle.Tests;
+
+public class SchemaTests
+{
+    public static TheoryData<string> FileTypes => [.. FileType.All.Select(t => t.Name)];
+
+    static readonly IReadOnlyDictionary<string, JsonObject> Assembled = SchemaAssembler.AssembleAll(Repository.Root);
+
+    [Theory]
+    [MemberData(nameof(FileTypes))]
+    public void Committed_schemas_match_the_fragments(string fileType)
+    {
+        var path = Path.Combine(Repository.Root, "schemas", fileType, $"v{FileType.SchemaVersion}.json");
+        var expected = SchemaAssembler.Serialize(Assembled[fileType]);
+        if (Environment.GetEnvironmentVariable("SETTLE_UPDATE_SCHEMAS") == "1")
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, expected);
+        }
+        var committed = File.Exists(path) ? File.ReadAllText(path).ReplaceLineEndings("\n") : "";
+        Assert.True(
+            committed == expected,
+            $"schemas/{fileType}/v{FileType.SchemaVersion}.json is stale. Regenerate it with: $env:SETTLE_UPDATE_SCHEMAS=1; dotnet test");
+    }
+
+    [Theory]
+    [MemberData(nameof(FileTypes))]
+    public void A_schema_identifies_its_file_type(string fileType)
+    {
+        var schema = Assembled[fileType];
+        var url = FileType.All.Single(t => t.Name == fileType).SchemaUrl;
+        Assert.Equal(url, (string?)schema["$id"]);
+        Assert.Equal(url, (string?)schema["properties"]!["$schema"]!["const"]);
+        Assert.False((bool?)schema["additionalProperties"]);
+    }
+
+    [Fact]
+    public void Every_schema_leaf_has_exactly_one_setting_of_the_same_type()
+    {
+        foreach (var (fileType, schema) in Assembled)
+        {
+            foreach (var (key, leaf) in SchemaAssembler.Leaves(schema))
+            {
+                var owners = Catalog.All.Where(s => s.FileType.Name == fileType && s.Key == key).ToList();
+                var owner = Assert.Single(owners);
+                Assert.Equal(owner.Type.SchemaType, (string?)leaf["type"]);
+            }
+        }
+    }
+
+    [Fact]
+    public void Every_setting_has_a_schema_leaf()
+    {
+        var leaves = Assembled.SelectMany(p => SchemaAssembler.Leaves(p.Value).Select(l => $"{p.Key}:{l.Key}")).ToHashSet();
+        Assert.All(Catalog.All, s => Assert.Contains(s.QualifiedKey, leaves));
+    }
+
+    [Fact]
+    public void Fragments_for_one_group_merge()
+    {
+        var schema = SchemaAssembler.Assemble(FileType.WindowsUser,
+        [
+            Fragment("""{ "ads": { "type": "object", "properties": { "lockScreen": LEAF } } }"""),
+            Fragment("""{ "ads": { "type": "object", "properties": { "start": LEAF } } }"""),
+        ]);
+        Assert.Equal(["ads.lockScreen", "ads.start"], SchemaAssembler.Leaves(schema).Select(l => l.Key));
+        Assert.False((bool?)schema["properties"]!["ads"]!["additionalProperties"]);
+    }
+
+    [Fact]
+    public void A_key_defined_by_two_fragments_is_an_error()
+    {
+        var e = Assert.Throws<InvalidDataException>(() => SchemaAssembler.Assemble(FileType.WindowsUser,
+        [
+            Fragment("""{ "autoPlay": LEAF }"""),
+            Fragment("""{ "autoPlay": LEAF }"""),
+        ]));
+        Assert.Contains("'autoPlay'", e.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("""{ "type": "boolean", "x-settle": { "manual": { "steps": ["a"] }, "sources": ["s"] } }""", "markdownDescription")]
+    [InlineData("""{ "type": "boolean", "markdownDescription": "d" }""", "x-settle")]
+    [InlineData("""{ "type": "boolean", "markdownDescription": "d", "x-settle": { "manual": { "steps": ["a"] }, "sources": [] } }""", "sources")]
+    [InlineData("""{ "type": "boolean", "markdownDescription": "d", "x-settle": { "manual": { "steps": [] }, "sources": ["s"] } }""", "manual steps")]
+    public void A_leaf_needs_a_description_manual_steps_and_sources(string leaf, string missing)
+    {
+        var e = Assert.Throws<InvalidDataException>(() =>
+            SchemaAssembler.Assemble(FileType.WindowsUser, [Fragment($$"""{ "autoPlay": {{leaf}} }""")]));
+        Assert.Contains(missing, e.Message, StringComparison.Ordinal);
+    }
+
+    const string Leaf = """
+        { "type": "boolean", "markdownDescription": "d", "x-settle": { "manual": { "steps": ["a"] }, "sources": ["s"] } }
+        """;
+
+    static SchemaFragment Fragment(string properties) => new(
+        "test.schema.json",
+        FileType.WindowsUser.Name,
+        JsonNode.Parse(properties.Replace("LEAF", Leaf, StringComparison.Ordinal))!.AsObject());
+}

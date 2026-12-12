@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://settle-tool.github.io/windows-machine/v1.json",
+  "title": "settle windows-machine settings",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "const": "https://settle-tool.github.io/windows-machine/v1.json"
+    }
+  },
+  "required": [
+    "$schema"
+  ],
+  "additionalProperties": false
+}

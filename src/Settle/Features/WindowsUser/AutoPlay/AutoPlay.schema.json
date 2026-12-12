@@ -1,0 +1,19 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "windows-user",
+  "properties": {
+    "autoPlay": {
+      "type": "boolean",
+      "markdownDescription": "Whether AutoPlay runs when you insert media or connect a device.",
+      "x-settle": {
+        "manual": {
+          "uri": "ms-settings:autoplay",
+          "steps": ["Settings", "Bluetooth & devices", "AutoPlay", "Use AutoPlay for all media and devices"]
+        },
+        "sources": [
+          "Process Monitor, build 26100 in Windows Sandbox: turning the toggle off makes SystemSettings.exe set HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\AutoplayHandlers DisableAutoplay (REG_DWORD) to 1"
+        ]
+      }
+    }
+  }
+}
