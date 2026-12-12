@@ -12,6 +12,8 @@ Push back when something seems wrong, including the maintainer's own suggestions
 
 Work on a branch, never directly on master, and commit there as you go without asking; the branch and its commits are what the maintainer reviews. Ask before merging into master or pushing.
 
+Keep a branch's history as one commit per logical change, as if the work had gone straight to its final form. When a later edit revises a change already committed on the branch, fold it into that commit (a fixup commit and an autosquash rebase) instead of adding a new one, and update the commit message to match. Rewriting an unmerged branch needs no permission; ask before force-pushing one that has been pushed.
+
 Commit messages start with a short subject line written as a sentence, ending with a period. Credit Claude's contributions to code with a `Co-Authored-By` trailer, and to design with a plain sentence in the body (for example, "Drafted in a design discussion with Claude."). Other changes, such as edits to CLAUDE.md, get no credit.
 
 Don't adopt Microsoft DSC conventions beyond get/test/set unless explicitly agreed. Keep the engine simple, and call out generality creep (dependsOn, variables, expressions, runtime plugins) when it appears.
