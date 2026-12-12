@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Settle.Results;
+using Settle.Settings;
 
 namespace Settle.Files;
 
@@ -41,10 +42,10 @@ internal static partial class SettingsFileLoader
         {
             return Invalid(report, path, $"Cannot read the file: {e.Message}");
         }
-        return Parse(path, text, report);
+        return Parse(path, text, report, Catalog.All);
     }
 
-    public static SettingsFile? Parse(string path, string text, Report report)
+    public static SettingsFile? Parse(string path, string text, Report report, IReadOnlyList<Setting> settings)
     {
         JsonElement root;
         try
@@ -71,17 +72,50 @@ internal static partial class SettingsFileLoader
         if (type is null)
             return Invalid(report, path, UnknownSchemaMessage(url));
 
+        var ofType = settings.Where(s => s.FileType == type).ToList();
+        var entries = new List<SettingEntry>();
+        var valid = Walk(root, prefix: "", ofType, path, type, entries, report);
+        return valid ? new SettingsFile(path, type, entries) : null;
+    }
+
+    /// <summary>Validates one object level, recursing into groups. Reports every problem, not just the first.</summary>
+    static bool Walk(
+        JsonElement level, string prefix, List<Setting> settings, string path, FileType type,
+        List<SettingEntry> entries, Report report)
+    {
         var valid = true;
-        foreach (var property in root.EnumerateObject())
+        foreach (var property in level.EnumerateObject())
         {
-            if (property.Name == SchemaKey)
+            if (prefix.Length == 0 && property.Name == SchemaKey)
                 continue;
-            report.Add(new Finding(
-                FindingKind.InvalidFile,
-                $"{path}: Unknown key '{property.Name}' for file type {type.Name}. A newer version of settle may support it."));
+            var key = prefix + property.Name;
+            var json = property.Value;
+            if (settings.FirstOrDefault(s => s.Key == key) is { } setting)
+            {
+                if (setting.Type.Parse(json, out var expected) is { } value)
+                    entries.Add(new SettingEntry(setting, value));
+                else
+                    Error($"'{key}' {expected}, not {json.GetRawText()}.");
+            }
+            else if (settings.Any(s => s.Key.StartsWith(key + ".", StringComparison.Ordinal)))
+            {
+                if (json.ValueKind == JsonValueKind.Object)
+                    valid &= Walk(json, key + ".", settings, path, type, entries, report);
+                else
+                    Error($"'{key}' must be an object, not {json.GetRawText()}.");
+            }
+            else
+            {
+                Error($"Unknown key '{key}' for file type {type.Name}. A newer version of settle may support it.");
+            }
+        }
+        return valid;
+
+        void Error(string message)
+        {
+            Invalid(report, path, message);
             valid = false;
         }
-        return valid ? new SettingsFile(path, type, root) : null;
     }
 
     static string UnknownSchemaMessage(string url)

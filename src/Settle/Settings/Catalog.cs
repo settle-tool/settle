@@ -1,0 +1,15 @@
+using Settle.Features.WindowsUser;
+
+namespace Settle.Settings;
+
+/// <summary>
+/// Every setting settle knows. A test fails if a setting class is missing, because Native AOT
+/// makes finding them by reflection unreliable.
+/// </summary>
+internal static class Catalog
+{
+    public static IReadOnlyList<Setting> All { get; } =
+    [
+        new AutoPlay(),
+    ];
+}

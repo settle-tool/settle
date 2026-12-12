@@ -1,5 +1,6 @@
 using Settle.Files;
 using Settle.Results;
+using Settle.Settings;
 
 namespace Settle.Tests;
 
@@ -8,7 +9,7 @@ public class SettingsFileLoaderTests
     static (SettingsFile? File, Report Report) Parse(string text)
     {
         var report = new Report();
-        return (SettingsFileLoader.Parse("f.json", text, report), report);
+        return (SettingsFileLoader.Parse("f.json", text, report, Catalog.All), report);
     }
 
     static string SingleError(string text)
@@ -67,12 +68,12 @@ public class SettingsFileLoaderTests
     [Fact]
     public void Unknown_keys_say_a_newer_settle_may_support_them()
     {
-        var (file, report) = Parse("""{ "$schema": "https://settle-tool.github.io/windows-user/v1.json", "autoPlay": false, "x": 1 }""");
+        var (file, report) = Parse("""{ "$schema": "https://settle-tool.github.io/windows-user/v1.json", "autoPlay": false, "x": 1, "y": 2 }""");
         Assert.Null(file);
         Assert.Equal(
             [
-                "f.json: Unknown key 'autoPlay' for file type windows-user. A newer version of settle may support it.",
                 "f.json: Unknown key 'x' for file type windows-user. A newer version of settle may support it.",
+                "f.json: Unknown key 'y' for file type windows-user. A newer version of settle may support it.",
             ],
             report.Findings.Select(f => f.Message));
     }
