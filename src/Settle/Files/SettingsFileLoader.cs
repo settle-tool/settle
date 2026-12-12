@@ -24,6 +24,20 @@ internal static partial class SettingsFileLoader
             else
                 valid = false;
         }
+
+        // Every key has exactly one source, even when two files agree on its value.
+        var sources = new Dictionary<string, SettingsFile>();
+        foreach (var file in files)
+        {
+            foreach (var entry in file.Entries)
+            {
+                if (sources.TryAdd(entry.Setting.QualifiedKey, file))
+                    continue;
+                var first = sources[entry.Setting.QualifiedKey];
+                Invalid(report, file.Path, $"'{entry.Setting.Key}' is also set in {first.Path}. A key may be set in only one file of a run.");
+                valid = false;
+            }
+        }
         return valid ? files : null;
     }
 

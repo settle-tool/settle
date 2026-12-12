@@ -29,5 +29,15 @@ internal abstract class RegistryBoolSetting : Setting
         }
     }
 
+    public override void Write(SettingContext context, Value? stored)
+    {
+        if (stored is BoolValue value)
+            context.Registry.Write(Location, new DwordData(value.On != Inverted ? 1u : 0u));
+        else if (stored is null)
+            context.Registry.Delete(Location);
+        else
+            throw new ArgumentException($"{QualifiedKey} takes true or false, not {stored}.", nameof(stored));
+    }
+
     static BoolValue Of(bool on) => on ? BoolValue.True : BoolValue.False;
 }

@@ -2,10 +2,18 @@ namespace Settle.Results;
 
 internal static class TextReporter
 {
-    /// <summary>Writes actionable findings to stderr. A successful run writes nothing.</summary>
-    public static void Write(Report report, TextWriter stderr)
+    /// <summary>
+    /// Writes what needs the user's attention to stderr; a successful run writes nothing there.
+    /// With -v, informational findings (changes, satisfied settings) go to stdout.
+    /// </summary>
+    public static void Write(Report report, bool verbose, TextWriter stdout, TextWriter stderr)
     {
         foreach (var finding in report.Findings)
-            stderr.WriteLine(finding.Key is null ? finding.Message : $"{finding.Key}: {finding.Message}");
+        {
+            if (!finding.IsInformational)
+                stderr.WriteLine(finding);
+            else if (verbose)
+                stdout.WriteLine(finding);
+        }
     }
 }

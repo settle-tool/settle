@@ -24,6 +24,9 @@ internal abstract class Setting
     /// <summary>Reads the setting's stored and effective value, ignoring policy.</summary>
     /// <exception cref="SettingReadException">The storage holds something settle does not understand.</exception>
     public abstract Reading Read(SettingContext context);
+
+    /// <summary>Writes a stored value. Null removes the storage, which restores an original "absent".</summary>
+    public abstract void Write(SettingContext context, Value? stored);
 }
 
 /// <param name="Stored">What the setting's storage holds, or null if the storage is absent.</param>

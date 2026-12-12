@@ -13,10 +13,22 @@ internal enum FindingKind
 
     /// <summary>The user must act: a sign-out, manual steps, a policy conflict, and so on.</summary>
     ActionNeeded,
+
+    /// <summary>settle changed a setting. Shown only with -v.</summary>
+    Changed,
+
+    /// <summary>A setting already has the file's value. Shown only with -v.</summary>
+    Satisfied,
 }
 
 /// <param name="Key">The qualified key the finding is about, if any.</param>
-internal sealed record Finding(FindingKind Kind, string Message, string? Key = null);
+internal sealed record Finding(FindingKind Kind, string Message, string? Key = null)
+{
+    /// <summary>Whether the finding only informs, so it is shown only with -v and leaves the exit code alone.</summary>
+    public bool IsInformational => Kind is FindingKind.Changed or FindingKind.Satisfied;
+
+    public override string ToString() => Key is null ? Message : $"{Key}: {Message}";
+}
 
 /// <summary>
 /// The structured result of a run. Output formats (text, -v, and later --json) are serializers over it.
@@ -31,6 +43,6 @@ internal sealed class Report
 
     public int ExitCode =>
         findings.Any(f => f.Kind is FindingKind.InvalidFile or FindingKind.Failure) ? ExitCodes.Error
-        : findings.Count > 0 ? ExitCodes.Incomplete
+        : findings.Any(f => !f.IsInformational) ? ExitCodes.Incomplete
         : ExitCodes.Success;
 }

@@ -12,6 +12,8 @@ public class ReportTests
     [InlineData(nameof(FindingKind.ActionNeeded), ExitCodes.Incomplete)]
     [InlineData(nameof(FindingKind.InvalidFile), ExitCodes.Error)]
     [InlineData(nameof(FindingKind.Failure), ExitCodes.Error)]
+    [InlineData(nameof(FindingKind.Changed), ExitCodes.Success)]
+    [InlineData(nameof(FindingKind.Satisfied), ExitCodes.Success)]
     public void Each_finding_kind_maps_to_its_exit_code(string kind, int exitCode)
     {
         var report = new Report();

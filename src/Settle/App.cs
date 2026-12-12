@@ -41,8 +41,8 @@ internal static class App
         switch (parsed.Command)
         {
             case ApplyCommand apply:
-                report.Add(new Finding(FindingKind.Failure, "settle apply is not implemented yet."));
-                SettingsFileLoader.LoadAll(apply.Files, env, report);
+                if (SettingsFileLoader.LoadAll(apply.Files, env, report) is { } toApply && ContextCheck.Verify(toApply, env, report))
+                    Engine.Apply(toApply, new SettingContext(env.Registry), report);
                 break;
             case CheckCommand check:
                 if (SettingsFileLoader.LoadAll(check.Files, env, report) is { } files && ContextCheck.Verify(files, env, report))
@@ -58,7 +58,15 @@ internal static class App
                 throw new InvalidOperationException($"Unhandled command {parsed.Command}.");
         }
 
-        TextReporter.Write(report, env.Stderr);
+        var options = parsed.Command switch
+        {
+            ApplyCommand c => c.Options,
+            CheckCommand c => c.Options,
+            RestoreCommand c => c.Options,
+            ForgetCommand c => c.Options,
+            _ => new Options(),
+        };
+        TextReporter.Write(report, options.Verbose, env.Stdout, env.Stderr);
         return report.ExitCode;
     }
 

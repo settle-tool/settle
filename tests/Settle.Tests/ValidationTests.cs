@@ -123,5 +123,6 @@ public class ValidationTests
         public override SettingType Type => SettingType.Boolean;
         public override bool IsPresent(SettingContext context) => throw new NotSupportedException();
         public override Reading Read(SettingContext context) => throw new NotSupportedException();
+        public override void Write(SettingContext context, Value? stored) => throw new NotSupportedException();
     }
 }
