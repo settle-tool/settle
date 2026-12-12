@@ -309,6 +309,7 @@ MIT license for the whole repository, including schema fragments, manual steps, 
 | Browser sign-out | Chrome `signIn: false` signs out a signed-in user; it may need its own opt-in, like sync |
 | State file | Name of the opt-out flag |
 | Snapshot | Whether `settle snapshot <file>` is worth adding |
+| Unset as a file value | Whether a file may ask for a setting's stored value to be absent (leading spelling: `null`), reversing "No `default` value" for settings whose storage can be absent. `check` can verify absence, and restore already writes it. Caveats: absent is not stock (a clean install stores `DisableAutoplay = 0`, while turning the toggle on deletes it), some settings may fall back to values that vary by region or rollout, and `null` reads close to a missing key, which means don't touch |
 
 ## Appendix: draft settings for the original notes
 
