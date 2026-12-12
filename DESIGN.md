@@ -205,7 +205,11 @@ A "track" command was rejected: under these rules it would restore values to wha
 
 ## Settings implementation
 
-Each feature is a folder holding a hand-authored schema fragment and C# classes. Schema fragments use an `x-settle` extension for user-facing metadata, with its own meta-schema so that authoring metadata also gets IntelliSense. A build step assembles each file type's schema from the fragments. Tests cross-check schema and code: every schema leaf has exactly one owning implementation, types match, and every implementation's key exists in the schema.
+Each feature is a folder holding a hand-authored schema fragment and C# classes. Schema fragments use an `x-settle` extension for user-facing metadata, with its own meta-schema so that authoring metadata also gets IntelliSense. Tests cross-check schema and code: every schema leaf has exactly one owning implementation, types match, and every implementation's key exists in the schema.
+
+**Schema assembly.** Code in the test project assembles each file type's schema from the fragments, and the assembled schemas are committed under `schemas/`. A test fails when a committed schema differs from a fresh assembly and says how to regenerate it (`SETTLE_UPDATE_SCHEMAS=1`). The release workflow publishes the committed files. Rationale: every change to what editors show appears in review diffs, and there is no custom build machinery.
+
+**Discovery.** One explicit list in the code names every setting, and each setting declares its file type and key as properties. A test fails if a setting class is missing from the list. Rationale: Native AOT trims code nothing references, so finding settings by reflection at runtime is unreliable, and a source generator adds a compiler-plugin project to maintain; a missing list entry is caught by the test, which runs on regular .NET where reflection works.
 
 ```json
 "autoPlay": {
@@ -223,9 +227,11 @@ Each feature is a folder holding a hand-authored schema fragment and C# classes.
 ```
 
 ```csharp
-[SettingKey("windows-user", "autoPlay")]
-sealed class AutoPlayEnabled : RegistryBoolSetting
+sealed class AutoPlay : RegistryBoolSetting
 {
+    public override FileType FileType => FileType.WindowsUser;
+    public override string Key => "autoPlay";
+
     protected override RegistryValue Location { get; } = new(
         RegistryHive.CurrentUser,
         @"Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers",
