@@ -1,0 +1,66 @@
+using System.Reflection;
+using Settle.Cli;
+using Settle.Files;
+using Settle.Results;
+
+namespace Settle;
+
+internal static class App
+{
+    /// <summary>Windows 11's first build. No verification records will ever exist for earlier ones.</summary>
+    public const int MinimumOsBuild = 22000;
+
+    public static int Run(IReadOnlyList<string> args, AppEnvironment env)
+    {
+        var parsed = CommandLine.Parse(args, env.FileExists);
+        if (parsed.Error is { } error)
+        {
+            env.Stderr.WriteLine(error);
+            env.Stderr.WriteLine("Run 'settle --help' for usage.");
+            return ExitCodes.Error;
+        }
+
+        switch (parsed.Command)
+        {
+            case HelpCommand:
+                env.Stdout.Write(Usage.Text);
+                return ExitCodes.Success;
+            case VersionCommand:
+                env.Stdout.WriteLine(Version);
+                return ExitCodes.Success;
+        }
+
+        if (env.OsBuild < MinimumOsBuild)
+        {
+            env.Stderr.WriteLine("settle requires Windows 11 or later.");
+            return ExitCodes.Error;
+        }
+
+        var report = new Report();
+        switch (parsed.Command)
+        {
+            case ApplyCommand apply:
+                // No settings exist yet, so valid files are already in their desired state.
+                SettingsFileLoader.LoadAll(apply.Files, env, report);
+                break;
+            case CheckCommand check:
+                SettingsFileLoader.LoadAll(check.Files, env, report);
+                break;
+            case RestoreCommand:
+                report.Add(new Finding(FindingKind.Failure, "settle restore is not implemented yet."));
+                break;
+            case ForgetCommand:
+                report.Add(new Finding(FindingKind.Failure, "settle forget is not implemented yet."));
+                break;
+            default:
+                throw new InvalidOperationException($"Unhandled command {parsed.Command}.");
+        }
+
+        TextReporter.Write(report, env.Stderr);
+        return report.ExitCode;
+    }
+
+    static string Version =>
+        typeof(App).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
+        ?? "unknown";
+}

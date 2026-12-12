@@ -89,7 +89,7 @@ Names avoid version numbers that change (`netFramework4AdvancedServices`, not 4.
 
 ## Semantics
 
-**Validation.** Every file in a run is validated before anything changes. Unknown keys are errors. The code validates at runtime: each setting declares its value type, and settle walks the document itself, with no JSON Schema library in the binary. The schema exists for editors, and tests keep the two in sync. Rationale: good error messages matter, generic schema errors ("does not match oneOf") are poor for the scalar-or-object shorthand, and rules that span keys need code anyway. Schemas use draft-07 for the widest editor support; revisit if it gets in the way.
+**Validation.** Every file in a run is validated before anything changes. Files are strict JSON: comments, trailing commas, and duplicate keys are errors, so every editor and tool reads a file the same way. Unknown keys are errors. The code validates at runtime: each setting declares its value type, and settle walks the document itself, with no JSON Schema library in the binary. The schema exists for editors, and tests keep the two in sync. Rationale: good error messages matter, generic schema errors ("does not match oneOf") are poor for the scalar-or-object shorthand, and rules that span keys need code anyway. Schemas use draft-07 for the widest editor support; revisit if it gets in the way.
 
 **Feature absence.** Each setting has an explicit presence probe; absence is never inferred from missing storage. Each setting declares which of its values absence satisfies, usually only the "off" value. The default is that absence satisfies nothing. A satisfied value on a machine without the feature is a silent success (for example `widgets: off` where there are no widgets). An unsatisfiable value is an error. If the feature exists but its storage moved, that is an "unsupported on this build" error, not absence. A feature that moves elsewhere in a future build gets a new setting at its new location.
 
@@ -113,7 +113,7 @@ Names avoid version numbers that change (`netFramework4AdvancedServices`, not 4.
 
 **Several files.** apply and check take one or more files, because settings are split across file types and a PC is usually set up with several at once. The files form one run: one read pass, one write pass, one exit code, and each precondition evaluated at most once. Files run in argument order. Two files may share a file type (a household's `base-user.json` and `alice-user.json`), but setting the same key in two files is an error even when the values agree, so every key has exactly one source; this can be relaxed later without breaking files. Every file's execution context must hold, so a machine file and a user file run together only when the signed-in account is an admin running elevated; otherwise they run separately.
 
-Flags: `--allow-uia`, `--allow-sync`, `--allow-explorer-restart`, `--skip-policy-controlled`, `-v`, and `--json` (later). Opt-in flags for actions with user impact all use the `--allow-*` pattern.
+Flags: `--allow-uia`, `--allow-sync`, `--allow-explorer-restart`, `--skip-policy-controlled`, `-v`, and `--json` (later). Opt-in flags for actions with user impact all use the `--allow-*` pattern. A flag that does not apply to the command is an error (`settle check --allow-uia`). `--help` and `--version` work as usual.
 
 **Key qualification.** A key is written `<fileType>:<path>`, where the path follows the file's own nesting, including a browser file's `browser` or `profile` section:
 
