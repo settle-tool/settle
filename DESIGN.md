@@ -91,7 +91,7 @@ Names avoid version numbers that change (`netFramework4AdvancedServices`, not 4.
 
 **Validation.** Every file in a run is validated before anything changes. Files are strict JSON: comments, trailing commas, and duplicate keys are errors, so every editor and tool reads a file the same way. Unknown keys are errors. The code validates at runtime: each setting declares its value type, and settle walks the document itself, with no JSON Schema library in the binary. The schema exists for editors, and tests keep the two in sync. Rationale: good error messages matter, generic schema errors ("does not match oneOf") are poor for the scalar-or-object shorthand, and rules that span keys need code anyway. Schemas use draft-07 for the widest editor support; revisit if it gets in the way.
 
-**Feature absence.** Each setting has an explicit presence probe; absence is never inferred from missing storage. Each setting declares which of its values absence satisfies, usually only the "off" value. The default is that absence satisfies nothing. A satisfied value on a machine without the feature is a silent success (for example `widgets: off` where there are no widgets). An unsatisfiable value is an error. If the feature exists but its storage moved, that is an "unsupported on this build" error, not absence. A feature that moves elsewhere in a future build gets a new setting at its new location.
+**Feature absence.** Each setting has an explicit presence probe; absence is never inferred from missing storage. Each setting declares which of its values absence satisfies, usually only the "off" value. The default is that absence satisfies nothing. A satisfied value on a machine without the feature is a silent success (for example `widgets: off` where there are no widgets). An unsatisfiable value is reported and exits 1, like a policy conflict: the file is valid, but this PC cannot take the value. If the feature exists but its storage moved, that is an "unsupported on this build" error, not absence. A feature that moves elsewhere in a future build gets a new setting at its new location.
 
 **No `default` value.** Files use explicit values only. Defaults vary by edition, build, OEM image, region, and upgrade path, and cannot be verified comprehensively. Instead, the docs show the stock values recorded from verification runs on clean installs, so users who want stock behavior can copy the value.
 
@@ -132,7 +132,7 @@ An unqualified key is accepted when exactly one file type in the scope has it; a
 | Code | Meaning |
 |---|---|
 | 0 | Everything is in the desired state |
-| 1 | Drift found by check, or apply or restore did not fully complete (UIA needed, browser running, sync not allowed, policy conflict without `--skip-policy-controlled`, restore conflict) |
+| 1 | Drift found by check, or apply or restore did not fully complete (UIA needed, browser running, sync not allowed, policy conflict without `--skip-policy-controlled`, a value that needs a feature this PC lacks, restore conflict) |
 | 2 | Invalid file or unexpected failure |
 
 **Output.** Silent on success. Actionable items go to stderr even without `-v`: a sign-out or Explorer restart is needed, settings that need UIA (with their manual steps), unsatisfiable settings, policy conflicts, sync blocks, and restore conflicts. `-v` lists each change with its old and new values. Results are a structured internal model from day one, so `-v` and `--json` are serializers over it.
