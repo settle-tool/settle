@@ -4,7 +4,7 @@ Status: draft from the initial design discussion (December 2026). Decisions belo
 
 ## What settle is
 
-settle applies a sparse, intentional set of settings to Windows and browsers from a JSON file. It replaces hand-maintained setup notes for repeatedly configuring PCs and accounts, for example a household with several PCs, each with several Windows accounts. `settle <file>` makes the settings so.
+settle applies a sparse, intentional set of settings to Windows and browsers from a JSON file. It replaces hand-maintained setup notes for repeatedly configuring PCs and accounts, for example a household with several PCs, each with several Windows accounts. `settle <file>...` makes the settings so.
 
 The goals are files that are discoverable through JSON schema IntelliSense, a fast and idempotent check, touching only what the file asks for, being honest about what settle cannot do (every setting carries manual steps), and an open-source codebase that others can extend with settings they care about.
 
@@ -89,7 +89,7 @@ Names avoid version numbers that change (`netFramework4AdvancedServices`, not 4.
 
 ## Semantics
 
-**Validation.** The whole file is validated before anything changes. Unknown keys are errors. The code validates at runtime: each setting declares its value type, and settle walks the document itself, with no JSON Schema library in the binary. The schema exists for editors, and tests keep the two in sync. Rationale: good error messages matter, generic schema errors ("does not match oneOf") are poor for the scalar-or-object shorthand, and rules that span keys need code anyway. Schemas use draft-07 for the widest editor support; revisit if it gets in the way.
+**Validation.** Every file in a run is validated before anything changes. Unknown keys are errors. The code validates at runtime: each setting declares its value type, and settle walks the document itself, with no JSON Schema library in the binary. The schema exists for editors, and tests keep the two in sync. Rationale: good error messages matter, generic schema errors ("does not match oneOf") are poor for the scalar-or-object shorthand, and rules that span keys need code anyway. Schemas use draft-07 for the widest editor support; revisit if it gets in the way.
 
 **Feature absence.** Each setting has an explicit presence probe; absence is never inferred from missing storage. Each setting declares which of its values absence satisfies, usually only the "off" value. The default is that absence satisfies nothing. A satisfied value on a machine without the feature is a silent success (for example `widgets: off` where there are no widgets). An unsatisfiable value is an error. If the feature exists but its storage moved, that is an "unsupported on this build" error, not absence. A feature that moves elsewhere in a future build gets a new setting at its new location.
 
@@ -103,13 +103,15 @@ Names avoid version numbers that change (`netFramework4AdvancedServices`, not 4.
 
 | Command | Meaning |
 |---|---|
-| `settle <file>` | Same as `settle apply <file>` |
-| `settle apply <file>` | Make the file's settings so |
-| `settle check <file>` | Report drift; change nothing; never uses UIA |
+| `settle <file>...` | Same as `settle apply <file>...` |
+| `settle apply <file>...` | Make the files' settings so |
+| `settle check <file>...` | Report drift; change nothing; never uses UIA |
 | `settle restore` | Return settle-changed settings in this scope to their pre-settle values |
 | `settle restore --force <key>` | Restore one key even if it changed since settle wrote it |
 | `settle forget <key>` | Keep the current value and stop tracking the key's original |
 | `settle forget --all` | Stop tracking all originals in this scope (changes no settings; `--all` must be explicit) |
+
+**Several files.** apply and check take one or more files, because settings are split across file types and a PC is usually set up with several at once. The files form one run: one read pass, one write pass, one exit code, and each precondition evaluated at most once. Files run in argument order. Two files may share a file type (a household's `base-user.json` and `alice-user.json`), but setting the same key in two files is an error even when the values agree, so every key has exactly one source; this can be relaxed later without breaking files. Every file's execution context must hold, so a machine file and a user file run together only when the signed-in account is an admin running elevated; otherwise they run separately.
 
 Flags: `--allow-uia`, `--allow-sync`, `--allow-explorer-restart`, `--skip-policy-controlled`, `-v`, and `--json` (later). Opt-in flags for actions with user impact all use the `--allow-*` pattern.
 
@@ -123,7 +125,7 @@ settle forget autoPlay        # accepted: only one file type in this scope has i
 
 An unqualified key is accepted when exactly one file type in the scope has it; an ambiguous one is an error listing the candidates. The state file and output always use the qualified form, so a key can be pasted from output into a command. Windows file names cannot contain colons, so qualified keys never collide with file arguments.
 
-**Argument parsing.** Subcommand names always win; `settle ./check` forces a file named `check`. A lone argument that is not a subcommand and exists as a file is applied. Otherwise settle reports that no such file exists and, when the word is close to a subcommand, suggests it ("did you mean `settle check`?"). Extensionless files work, which matters for a possible future Linux version.
+**Argument parsing.** Subcommand names always win; `settle ./check` forces a file named `check`. When the first argument is not a subcommand, every argument is a file to apply. A file that does not exist is reported, and when the word is close to a subcommand, suggests it ("did you mean `settle check`?"). Extensionless files work, which matters for a possible future Linux version.
 
 **Exit codes.**
 
@@ -137,8 +139,8 @@ An unqualified key is accepted when exactly one file type in the scope has it; a
 
 ## Apply flow
 
-1. Parse and validate the whole file.
-2. Verify the execution context (elevation and session) for the file type.
+1. Parse and validate every file.
+2. Verify the execution context (elevation and session) for every file's type.
 3. Read pass: read each setting's effective state and skip the ones already satisfied. Each unsatisfied setting requests its preconditions on demand (browser running, sync on, UIA needed, policy control). Each precondition is evaluated at most once and cached. All preconditions are therefore known before the first write, but a fully satisfied file never pays for them; for example, it never checks whether the browser is running.
 4. Write, recording original values (see [Restore](#original-values-and-restore)).
 5. Aggregate side effects and report them. Explorer restarts only with `--allow-explorer-restart`.
