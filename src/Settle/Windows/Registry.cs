@@ -1,0 +1,43 @@
+namespace Settle.Windows;
+
+internal enum RegistryRoot
+{
+    CurrentUser,
+    LocalMachine,
+}
+
+/// <summary>One named value in one registry key.</summary>
+internal readonly record struct RegistryValueName(RegistryRoot Root, string Key, string Name)
+{
+    public override string ToString() => $@"{RootName(Root)}\{Key}\{Name}";
+
+    public static string RootName(RegistryRoot root) => root == RegistryRoot.CurrentUser ? "HKCU" : "HKLM";
+}
+
+internal abstract record RegistryData;
+
+internal sealed record DwordData(uint Value) : RegistryData
+{
+    public override string ToString() => Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+}
+
+/// <summary>Data of a type settle never writes. Reading it means the storage is not as expected.</summary>
+internal sealed record OtherData(string Kind) : RegistryData
+{
+    public override string ToString() => $"a {Kind} value";
+}
+
+/// <summary>The registry, so tests can supply an in-memory one.</summary>
+internal interface IRegistry
+{
+    bool KeyExists(RegistryRoot root, string key);
+
+    /// <returns>The value's data, or null if the value does not exist.</returns>
+    RegistryData? Read(RegistryValueName value);
+
+    /// <summary>Writes the value, creating its key if needed.</summary>
+    void Write(RegistryValueName value, RegistryData data);
+
+    /// <summary>Deletes the value. Deleting a value that does not exist is not an error.</summary>
+    void Delete(RegistryValueName value);
+}

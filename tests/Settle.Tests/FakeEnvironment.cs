@@ -7,11 +7,13 @@ internal sealed class FakeEnvironment
     public StringWriter Stdout { get; } = new();
     public StringWriter Stderr { get; } = new();
     public int OsBuild { get; set; } = 26100;
+    public FakeRegistry Registry { get; } = new();
 
     public AppEnvironment ToAppEnvironment() => new(
         Files.ContainsKey,
         path => Files.TryGetValue(path, out var text) ? text : throw new FileNotFoundException(null, path),
         OsBuild,
+        Registry,
         Stdout,
         Stderr);
 

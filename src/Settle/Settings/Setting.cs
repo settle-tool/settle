@@ -14,4 +14,21 @@ internal abstract class Setting
 
     /// <summary>The key as the CLI, the state file, and output name it, for example "windows-user:autoPlay".</summary>
     public string QualifiedKey => $"{FileType.Name}:{Key}";
+
+    /// <summary>The presence probe: whether this PC has the feature. Absence is never inferred from missing storage.</summary>
+    public abstract bool IsPresent(SettingContext context);
+
+    /// <summary>The values a PC without the feature satisfies. Usually only "off"; by default, none.</summary>
+    public virtual IReadOnlyCollection<Value> AbsenceSatisfies => [];
+
+    /// <summary>Reads the setting's stored and effective value, ignoring policy.</summary>
+    /// <exception cref="SettingReadException">The storage holds something settle does not understand.</exception>
+    public abstract Reading Read(SettingContext context);
 }
+
+/// <param name="Stored">What the setting's storage holds, or null if the storage is absent.</param>
+/// <param name="Effective">The value that applies, ignoring policy.</param>
+internal sealed record Reading(Value? Stored, Value Effective);
+
+/// <summary>settle cannot tell a setting's value. Fail safe: that is an error, never a guess.</summary>
+internal sealed class SettingReadException(string message) : Exception(message);

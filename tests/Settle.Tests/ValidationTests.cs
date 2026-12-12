@@ -121,5 +121,7 @@ public class ValidationTests
         public override FileType FileType => fileType;
         public override string Key => key;
         public override SettingType Type => SettingType.Boolean;
+        public override bool IsPresent(SettingContext context) => throw new NotSupportedException();
+        public override Reading Read(SettingContext context) => throw new NotSupportedException();
     }
 }

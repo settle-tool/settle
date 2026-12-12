@@ -2,6 +2,7 @@ using System.Reflection;
 using Settle.Cli;
 using Settle.Files;
 using Settle.Results;
+using Settle.Settings;
 
 namespace Settle;
 
@@ -40,11 +41,12 @@ internal static class App
         switch (parsed.Command)
         {
             case ApplyCommand apply:
-                // No settings exist yet, so valid files are already in their desired state.
+                report.Add(new Finding(FindingKind.Failure, "settle apply is not implemented yet."));
                 SettingsFileLoader.LoadAll(apply.Files, env, report);
                 break;
             case CheckCommand check:
-                SettingsFileLoader.LoadAll(check.Files, env, report);
+                if (SettingsFileLoader.LoadAll(check.Files, env, report) is { } files)
+                    Engine.Check(files, new SettingContext(env.Registry), report);
                 break;
             case RestoreCommand:
                 report.Add(new Finding(FindingKind.Failure, "settle restore is not implemented yet."));
