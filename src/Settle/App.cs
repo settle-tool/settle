@@ -45,7 +45,7 @@ internal static class App
                 SettingsFileLoader.LoadAll(apply.Files, env, report);
                 break;
             case CheckCommand check:
-                if (SettingsFileLoader.LoadAll(check.Files, env, report) is { } files)
+                if (SettingsFileLoader.LoadAll(check.Files, env, report) is { } files && ContextCheck.Verify(files, env, report))
                     Engine.Check(files, new SettingContext(env.Registry), report);
                 break;
             case RestoreCommand:

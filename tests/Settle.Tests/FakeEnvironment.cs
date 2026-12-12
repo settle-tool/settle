@@ -8,12 +8,15 @@ internal sealed class FakeEnvironment
     public StringWriter Stderr { get; } = new();
     public int OsBuild { get; set; } = 26100;
     public FakeRegistry Registry { get; } = new();
+    public string ProcessAccount { get; set; } = @"PC\alice";
+    public string? SessionAccount { get; set; } = @"PC\alice";
 
     public AppEnvironment ToAppEnvironment() => new(
         Files.ContainsKey,
         path => Files.TryGetValue(path, out var text) ? text : throw new FileNotFoundException(null, path),
         OsBuild,
         Registry,
+        () => new Accounts(ProcessAccount, SessionAccount),
         Stdout,
         Stderr);
 
