@@ -14,6 +14,8 @@ Work on a branch, never directly on master, and commit there as you go without a
 
 Keep a branch's history as one commit per logical change, as if the work had gone straight to its final form. When a later edit revises a change already committed on the branch, fold it into that commit (a fixup commit and an autosquash rebase) instead of adding a new one, and update the commit message to match. Rewriting an unmerged branch needs no permission; ask before force-pushing one that has been pushed.
 
+Red first, then green. When implementing a feature or fixing a bug, first write tests that show what should work, run them, and watch them fail for the expected reason; only then write the implementation that makes them pass. A test that has never failed proves nothing. The tests and the implementation are one logical change and land in one commit. Tests that change settings take their red run in Windows Sandbox or CI, like any other run of them.
+
 Commit messages start with a short subject line written as a sentence, ending with a period. Credit Claude's contributions to code with a `Co-Authored-By` trailer, and to design with a plain sentence in the body (for example, "Drafted in a design discussion with Claude."). Other changes, such as edits to CLAUDE.md, get no credit.
 
 Don't adopt Microsoft DSC conventions beyond get/test/set unless explicitly agreed. Keep the engine simple, and call out generality creep (dependsOn, variables, expressions, runtime plugins) when it appears.
