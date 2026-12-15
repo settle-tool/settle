@@ -179,7 +179,7 @@ Protected storage (Defender settings under Tamper Protection, driver-protected k
 }
 ```
 
-The `profile` section applies to the profile the browser last used, the way a user file applies to the account running settle. To configure another profile, open it, close the browser, and run settle again; a file meant only for that profile leaves out `browser`. Files never name profiles. settle never creates profiles: on an account where the browser has never run, it tells the user to open and close the browser once. `-v` names the profile settle configured. The state file identifies profiles by folder, which, unlike the visible name, does not change. `restore` and `forget` act on the browser-wide settings and the last-used profile, as they act on the current user. v1 supports the Stable channel only.
+The `profile` section applies to the profile the browser last used, the way a user file applies to the account running settle. To configure another profile, open it, close the browser, and run settle again; a file meant only for that profile leaves out `browser`. Files never name profiles. settle never creates profiles: on an account where the browser has never run, it tells the user to open and close the browser once. `-v` names the profile settle configured. State identifies profiles by folder, which, unlike the visible name, does not change. `restore` and `forget` act on the browser-wide settings and the last-used profile, as they act on the current user. v1 supports the Stable channel only.
 
 Rationale: targeting by context matches user files, keeps profile names and keywords out of files, and lets one file serve every account in a household. Browser-wide and per-profile settings share one file because, unlike machine and user settings, they run in the same context (unelevated, same session, browser closed); separate file types would be very unbalanced for now. Revisit if that changes.
 
@@ -189,7 +189,20 @@ Rationale: targeting by context matches user files, keeps profile names and keyw
 
 ## Original values and restore
 
-settle keeps one state file per scope: user scope under `%LOCALAPPDATA%\settle\`, machine scope under `%ProgramData%\settle\` (writable by admins only). For each key settle has changed, it records the original value (including "absent") at the first change, and the last value settle wrote. Later applies never overwrite an existing original. The state file is on by default, because it is the only way back once `default` is gone; an opt-out flag is planned.
+settle keeps one state file per file type, `<fileType>.state.json`, in its scope's folder: user scope under `%LOCALAPPDATA%\settle\`, machine scope under `%ProgramData%\settle\` (writable by admins only). For each key settle has changed, it records the original stored value (including "absent") at the first change, and the last value settle wrote. Later applies never overwrite an existing original. State is on by default, because it is the only way back once `default` is gone; an opt-out flag is planned.
+
+A state file holds two settings files, `original` and `applied`, each complete with its `$schema`, so the loader validates them like any settings file:
+
+```json
+{
+  "original": { "$schema": "https://settle-tool.github.io/windows-user/v1.json", "taskbar": { "search": "box" } },
+  "applied": { "$schema": "https://settle-tool.github.io/windows-user/v1.json", "autoPlay": false, "taskbar": { "search": false } }
+}
+```
+
+`applied` holds only the keys settle wrote, and its keys are the tracked keys. `original` holds their stored values before settle's first write, in file terms; a key missing from it was absent, so no file value for "absent" is needed. Restore puts back the stored value, not just the effective one, so a stored value must map to exactly one file value; settings already treat any other stored form as unreadable. settle writes the state file in one atomic replace before the run's first setting write, so a crash at any point leaves restore correct: a key whose write never happened still holds its original, which restore drops silently. When `applied` is empty, the file is deleted. Browser state is split the same way: browser-wide settings in `edge.state.json`, and each profile's settings in a file named by its folder (`edge.Default.state.json`), which is already a valid file name.
+
+Rationale: reusing the settings file format reuses its validation and keeps one vocabulary for values; one file per file type keeps every state file the same shape, browsers included. One file holding both sections, rather than separate original and applied files, makes recording state a single atomic write; there is no separate state schema, because nobody edits state files by hand. There is no format version: each section's `$schema` versions its values, and an unknown key in the wrapper is an error.
 
 `settle restore` writes a key's original value only if the key's current value still equals settle's last-written value, then deletes the entry. Conflicts resolve as follows:
 
