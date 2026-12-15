@@ -42,11 +42,11 @@ internal static class App
         {
             case ApplyCommand apply:
                 if (SettingsFileLoader.LoadAll(apply.Files, env, report) is { } toApply && ContextCheck.Verify(toApply, env, report))
-                    Engine.Apply(toApply, new SettingContext(env.Registry), report);
+                    Engine.Apply(toApply, new SettingContext(env.Registry), apply.Options.SkipPolicyControlled, report);
                 break;
             case CheckCommand check:
                 if (SettingsFileLoader.LoadAll(check.Files, env, report) is { } files && ContextCheck.Verify(files, env, report))
-                    Engine.Check(files, new SettingContext(env.Registry), report);
+                    Engine.Check(files, new SettingContext(env.Registry), check.Options.SkipPolicyControlled, report);
                 break;
             case RestoreCommand:
                 report.Add(new Finding(FindingKind.Failure, "settle restore is not implemented yet."));

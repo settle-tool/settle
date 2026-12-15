@@ -4,17 +4,26 @@ using Settle.Results;
 namespace Settle.Settings;
 
 /// <summary>A readable setting's current state against what its file asks for.</summary>
-internal sealed record Assessment(SettingEntry Entry, Reading Reading)
+/// <param name="Policy">What policy does to the setting, or null when no policy affects it.</param>
+internal sealed record Assessment(SettingEntry Entry, Reading Reading, PolicyReading? Policy)
 {
-    public bool Satisfied => Reading.Effective == Entry.Desired;
+    /// <summary>The value that applies, including policy.</summary>
+    public Value Effective => Policy?.Forces ?? Reading.Effective;
+
+    /// <summary>Whether a policy keeps the file's value from taking effect, so writing it would not help.</summary>
+    public bool PolicyConflict => Policy?.Prevents.Contains(Entry.Desired) == true;
+
+    public bool Satisfied => !PolicyConflict && Effective == Entry.Desired;
 }
 
 /// <summary>The read and write passes shared by check and apply.</summary>
 internal static class Engine
 {
-    /// <summary>Reads every setting the files name, reporting what cannot be read or satisfied.</summary>
-    /// <returns>The settings that were read, satisfied or not.</returns>
-    public static List<Assessment> ReadPass(IReadOnlyList<SettingsFile> files, SettingContext context, Report report)
+    /// <summary>Reads every setting the files name, reporting what cannot be read, cannot be satisfied, or conflicts with policy.</summary>
+    /// <param name="skipPolicyControlled">Whether a policy conflict is skipped (listed with -v) instead of needing action.</param>
+    /// <returns>The settings that were read and do not conflict with policy, satisfied or not.</returns>
+    public static List<Assessment> ReadPass(
+        IReadOnlyList<SettingsFile> files, SettingContext context, bool skipPolicyControlled, Report report)
     {
         var assessments = new List<Assessment>();
         foreach (var entry in files.SelectMany(f => f.Entries))
@@ -33,7 +42,16 @@ internal static class Engine
                     }
                     continue;
                 }
-                assessments.Add(new Assessment(entry, setting.Read(context)));
+                var assessment = new Assessment(entry, setting.Read(context), setting.ReadPolicy(context));
+                if (assessment.PolicyConflict)
+                {
+                    var conflict = $"a policy keeps {entry.Desired} from taking effect ({assessment.Policy!.Because}).";
+                    report.Add(skipPolicyControlled
+                        ? new Finding(FindingKind.Skipped, $"skipped: {conflict}", setting.QualifiedKey)
+                        : new Finding(FindingKind.ActionNeeded, conflict, setting.QualifiedKey));
+                    continue;
+                }
+                assessments.Add(assessment);
             }
             catch (Exception e) when (IsStorageError(e))
             {
@@ -43,27 +61,29 @@ internal static class Engine
         return assessments;
     }
 
-    public static void Check(IReadOnlyList<SettingsFile> files, SettingContext context, Report report)
+    public static void Check(IReadOnlyList<SettingsFile> files, SettingContext context, bool skipPolicyControlled, Report report)
     {
-        foreach (var (entry, reading) in ReadPass(files, context, report))
+        foreach (var assessment in ReadPass(files, context, skipPolicyControlled, report))
         {
-            report.Add(reading.Effective == entry.Desired
+            var (entry, effective) = (assessment.Entry, assessment.Effective);
+            report.Add(assessment.Satisfied
                 ? new Finding(FindingKind.Satisfied, $"is {entry.Desired}, as the file wants.", entry.Setting.QualifiedKey)
-                : new Finding(FindingKind.Drift, $"is {reading.Effective}; the file wants {entry.Desired}.", entry.Setting.QualifiedKey));
+                : new Finding(FindingKind.Drift, $"is {effective}; the file wants {entry.Desired}.", entry.Setting.QualifiedKey));
         }
     }
 
     /// <summary>Reads everything first, then writes each unsatisfied setting. A failed write does not stop the others.</summary>
-    public static void Apply(IReadOnlyList<SettingsFile> files, SettingContext context, Report report)
+    public static void Apply(IReadOnlyList<SettingsFile> files, SettingContext context, bool skipPolicyControlled, Report report)
     {
-        var unsatisfied = ReadPass(files, context, report).Where(a => !a.Satisfied).ToList();
-        foreach (var (entry, reading) in unsatisfied)
+        var unsatisfied = ReadPass(files, context, skipPolicyControlled, report).Where(a => !a.Satisfied).ToList();
+        foreach (var assessment in unsatisfied)
         {
+            var entry = assessment.Entry;
             var setting = entry.Setting;
             try
             {
                 setting.Write(context, entry.Desired);
-                report.Add(new Finding(FindingKind.Changed, $"{reading.Effective} -> {entry.Desired}", setting.QualifiedKey));
+                report.Add(new Finding(FindingKind.Changed, $"{assessment.Effective} -> {entry.Desired}", setting.QualifiedKey));
             }
             catch (Exception e) when (IsStorageError(e))
             {

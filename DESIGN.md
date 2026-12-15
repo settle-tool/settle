@@ -99,6 +99,8 @@ Names avoid version numbers that change (`netFramework4AdvancedServices`, not 4.
 
 **Effective state and policy.** Getters report the effective state, including whether a policy controls the setting. If the effective value matches the file, the setting is satisfied regardless of why, and settle writes nothing. If a policy forces a different value, that is an error, because writing the preference would succeed without taking effect. With `--skip-policy-controlled`, such settings are skipped instead (listed with `-v`, exit 0). This lets one file work both on personal machines and on managed ones such as a work PC. When a policy later stops controlling a setting, the next run applies it. If a policy that happened to match is removed, the underlying preference may differ; check reports that drift, and re-running fixes it.
 
+A policy may only partly control a setting, as AutoPlay's per-drive-type policy does. Then it conflicts with the value it keeps from fully taking effect (`autoPlay: true` when any drive type is blocked), but it satisfies the other value only if it certainly forces it everywhere. When a policy can be set in two places and which one wins is unverified, it counts as forcing a value only if every place that sets it agrees. Rationale: fail safe, since the alternatives either claim a setting works when it may not, or skip writing a preference that matters once the policy goes away.
+
 ## CLI
 
 | Command | Meaning |

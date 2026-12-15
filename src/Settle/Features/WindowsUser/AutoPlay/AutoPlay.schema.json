@@ -11,7 +11,9 @@
           "steps": ["Settings", "Bluetooth & devices", "AutoPlay", "Use AutoPlay for all media and devices"]
         },
         "sources": [
-          "Process Monitor, build 26100 in Windows Sandbox: turning the toggle off makes SystemSettings.exe set HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\AutoplayHandlers DisableAutoplay (REG_DWORD) to 1"
+          "Process Monitor, build 26100 in Windows Sandbox: turning the toggle off makes SystemSettings.exe set HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\AutoplayHandlers DisableAutoplay (REG_DWORD) to 1, and turning it on deletes the value. Neither NoDriveTypeAutoRun nor NoAutoplayfornonVolume greys out the toggle",
+          "AutoPlay notifications for a mounted ISO, build 26300 in a VM's console session: DisableAutoplay = 1, written directly, stops AutoPlay without restarting Explorer, and deleting it brings AutoPlay back. NoDriveTypeAutoRun = 0xFF (HKLM or HKCU) and 0xB1 (HKCU, the CD and DVD bit) stop it; 0x95 (removable drives only) does not",
+          "Not observed, from Microsoft's documentation of the Turn off AutoPlay and Disallow AutoPlay for non-volume devices policies: the removable, fixed, and RAM disk bits of NoDriveTypeAutoRun, NoAutoplayfornonVolume, and which scope wins when both set NoDriveTypeAutoRun"
         ]
       }
     }

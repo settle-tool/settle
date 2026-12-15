@@ -25,6 +25,10 @@ internal abstract class Setting
     /// <exception cref="SettingReadException">The storage holds something settle does not understand.</exception>
     public abstract Reading Read(SettingContext context);
 
+    /// <summary>Reads what policy does to the setting, or null when no policy affects it.</summary>
+    /// <exception cref="SettingReadException">A policy value holds something settle does not understand.</exception>
+    public virtual PolicyReading? ReadPolicy(SettingContext context) => null;
+
     /// <summary>Writes a stored value. Null removes the storage, which restores an original "absent".</summary>
     public abstract void Write(SettingContext context, Value? stored);
 }
@@ -32,6 +36,11 @@ internal abstract class Setting
 /// <param name="Stored">What the setting's storage holds, or null if the storage is absent.</param>
 /// <param name="Effective">The value that applies, ignoring policy.</param>
 internal sealed record Reading(Value? Stored, Value Effective);
+
+/// <param name="Forces">The value the policy makes effective whatever is stored, or null if it forces none.</param>
+/// <param name="Prevents">The values the policy keeps from taking effect.</param>
+/// <param name="Because">The policy values responsible, as the user would look them up.</param>
+internal sealed record PolicyReading(Value? Forces, IReadOnlyCollection<Value> Prevents, string Because);
 
 /// <summary>settle cannot tell a setting's value. Fail safe: that is an error, never a guess.</summary>
 internal sealed class SettingReadException(string message) : Exception(message);

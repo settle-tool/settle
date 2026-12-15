@@ -19,13 +19,16 @@ internal enum FindingKind
 
     /// <summary>A setting already has the file's value. Shown only with -v.</summary>
     Satisfied,
+
+    /// <summary>--skip-policy-controlled skipped a setting a policy controls. Shown only with -v.</summary>
+    Skipped,
 }
 
 /// <param name="Key">The qualified key the finding is about, if any.</param>
 internal sealed record Finding(FindingKind Kind, string Message, string? Key = null)
 {
     /// <summary>Whether the finding only informs, so it is shown only with -v and leaves the exit code alone.</summary>
-    public bool IsInformational => Kind is FindingKind.Changed or FindingKind.Satisfied;
+    public bool IsInformational => Kind is FindingKind.Changed or FindingKind.Satisfied or FindingKind.Skipped;
 
     public override string ToString() => Key is null ? Message : $"{Key}: {Message}";
 }
