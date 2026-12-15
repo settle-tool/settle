@@ -18,6 +18,24 @@ jobs:
           dotnet-version: 10.0.x
       - run: dotnet test --solution settle.slnx
 
+  # Tests that change real settings. Runners are fresh VMs per job, so this is a disposable environment, and the job
+  # runs as the account signed in to the console session. Only this step sets the marker.
+  fast-tier:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-11-arm, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet build tests/Settle.Tests/Settle.Tests.csproj -c Release
+      - run: tests/Settle.Tests/bin/Release/net10.0/Settle.Tests.exe -trait "Category=Disposable" -failSkips
+        env:
+          SETTLE_DISPOSABLE_ENVIRONMENT: '1'
+
   publish:
     strategy:
       matrix:
