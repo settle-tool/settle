@@ -3,11 +3,14 @@ namespace Settle.Tests;
 /// <summary>An in-memory environment: no test touches the real file system or machine.</summary>
 internal sealed class FakeEnvironment
 {
+    public FakeEnvironment() => RegionalFormats = new(Registry);
+
     public Dictionary<string, string> Files { get; } = [];
     public StringWriter Stdout { get; } = new();
     public StringWriter Stderr { get; } = new();
     public int OsBuild { get; set; } = 26100;
     public FakeRegistry Registry { get; } = new();
+    public FakeRegionalFormats RegionalFormats { get; }
     public string ProcessAccount { get; set; } = @"PC\alice";
     public string? SessionAccount { get; set; } = @"PC\alice";
 
@@ -22,6 +25,7 @@ internal sealed class FakeEnvironment
         path => Files.TryGetValue(path, out var text) ? text : throw new FileNotFoundException(null, path),
         OsBuild,
         Registry,
+        RegionalFormats,
         () => new Accounts(ProcessAccount, SessionAccount),
         Stdout,
         Stderr,

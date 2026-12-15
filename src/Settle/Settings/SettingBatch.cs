@@ -1,0 +1,47 @@
+namespace Settle.Settings;
+
+/// <summary>
+/// One implementation that writes several keys, because their writes must happen in a set order or together. Each key is
+/// still its own setting everywhere else: in files, in the state file, and in output.
+/// </summary>
+internal abstract class SettingBatch
+{
+    /// <summary>Makes the writes a run needs, which may be for only some of the batch's keys, attempting each one.</summary>
+    public abstract void Write(SettingContext context, IReadOnlyList<SettingWrite> writes);
+}
+
+/// <summary>A value to write, and how writing it went.</summary>
+/// <param name="stored">The stored value to write, or null to remove the storage.</param>
+internal sealed class SettingWrite(Setting setting, Value? stored)
+{
+    public Setting Setting { get; } = setting;
+    public Value? Stored { get; } = stored;
+
+    /// <summary>Why the write failed, or null if it succeeded.</summary>
+    public Exception? Error { get; private set; }
+
+    /// <summary>Writes the value, keeping a storage error so that it does not stop the other writes.</summary>
+    public void Attempt(SettingContext context)
+    {
+        try
+        {
+            Setting.Write(context, Stored);
+        }
+        catch (Exception e) when (Engine.IsStorageError(e))
+        {
+            Error = e;
+        }
+    }
+
+    /// <summary>Makes every write, handing each batch all of its writes at once.</summary>
+    public static void AttemptAll(IReadOnlyList<SettingWrite> writes, SettingContext context)
+    {
+        foreach (var group in writes.GroupBy(w => (object?)w.Setting.Batch ?? w.Setting))
+        {
+            if (group.Key is SettingBatch batch)
+                batch.Write(context, [.. group]);
+            else
+                group.Single().Attempt(context);
+        }
+    }
+}

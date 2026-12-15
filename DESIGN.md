@@ -89,7 +89,7 @@ Names avoid version numbers that change (`netFramework4AdvancedServices`, not 4.
 
 ## Semantics
 
-**Validation.** Every file in a run is validated before anything changes. Files are strict JSON: comments, trailing commas, and duplicate keys are errors, so every editor and tool reads a file the same way. Unknown keys are errors. The code validates at runtime: each setting declares its value type, and settle walks the document itself, with no JSON Schema library in the binary. The schema exists for editors, and tests keep the two in sync. Rationale: good error messages matter, generic schema errors ("does not match oneOf") are poor for the scalar-or-object shorthand, and rules that span keys need code anyway. Schemas use draft-07 for the widest editor support; revisit if it gets in the way.
+**Validation.** Every file in a run is validated before anything changes. Files are strict JSON: comments, trailing commas, and duplicate keys are errors, so every editor and tool reads a file the same way. Unknown keys are errors. The code validates at runtime: each setting declares its value type, and settle walks the document itself, with no JSON Schema library in the binary. The schema exists for editors, and tests keep the two in sync. Rationale: good error messages matter, generic schema errors ("does not match oneOf") are poor for the scalar-or-object shorthand, and rules that span keys need code anyway. Schemas use draft-07 for the widest editor support; revisit if it gets in the way. A text value declares its pattern and maximum length in the code and in the schema, and a test keeps them equal. settle checks the text itself because Windows may not: it accepts `banana` as a time format.
 
 **Feature absence.** Each setting has an explicit presence probe; absence is never inferred from missing storage. Each setting declares which of its values absence satisfies, usually only the "off" value. The default is that absence satisfies nothing. A satisfied value on a machine without the feature is a silent success (for example `widgets: off` where there are no widgets). An unsatisfiable value is reported and exits 1, like a policy conflict: the file is valid, but this PC cannot take the value. If the feature exists but its storage moved, that is an "unsupported on this build" error, not absence. A feature that moves elsewhere in a future build gets a new setting at its new location.
 
@@ -100,6 +100,8 @@ Names avoid version numbers that change (`netFramework4AdvancedServices`, not 4.
 **Effective state and policy.** Getters report the effective state, including whether a policy controls the setting. If the effective value matches the file, the setting is satisfied regardless of why, and settle writes nothing. If a policy forces a different value, that is an error, because writing the preference would succeed without taking effect. With `--skip-policy-controlled`, such settings are skipped instead (listed with `-v`, exit 0). This lets one file work both on personal machines and on managed ones such as a work PC. When a policy later stops controlling a setting, the next run applies it. If a policy that happened to match is removed, the underlying preference may differ; check reports that drift, and re-running fixes it.
 
 A policy may only partly control a setting, as AutoPlay's per-drive-type policy does. Then it conflicts with the value it keeps from fully taking effect (`autoPlay: true` when any drive type is blocked), but it satisfies the other value only if it certainly forces it everywhere. When a policy can be set in two places and which one wins is unverified, it counts as forcing a value only if every place that sets it agrees. Rationale: fail safe, since the alternatives either claim a setting works when it may not, or skip writing a preference that matters once the policy goes away.
+
+A policy may also freeze a setting at its current value, as the policy against user overrides does for regional formats. Then the current value counts as the one the policy forces.
 
 ## CLI
 
@@ -151,7 +153,7 @@ Partial apply after a runtime failure is accepted. Applying is idempotent, so fi
 
 ## Write paths and manual steps
 
-Each setting's write path is `direct`, `uia`, or `manual`. Prefer `direct` wherever possible, then `uia`; `manual` is the last resort, and the setting's `x-settle` says why. Automating settings is the point of settle. The write path can differ by direction or value: uninstalling an optional feature is direct but reinstalling it may need a download, and removing a browser extension may need UIA while reinstalling it is manual.
+Each setting's write path is `direct`, `uia`, or `manual`. Prefer `direct` wherever possible, then `uia`; `manual` is the last resort, and the setting's `x-settle` says why. Automating settings is the point of settle. When Windows has an API for a setting, the direct path uses it rather than writing the registry value behind it. For regional formats, a registry write would leave the values Windows derives from a format stale, and would take effect despite a policy that makes the API refuse. The write path can differ by direction or value: uninstalling an optional feature is direct but reinstalling it may need a download, and removing a browser extension may need UIA while reinstalling it is manual.
 
 A setting whose current value cannot be read without the UI is not a settle setting. The docs keep a list of known unsupported settings with the reasons, so nobody re-investigates them.
 
@@ -261,7 +263,7 @@ The registry location and source in this example are illustrative and have not y
 Shared base classes cover the common patterns, so simple registry settings stay a few lines. Implementation details (storage, presence probe, which values absence satisfies, write path) live in code. User-facing facts (manual steps, sources, user-visible side effects, whether a setting syncs) live in `x-settle`. Every key needs sources, its own or its group's: evidence that holds for a whole group goes on the group once, so keys do not repeat it or point at each other. Several features may add to one group, such as `ads`, so a group's sources cover only the keys in the same fragment. Validate this split with the first two or three settings (suggested: an AutoPlay toggle, the regional-format batch, and one browser setting) before writing the rest.
 
 **Batching.** A batch is one implementation that owns several keys. Use one only when the writes must happen in a set order or together:
-- `regionalFormat`: a future `locale` must be written before the formats, because changing it resets them.
+- `regionalFormat`: running apps are told once, after the last write, and a future `locale` must be written before the formats, because changing it resets them.
 - `inputLanguageHotkeys`: moving a key combination from one hotkey to the other passes through an invalid state if written one at a time.
 - A parent toggle and the children the UI greys out when it is off: UIA must change the children before turning the parent off, and may need to turn the parent on briefly to change a child.
 
@@ -530,6 +532,7 @@ Notes on the drafts:
 To verify when implementing (current beliefs, not findings):
 
 - Which accounts "Copy settings" writes (believed: LocalSystem, LocalService, NetworkService), and whether the sign-in screen reads its formats from them. Also whether it copies input language hotkeys; if so, `systemAccounts` gains `inputLanguageHotkeys`.
+- `systemAccounts.regionalFormat`: the API the user file's formats use, `SetLocaleInfo`, changes only the current user's, so the system accounts need another write path that also updates the derived values (`iDate`, `sDate`, `iTime`, and so on).
 - Scope: account protection notifications (believed per-user), the Windows Security notification icon (believed machine), the lock screen background on the sign-in screen, and Edge's protected content IDs (possibly browser-wide).
 - Overlap: `windowsFeatures.mediaFeatures` and `optionalFeatures.windowsMediaPlayerLegacy` may control the same component.
 - Likely not direct: Defender cloud-delivered protection and sample submission (Tamper Protection; try UIA in Windows Sandbox first, because automating Windows Security may look like malware), `taskbar.widgets`, `lockScreen.background` and `backgroundOnSignInScreen`, and Chrome's default search engine and extension removal. Edge's new tab page settings may be unreadable, which would make them unsupported.

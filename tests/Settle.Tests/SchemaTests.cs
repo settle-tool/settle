@@ -39,7 +39,7 @@ public class SchemaTests
     }
 
     [Fact]
-    public void Every_schema_leaf_has_exactly_one_setting_of_the_same_type()
+    public void Every_schema_leaf_has_exactly_one_setting_that_accepts_the_same_values()
     {
         foreach (var (fileType, schema) in Assembled)
         {
@@ -48,6 +48,8 @@ public class SchemaTests
                 var owners = Catalog.All.Where(s => s.FileType.Name == fileType && s.Key == key).ToList();
                 var owner = Assert.Single(owners);
                 Assert.Equal(owner.Type.SchemaType, (string?)leaf["type"]);
+                Assert.Equal(owner.Type.Pattern, (string?)leaf["pattern"]);
+                Assert.Equal(owner.Type.MaxLength, (int?)leaf["maxLength"]);
             }
         }
     }

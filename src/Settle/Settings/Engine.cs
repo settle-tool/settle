@@ -12,7 +12,8 @@ internal sealed record Assessment(SettingEntry Entry, Reading Reading, PolicyRea
     public Value Effective => Policy?.Forces ?? Reading.Effective;
 
     /// <summary>Whether a policy keeps the file's value from taking effect, so writing it would not help.</summary>
-    public bool PolicyConflict => Policy?.Prevents.Contains(Entry.Desired) == true;
+    public bool PolicyConflict => Policy is { } policy
+        && (policy.Prevents.Contains(Entry.Desired) || (policy.Forces is { } forced && forced != Entry.Desired));
 
     public bool Satisfied => !PolicyConflict && Effective == Entry.Desired;
 }
@@ -83,19 +84,13 @@ internal static class Engine
         var unsatisfied = ReadPass(files, context, skipPolicyControlled, report).Where(a => !a.Satisfied).ToList();
         if (!Record(unsatisfied, store, report))
             return;
-        foreach (var assessment in unsatisfied)
+        var writes = unsatisfied.Select(a => new SettingWrite(a.Entry.Setting, a.Entry.Desired)).ToList();
+        SettingWrite.AttemptAll(writes, context);
+        foreach (var (assessment, write) in unsatisfied.Zip(writes))
         {
-            var entry = assessment.Entry;
-            var setting = entry.Setting;
-            try
-            {
-                setting.Write(context, entry.Desired);
-                report.Add(new Finding(FindingKind.Changed, $"{assessment.Effective} -> {entry.Desired}", setting.QualifiedKey));
-            }
-            catch (Exception e) when (IsStorageError(e))
-            {
-                report.Add(new Finding(FindingKind.Failure, $"could not write {entry.Desired}: {e.Message}", setting.QualifiedKey));
-            }
+            report.Add(write.Error is { } error
+                ? new Finding(FindingKind.Failure, $"could not write {write.Stored}: {error.Message}", write.Setting.QualifiedKey)
+                : new Finding(FindingKind.Changed, $"{assessment.Effective} -> {write.Stored}", write.Setting.QualifiedKey));
         }
     }
 

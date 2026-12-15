@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace Settle.Settings;
 
@@ -7,8 +8,26 @@ internal abstract class SettingType
 {
     public static readonly SettingType Boolean = new BooleanType();
 
+    /// <summary>Text that matches a pattern.</summary>
+    /// <param name="description">What the text is, for example "a date format".</param>
+    /// <param name="rules">What the text may contain, for error messages.</param>
+    public static SettingType Text(Regex pattern, int maxLength, string description, string rules) =>
+        new TextType(pattern, maxLength, description, rules);
+
     /// <summary>The JSON Schema type the setting's schema fragment must declare.</summary>
     public abstract string SchemaType { get; }
+
+    /// <summary>The JSON Schema pattern the fragment must declare, or null for none.</summary>
+    public virtual string? Pattern => null;
+
+    /// <summary>The JSON Schema maxLength the fragment must declare, or null for none.</summary>
+    public virtual int? MaxLength => null;
+
+    /// <summary>What a value is, for messages about storage, for example "a date format".</summary>
+    public abstract string Description { get; }
+
+    /// <summary>Whether the setting accepts this text.</summary>
+    public virtual bool Accepts(string text) => false;
 
     /// <summary>Converts a file's JSON to a value.</summary>
     /// <returns>The value, or null with <paramref name="error"/> describing what was expected.</returns>
@@ -17,11 +36,33 @@ internal abstract class SettingType
     sealed class BooleanType : SettingType
     {
         public override string SchemaType => "boolean";
+        public override string Description => "true or false";
 
         public override Value? Parse(JsonElement json, out string? error)
         {
             error = json.ValueKind is JsonValueKind.True or JsonValueKind.False ? null : "must be true or false";
             return error is null ? (json.GetBoolean() ? BoolValue.True : BoolValue.False) : null;
+        }
+    }
+
+    sealed class TextType(Regex pattern, int maxLength, string description, string rules) : SettingType
+    {
+        public override string SchemaType => "string";
+        public override string Pattern => pattern.ToString();
+        public override int? MaxLength => maxLength;
+        public override string Description => description;
+
+        public override bool Accepts(string text) => text.Length <= maxLength && pattern.IsMatch(text);
+
+        public override Value? Parse(JsonElement json, out string? error)
+        {
+            if (json.ValueKind == JsonValueKind.String && json.GetString() is { } text && Accepts(text))
+            {
+                error = null;
+                return new TextValue(text);
+            }
+            error = $"must be {description} of at most {maxLength} characters, {rules}";
+            return null;
         }
     }
 }

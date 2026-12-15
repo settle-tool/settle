@@ -1,0 +1,81 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "windows-user",
+  "properties": {
+    "regionalFormat": {
+      "markdownDescription": "How Windows and apps write dates and times for this account. Changing the account's regional format (its locale) in Settings resets these.",
+      "x-settle": {
+        "sources": [
+          "Process Monitor, build 26100 in Windows Sandbox: choosing a format in Settings (SystemSettings.exe) or the Region dialog (rundll32.exe) sets its value and the values Windows derives from it. Both then broadcast WM_SETTINGCHANGE with \"intl\"",
+          "SetLocaleInfo, same build: writes the same values but does not broadcast. It rejected a short date of more than 79 characters",
+          "A new account in Windows Sandbox stores no formats and uses its locale's. Changing the locale writes all of them",
+          "Prevent user override of locale settings policy (PreventUserOverrides = 1, HKCU or HKLM), same build, tested with the short date: SetLocaleInfo fails with error 1260, and the stored format stays in effect. A direct registry write would still take effect. 0 and 2 have no effect"
+        ]
+      },
+      "properties": {
+        "shortDate": {
+          "type": "string",
+          "maxLength": 79,
+          "pattern": "^(?:g|'[^']*'|[^A-Za-z'])*[dMy](?:[dMyg]|'[^']*'|[^A-Za-z'])*$",
+          "examples": ["yyyy-MM-dd", "M/d/yyyy", "dd/MM/yyyy"],
+          "markdownDescription": "The short date format, which the taskbar clock also uses, for example `yyyy-MM-dd`. `d` and `dd` are the day, `ddd` and `dddd` the day of the week, `M` to `MMMM` the month, and `yy` and `yyyy` the year. Put other text in 'single quotes'.",
+          "x-settle": {
+            "manual": {
+              "steps": ["Control Panel", "Clock and Region", "Change date, time, or number formats", "Additional settings...", "Date", "Short date"]
+            },
+            "sources": [
+              "Stored as HKCU\\Control Panel\\International sShortDate (REG_SZ). Windows derives iDate and sDate from it",
+              "SetLocaleInfo rejects a date format without a day, month, or year. The taskbar clock follows a new format without the broadcast"
+            ]
+          }
+        },
+        "longDate": {
+          "type": "string",
+          "maxLength": 79,
+          "pattern": "^(?:g|'[^']*'|[^A-Za-z'])*[dMy](?:[dMyg]|'[^']*'|[^A-Za-z'])*$",
+          "examples": ["dddd, dd MMMM yyyy", "dddd, MMMM d, yyyy"],
+          "markdownDescription": "The long date format, for example `dddd, dd MMMM yyyy`. `d` and `dd` are the day, `ddd` and `dddd` the day of the week, `M` to `MMMM` the month, and `yy` and `yyyy` the year. Put other text in 'single quotes'.",
+          "x-settle": {
+            "manual": {
+              "steps": ["Control Panel", "Clock and Region", "Change date, time, or number formats", "Additional settings...", "Date", "Long date"]
+            },
+            "sources": [
+              "Stored as HKCU\\Control Panel\\International sLongDate (REG_SZ), with nothing derived from it. Settings offers only a few formats; the Region dialog takes any"
+            ]
+          }
+        },
+        "shortTime": {
+          "type": "string",
+          "maxLength": 79,
+          "pattern": "^(?:'[^']*'|[^A-Za-z'])*[hHmst](?:[hHmst]|'[^']*'|[^A-Za-z'])*$",
+          "examples": ["HH:mm", "h:mm tt"],
+          "markdownDescription": "The short time format, which the taskbar clock also uses, for example `HH:mm`. `h` is the hour on a 12-hour clock and `H` on a 24-hour clock, `m` is minutes, and `tt` is AM or PM. Doubled letters add a leading zero. Put other text in 'single quotes'.",
+          "x-settle": {
+            "manual": {
+              "steps": ["Control Panel", "Clock and Region", "Change date, time, or number formats", "Additional settings...", "Time", "Short time"]
+            },
+            "sources": [
+              "Stored as HKCU\\Control Panel\\International sShortTime (REG_SZ), with nothing derived from it",
+              "SetLocaleInfo accepts any text but an empty one as a time format, while the Region dialog rejects unknown letters"
+            ]
+          }
+        },
+        "longTime": {
+          "type": "string",
+          "maxLength": 79,
+          "pattern": "^(?:'[^']*'|[^A-Za-z'])*[hHmst](?:[hHmst]|'[^']*'|[^A-Za-z'])*$",
+          "examples": ["HH:mm:ss", "h:mm:ss tt"],
+          "markdownDescription": "The long time format, for example `HH:mm:ss`. `h` is the hour on a 12-hour clock and `H` on a 24-hour clock, `m` is minutes, `s` is seconds, and `tt` is AM or PM. Doubled letters add a leading zero. Put other text in 'single quotes'.",
+          "x-settle": {
+            "manual": {
+              "steps": ["Control Panel", "Clock and Region", "Change date, time, or number formats", "Additional settings...", "Time", "Long time"]
+            },
+            "sources": [
+              "Stored as HKCU\\Control Panel\\International sTimeFormat (REG_SZ). Windows derives iTime, iTLZero, iTimePrefix, and sTime from it"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

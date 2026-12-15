@@ -46,6 +46,7 @@ internal static class Restorer
     static void RestoreKeys(
         StateFile state, IReadOnlyList<Setting> settings, bool force, SettingContext context, StateStore store, Report report)
     {
+        var writes = new List<(SettingWrite Write, Value? Current)>();
         foreach (var setting in settings)
         {
             var original = state.Original.GetValueOrDefault(setting);
@@ -84,16 +85,20 @@ internal static class Restorer
                     key));
                 continue;
             }
-            try
+            writes.Add((new SettingWrite(setting, original), current));
+        }
+
+        SettingWrite.AttemptAll([.. writes.Select(w => w.Write)], context);
+        foreach (var (write, current) in writes)
+        {
+            var key = write.Setting.QualifiedKey;
+            if (write.Error is { } error)
             {
-                setting.Write(context, original);
-                report.Add(new Finding(FindingKind.Changed, $"{Show(current)} -> {Show(original)}", setting.QualifiedKey));
-                state.Drop(setting);
+                report.Add(new Finding(FindingKind.Failure, $"could not restore {Show(write.Stored)}: {error.Message}", key));
+                continue;
             }
-            catch (Exception e) when (Engine.IsStorageError(e))
-            {
-                report.Add(new Finding(FindingKind.Failure, $"could not restore {Show(original)}: {e.Message}", setting.QualifiedKey));
-            }
+            report.Add(new Finding(FindingKind.Changed, $"{Show(current)} -> {Show(write.Stored)}", key));
+            state.Drop(write.Setting);
         }
         store.Save(state, report, $"Cannot update {state.Path}");
     }

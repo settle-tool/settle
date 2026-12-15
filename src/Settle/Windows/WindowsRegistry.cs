@@ -20,6 +20,7 @@ internal sealed class WindowsRegistry : IRegistry
         return key.GetValueKind(value.Name) switch
         {
             RegistryValueKind.DWord => new DwordData(unchecked((uint)(int)data)),
+            RegistryValueKind.String => new StringData((string)data),
             var kind => new OtherData(KindName(kind)),
         };
     }
@@ -47,7 +48,6 @@ internal sealed class WindowsRegistry : IRegistry
 
     static string KindName(RegistryValueKind kind) => kind switch
     {
-        RegistryValueKind.String => "REG_SZ",
         RegistryValueKind.ExpandString => "REG_EXPAND_SZ",
         RegistryValueKind.Binary => "REG_BINARY",
         RegistryValueKind.MultiString => "REG_MULTI_SZ",

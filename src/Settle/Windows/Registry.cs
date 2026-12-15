@@ -21,6 +21,11 @@ internal sealed record DwordData(uint Value) : RegistryData
     public override string ToString() => Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
 }
 
+internal sealed record StringData(string Value) : RegistryData
+{
+    public override string ToString() => $"REG_SZ \"{Value}\"";
+}
+
 /// <summary>Data of a type settle never writes. Reading it means the storage is not as expected.</summary>
 internal sealed record OtherData(string Kind) : RegistryData
 {

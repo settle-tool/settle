@@ -29,6 +29,9 @@ internal abstract class Setting
     /// <exception cref="SettingReadException">A policy value holds something settle does not understand.</exception>
     public virtual PolicyReading? ReadPolicy(SettingContext context) => null;
 
+    /// <summary>The batch that writes this setting together with others, or null if it is written on its own.</summary>
+    public virtual SettingBatch? Batch => null;
+
     /// <summary>Writes a stored value. Null removes the storage, which restores an original "absent".</summary>
     public abstract void Write(SettingContext context, Value? stored);
 }
@@ -37,8 +40,8 @@ internal abstract class Setting
 /// <param name="Effective">The value that applies, ignoring policy.</param>
 internal sealed record Reading(Value? Stored, Value Effective);
 
-/// <param name="Forces">The value the policy makes effective whatever is stored, or null if it forces none.</param>
-/// <param name="Prevents">The values the policy keeps from taking effect.</param>
+/// <param name="Forces">The only value that can be effective under the policy, or null if it forces none.</param>
+/// <param name="Prevents">The values the policy keeps from taking effect, besides every value other than the forced one.</param>
 /// <param name="Because">The policy values responsible, as the user would look them up.</param>
 internal sealed record PolicyReading(Value? Forces, IReadOnlyCollection<Value> Prevents, string Because);
 

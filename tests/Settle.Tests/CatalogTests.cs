@@ -5,14 +5,14 @@ namespace Settle.Tests;
 public class CatalogTests
 {
     [Fact]
-    public void Every_setting_class_is_in_the_catalog_exactly_once()
+    public void Every_setting_class_is_in_the_catalog()
     {
         // Reflection is fine here: tests run on regular .NET, not Native AOT.
         var classes = typeof(Setting).Assembly.GetTypes()
             .Where(t => t.IsSubclassOf(typeof(Setting)) && !t.IsAbstract)
             .OrderBy(t => t.FullName)
             .ToList();
-        var listed = Catalog.All.Select(s => s.GetType()).OrderBy(t => t.FullName).ToList();
+        var listed = Catalog.All.Select(s => s.GetType()).Distinct().OrderBy(t => t.FullName).ToList();
         Assert.Equal(classes, listed);
     }
 

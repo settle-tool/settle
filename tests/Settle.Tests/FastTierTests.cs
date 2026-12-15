@@ -21,7 +21,7 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
     public void AutoPlay_from_its_stock_value()
     {
         RefuseUnlessDisposable();
-        RoundTrip(registry.Read(ApplyTests.DisableAutoplay));
+        AutoPlayRoundTrip(registry.Read(ApplyTests.DisableAutoplay));
     }
 
     [DisposableFact]
@@ -32,7 +32,7 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         registry.Delete(ApplyTests.DisableAutoplay);
         try
         {
-            RoundTrip(null);
+            AutoPlayRoundTrip(null);
         }
         finally
         {
@@ -41,14 +41,112 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         }
     }
 
+    [DisposableFact]
+    public void RegionalFormat_from_its_stock_values()
+    {
+        RefuseUnlessDisposable();
+        RegionalFormatRoundTrip();
+    }
+
+    /// <summary>A new account stores no formats; it uses its locale's.</summary>
+    [DisposableFact]
+    public void RegionalFormat_from_absent_values()
+    {
+        RefuseUnlessDisposable();
+        FromInternationalValues(key =>
+        {
+            foreach (var name in key.GetValueNames())
+                key.DeleteValue(name);
+        });
+    }
+
+    [DisposableFact]
+    public void RegionalFormat_from_stored_values()
+    {
+        RefuseUnlessDisposable();
+        FromInternationalValues(_ =>
+        {
+            var formats = new WindowsRegionalFormats();
+            foreach (var type in Enum.GetValues<RegionalFormatType>())
+                formats.Set(type, formats.LocaleDefault(type));
+        });
+    }
+
+    /// <summary>Round-trips from prepared values, then puts back the stock ones for the other tests.</summary>
+    void FromInternationalValues(Action<Microsoft.Win32.RegistryKey> prepare)
+    {
+        using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(International, writable: true)!;
+        var stock = InternationalValues();
+        try
+        {
+            prepare(key);
+            RegionalFormatRoundTrip();
+        }
+        finally
+        {
+            foreach (var name in key.GetValueNames())
+                key.DeleteValue(name);
+            foreach (var (name, value) in stock)
+                key.SetValue(name, value);
+        }
+    }
+
+    [DisposableFact]
+    public void One_regional_format_restores_on_its_own()
+    {
+        RefuseUnlessDisposable();
+        var before = InternationalValues();
+        Assert.Equal(ExitCodes.Success, Run("apply", RegionalFormatFile()));
+        Assert.Equal(ExitCodes.Success, Run("restore", "--force", "regionalFormat.shortDate"));
+
+        var after = InternationalValues();
+        foreach (var name in (string[])["sShortDate", "iDate", "sDate"])
+            Assert.Equal(before.GetValueOrDefault(name), after.GetValueOrDefault(name));
+        Assert.Equal("dddd, dd MMMM yyyy", after["sLongDate"]);
+        Assert.Equal(ExitCodes.Success, Run("restore"));
+        Assert.Equal(before, InternationalValues());
+    }
+
+    /// <summary>Applies formats no locale has, then restores, including every value Windows derives from them.</summary>
+    void RegionalFormatRoundTrip()
+    {
+        var before = InternationalValues();
+        output.WriteLine(string.Join(Environment.NewLine, before.Select(v => $"Stock {v.Key}: {v.Value}")));
+        RoundTrip(RegionalFormatFile());
+        Assert.Equal(before, InternationalValues());
+    }
+
+    string RegionalFormatFile() => WriteFile("""
+        "regionalFormat": { "shortDate": "yyyy-MM-dd", "longDate": "dddd, dd MMMM yyyy", "shortTime": "HH.mm", "longTime": "HH.mm.ss" }
+        """);
+
+    const string International = @"Control Panel\International";
+
+    static SortedDictionary<string, string> InternationalValues()
+    {
+        using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(International)!;
+        return new(key.GetValueNames().ToDictionary(n => n, n => $"{key.GetValue(n)}"), StringComparer.Ordinal);
+    }
+
     /// <summary>Applies the opposite of the current value, then restores, ending exactly where it started.</summary>
-    void RoundTrip(RegistryData? original)
+    void AutoPlayRoundTrip(RegistryData? original)
     {
         output.WriteLine($"Stock {ApplyTests.DisableAutoplay}: {original?.ToString() ?? "absent"}");
         var on = original is null or DwordData { Value: 0 };
-        var file = Path.Combine(folder, "u.json");
-        File.WriteAllText(file, $$"""{ "$schema": "https://settle-tool.github.io/schemas/windows-user/v1.json", "autoPlay": {{(on ? "false" : "true")}} }""");
+        RoundTrip(WriteFile($"\"autoPlay\": {(on ? "false" : "true")}"));
+        Assert.Equal(original, registry.Read(ApplyTests.DisableAutoplay));
+    }
 
+    string WriteFile(string settings)
+    {
+        var file = Path.Combine(folder, "u.json");
+        File.WriteAllText(file, $$"""{ "$schema": "https://settle-tool.github.io/schemas/windows-user/v1.json", {{settings}} }""");
+        return file;
+    }
+
+    /// <summary>The steps every setting goes through, from a state that differs from the file.</summary>
+    void RoundTrip(string file)
+    {
         Assert.Equal(ExitCodes.Incomplete, Run("check", file));
         Assert.Equal(ExitCodes.Success, Run("apply", file));
         Assert.Equal(ExitCodes.Success, Run("check", file));
@@ -56,8 +154,6 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         Assert.Equal(ExitCodes.Success, Run("apply", "-v", file));
         Assert.Equal("", lastStdout);
         Assert.Equal(ExitCodes.Success, Run("restore"));
-
-        Assert.Equal(original, registry.Read(ApplyTests.DisableAutoplay));
         Assert.False(File.Exists(StatePath));
     }
 

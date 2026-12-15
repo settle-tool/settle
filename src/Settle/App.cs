@@ -43,15 +43,15 @@ internal static class App
         {
             case ApplyCommand apply:
                 if (SettingsFileLoader.LoadAll(apply.Files, env, report) is { } toApply && ContextCheck.Verify(toApply, env, report))
-                    Engine.Apply(toApply, new SettingContext(env.Registry), apply.Options.SkipPolicyControlled, new StateStore(env), report);
+                    Engine.Apply(toApply, new SettingContext(env), apply.Options.SkipPolicyControlled, new StateStore(env), report);
                 break;
             case CheckCommand check:
                 if (SettingsFileLoader.LoadAll(check.Files, env, report) is { } files && ContextCheck.Verify(files, env, report))
-                    Engine.Check(files, new SettingContext(env.Registry), check.Options.SkipPolicyControlled, report);
+                    Engine.Check(files, new SettingContext(env), check.Options.SkipPolicyControlled, report);
                 break;
             case RestoreCommand restore:
                 if (ContextCheck.Verify(StateStore.Scope, env, report))
-                    Restorer.Restore(restore.ForceKey, new SettingContext(env.Registry), new StateStore(env), report);
+                    Restorer.Restore(restore.ForceKey, new SettingContext(env), new StateStore(env), report);
                 break;
             case ForgetCommand forget:
                 if (ContextCheck.Verify(StateStore.Scope, env, report))

@@ -11,5 +11,6 @@ internal static class Catalog
     public static IReadOnlyList<Setting> All { get; } =
     [
         new AutoPlay(),
+        .. RegionalFormat.Settings,
     ];
 }

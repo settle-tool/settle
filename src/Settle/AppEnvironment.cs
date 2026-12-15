@@ -14,6 +14,7 @@ internal sealed record AppEnvironment(
     Func<string, string> ReadAllText,
     int OsBuild,
     IRegistry Registry,
+    IRegionalFormats RegionalFormats,
     Func<Accounts> GetAccounts,
     TextWriter Stdout,
     TextWriter Stderr,
@@ -26,6 +27,7 @@ internal sealed record AppEnvironment(
         File.ReadAllText,
         OperatingSystem.IsWindows() ? Environment.OSVersion.Version.Build : 0,
         OperatingSystem.IsWindows() ? new WindowsRegistry() : new NoRegistry(),
+        OperatingSystem.IsWindows() ? new WindowsRegionalFormats() : new NoRegionalFormats(),
         () => OperatingSystem.IsWindows() ? Session.Accounts() : throw new PlatformNotSupportedException(),
         Console.Out,
         Console.Error,
@@ -49,5 +51,13 @@ internal sealed record AppEnvironment(
         public RegistryData? Read(RegistryValueName value) => throw new PlatformNotSupportedException();
         public void Write(RegistryValueName value, RegistryData data) => throw new PlatformNotSupportedException();
         public void Delete(RegistryValueName value) => throw new PlatformNotSupportedException();
+    }
+
+    /// <inheritdoc cref="NoRegistry"/>
+    sealed class NoRegionalFormats : IRegionalFormats
+    {
+        public string LocaleDefault(RegionalFormatType type) => throw new PlatformNotSupportedException();
+        public void Set(RegionalFormatType type, string format) => throw new PlatformNotSupportedException();
+        public void NotifyChanged() => throw new PlatformNotSupportedException();
     }
 }
