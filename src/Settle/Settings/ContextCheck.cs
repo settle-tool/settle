@@ -7,9 +7,14 @@ namespace Settle.Settings;
 internal static class ContextCheck
 {
     /// <returns>Whether every file's context holds.</returns>
-    public static bool Verify(IReadOnlyList<SettingsFile> files, AppEnvironment env, Report report)
+    public static bool Verify(IReadOnlyList<SettingsFile> files, AppEnvironment env, Report report) =>
+        Verify([.. files.Select(f => f.Type)], env, report);
+
+    /// <summary>Verifies the context for acting on these file types, as restore and forget do.</summary>
+    /// <returns>Whether every file type's context holds.</returns>
+    public static bool Verify(IReadOnlyList<FileType> types, AppEnvironment env, Report report)
     {
-        if (!files.Any(f => f.Type.ConfiguresSignedInAccount))
+        if (!types.Any(t => t.ConfiguresSignedInAccount))
             return true;
 
         // A user file run as another account, for example after a standard user enters an admin's

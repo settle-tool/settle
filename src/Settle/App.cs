@@ -3,6 +3,7 @@ using Settle.Cli;
 using Settle.Files;
 using Settle.Results;
 using Settle.Settings;
+using Settle.State;
 
 namespace Settle;
 
@@ -42,17 +43,19 @@ internal static class App
         {
             case ApplyCommand apply:
                 if (SettingsFileLoader.LoadAll(apply.Files, env, report) is { } toApply && ContextCheck.Verify(toApply, env, report))
-                    Engine.Apply(toApply, new SettingContext(env.Registry), apply.Options.SkipPolicyControlled, report);
+                    Engine.Apply(toApply, new SettingContext(env.Registry), apply.Options.SkipPolicyControlled, new StateStore(env), report);
                 break;
             case CheckCommand check:
                 if (SettingsFileLoader.LoadAll(check.Files, env, report) is { } files && ContextCheck.Verify(files, env, report))
                     Engine.Check(files, new SettingContext(env.Registry), check.Options.SkipPolicyControlled, report);
                 break;
-            case RestoreCommand:
-                report.Add(new Finding(FindingKind.Failure, "settle restore is not implemented yet."));
+            case RestoreCommand restore:
+                if (ContextCheck.Verify(StateStore.Scope, env, report))
+                    Restorer.Restore(restore.ForceKey, new SettingContext(env.Registry), new StateStore(env), report);
                 break;
-            case ForgetCommand:
-                report.Add(new Finding(FindingKind.Failure, "settle forget is not implemented yet."));
+            case ForgetCommand forget:
+                if (ContextCheck.Verify(StateStore.Scope, env, report))
+                    Restorer.Forget(forget.Key, new StateStore(env), report);
                 break;
             default:
                 throw new InvalidOperationException($"Unhandled command {parsed.Command}.");

@@ -7,6 +7,8 @@ namespace Settle;
 internal sealed record Accounts(string Process, string? Session);
 
 /// <summary>Everything settle reads from its surroundings, so tests can supply their own.</summary>
+/// <param name="UserStateFolder">The folder that holds the user scope's state files.</param>
+/// <param name="WriteAllTextAtomically">Replaces a file's contents in one step, creating its folder if needed.</param>
 internal sealed record AppEnvironment(
     Func<string, bool> FileExists,
     Func<string, string> ReadAllText,
@@ -14,7 +16,10 @@ internal sealed record AppEnvironment(
     IRegistry Registry,
     Func<Accounts> GetAccounts,
     TextWriter Stdout,
-    TextWriter Stderr)
+    TextWriter Stderr,
+    string UserStateFolder,
+    Action<string, string> WriteAllTextAtomically,
+    Action<string> DeleteFile)
 {
     public static AppEnvironment Real() => new(
         File.Exists,
@@ -23,7 +28,19 @@ internal sealed record AppEnvironment(
         OperatingSystem.IsWindows() ? new WindowsRegistry() : new NoRegistry(),
         () => OperatingSystem.IsWindows() ? Session.Accounts() : throw new PlatformNotSupportedException(),
         Console.Out,
-        Console.Error);
+        Console.Error,
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "settle"),
+        WriteAtomically,
+        File.Delete);
+
+    /// <summary>Writes a temporary file next to the target, then renames it over the target.</summary>
+    static void WriteAtomically(string path, string text)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var temporary = path + ".tmp";
+        File.WriteAllText(temporary, text);
+        File.Move(temporary, path, overwrite: true);
+    }
 
     /// <summary>Stands in off Windows, where settle refuses to run before touching any setting.</summary>
     sealed class NoRegistry : IRegistry

@@ -1,5 +1,6 @@
 using Settle.Files;
 using Settle.Results;
+using Settle.State;
 
 namespace Settle.Settings;
 
@@ -72,10 +73,16 @@ internal static class Engine
         }
     }
 
-    /// <summary>Reads everything first, then writes each unsatisfied setting. A failed write does not stop the others.</summary>
-    public static void Apply(IReadOnlyList<SettingsFile> files, SettingContext context, bool skipPolicyControlled, Report report)
+    /// <summary>
+    /// Reads everything first, records originals in one write per state file, then writes each unsatisfied setting.
+    /// A failed write does not stop the others. If state cannot be recorded, nothing is written.
+    /// </summary>
+    public static void Apply(
+        IReadOnlyList<SettingsFile> files, SettingContext context, bool skipPolicyControlled, StateStore store, Report report)
     {
         var unsatisfied = ReadPass(files, context, skipPolicyControlled, report).Where(a => !a.Satisfied).ToList();
+        if (!Record(unsatisfied, store, report))
+            return;
         foreach (var assessment in unsatisfied)
         {
             var entry = assessment.Entry;
@@ -92,6 +99,24 @@ internal static class Engine
         }
     }
 
-    static bool IsStorageError(Exception e) =>
+    /// <summary>
+    /// Records each write before it happens. A first write that then fails or never happens leaves the setting at its
+    /// original, which restore drops silently; a later one leaves a value restore reports as a conflict.
+    /// </summary>
+    static bool Record(List<Assessment> writes, StateStore store, Report report)
+    {
+        foreach (var group in writes.GroupBy(a => a.Entry.Setting.FileType))
+        {
+            if (store.Load(group.Key, report) is not { } state)
+                return false;
+            foreach (var assessment in group)
+                state.Record(assessment.Entry.Setting, assessment.Reading.Stored, assessment.Entry.Desired);
+            if (!store.Save(state, report, $"Cannot record original values in {state.Path}, so nothing was changed"))
+                return false;
+        }
+        return true;
+    }
+
+    internal static bool IsStorageError(Exception e) =>
         e is SettingReadException or IOException or UnauthorizedAccessException or System.Security.SecurityException;
 }
