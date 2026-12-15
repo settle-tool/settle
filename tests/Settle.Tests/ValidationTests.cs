@@ -6,7 +6,7 @@ namespace Settle.Tests;
 
 public class ValidationTests
 {
-    const string User = "https://settle-tool.github.io/windows-user/v1.json";
+    const string User = "https://settle-tool.github.io/schemas/windows-user/v1.json";
 
     /// <summary>Settings shaped like future ones, so nesting can be tested before real nested settings exist.</summary>
     static readonly IReadOnlyList<Setting> NestedSettings =
@@ -58,7 +58,7 @@ public class ValidationTests
     {
         var report = new Report();
         var file = SettingsFileLoader.Parse(
-            "f.json", """{ "$schema": "https://settle-tool.github.io/edge/v1.json", "autoPlay": false }""", report, Catalog.All);
+            "f.json", """{ "$schema": "https://settle-tool.github.io/schemas/edge/v1.json", "autoPlay": false }""", report, Catalog.All);
         Assert.Null(file);
         Assert.Equal(
             "f.json: Unknown key 'autoPlay' for file type edge. A newer version of settle may support it.",

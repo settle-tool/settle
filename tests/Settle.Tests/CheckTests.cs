@@ -15,7 +15,7 @@ public class CheckTests
         env.Registry.AddKey(RegistryRoot.LocalMachine, @"SYSTEM\CurrentControlSet\Services\ShellHWDetection");
         if (stored is not null)
             env.Registry.Set(DisableAutoplay, stored);
-        env.Files["u.json"] = $$"""{ "$schema": "https://settle-tool.github.io/windows-user/v1.json", "autoPlay": {{value}} }""";
+        env.Files["u.json"] = $$"""{ "$schema": "https://settle-tool.github.io/schemas/windows-user/v1.json", "autoPlay": {{value}} }""";
         return env;
     }
 
@@ -75,7 +75,7 @@ public class CheckTests
     public void Off_is_satisfied_where_AutoPlay_does_not_exist()
     {
         var env = new FakeEnvironment();
-        env.Files["u.json"] = """{ "$schema": "https://settle-tool.github.io/windows-user/v1.json", "autoPlay": false }""";
+        env.Files["u.json"] = """{ "$schema": "https://settle-tool.github.io/schemas/windows-user/v1.json", "autoPlay": false }""";
 
         Assert.Equal(ExitCodes.Success, env.Run("check", "u.json"));
         Assert.Empty(env.Stderr.ToString());
@@ -85,7 +85,7 @@ public class CheckTests
     public void On_cannot_be_satisfied_where_AutoPlay_does_not_exist()
     {
         var env = new FakeEnvironment();
-        env.Files["u.json"] = """{ "$schema": "https://settle-tool.github.io/windows-user/v1.json", "autoPlay": true }""";
+        env.Files["u.json"] = """{ "$schema": "https://settle-tool.github.io/schemas/windows-user/v1.json", "autoPlay": true }""";
 
         Assert.Equal(ExitCodes.Incomplete, env.Run("check", "u.json"));
         Assert.Equal(
@@ -97,7 +97,7 @@ public class CheckTests
     public void Every_file_in_a_run_is_checked()
     {
         var env = WithAutoPlay("false", new DwordData(0));
-        env.Files["v.json"] = """{ "$schema": "https://settle-tool.github.io/edge/v1.json" }""";
+        env.Files["v.json"] = """{ "$schema": "https://settle-tool.github.io/schemas/edge/v1.json" }""";
 
         Assert.Equal(ExitCodes.Incomplete, env.Run("check", "v.json", "u.json"));
         Assert.Contains("windows-user:autoPlay: is true", env.Stderr.ToString(), StringComparison.Ordinal);

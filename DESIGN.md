@@ -51,15 +51,15 @@ Machine and user scopes stay separate because the main use case is several Windo
 
 **Platform.** Windows 11 or later. settle refuses to run on earlier builds (below 22000), because no verification records will ever exist for them.
 
-**Schema hosting.** The source lives in `settle-tool/settle`. Schemas are published to the organization's root GitHub Pages site (`https://settle-tool.github.io/windows-user/v1.json`), which GitHub serves only from a repository named `settle-tool/settle-tool.github.io`. When a release is tagged, a workflow in the source repository pushes the built schemas there with a deploy key, committing as a bot identity; published versions stay in place, so `v1.json` survives once `v2.json` exists. Rationale: release-tag publishing keeps editors from offering keys the released binary rejects; the organization keeps the maintainer's username out of every user's file; and the second repository buys a short URL that every user's file carries forever, for about 15 minutes of one-time setup and a deploy key that never expires. The alternative, Pages from the source repository itself, needs no secret but adds `/settle/` to every URL. The URL is only an identifier: settle embeds its schemas, matches `$schema` exactly against the URLs it knows, and never fetches them.
+**Schema hosting.** The source lives in `settle-tool/settle`. Schemas are published to the organization's root GitHub Pages site (`https://settle-tool.github.io/schemas/windows-user/v1.json`), which GitHub serves only from a repository named `settle-tool/settle-tool.github.io`. When a release is tagged, a workflow in the source repository pushes the built schemas there with a deploy key, committing as a bot identity; published versions stay in place, so `v1.json` survives once `v2.json` exists. Rationale: release-tag publishing keeps editors from offering keys the released binary rejects; the organization keeps the maintainer's username out of every user's file; and the second repository buys a short URL that every user's file carries forever, for about 15 minutes of one-time setup and a deploy key that never expires. The alternative, Pages from the source repository itself, needs no secret but adds `/settle/` to every URL. The URL is only an identifier: settle embeds its schemas, matches `$schema` exactly against the URLs it knows, and never fetches them.
 
-Schema URLs carry a version (for example `.../windows-user/v1.json`). Adding keys is a non-breaking change. Renaming or removing keys is breaking. Because unknown keys are errors, an older settle will reject a file that uses a newer key, so that error message must say a newer version of settle may support the key.
+Schema URLs carry a version (for example `.../schemas/windows-user/v1.json`). Schemas live under `/schemas/` so the rest of the site stays free, for example for a documentation page per file type at `/windows-user/`. Versions are numbers, not dates: a version already guarantees a URL is never reused, and adding keys keeps `v1` current for years, so a year would read as stale. Adding keys is a non-breaking change. Renaming or removing keys is breaking. Because unknown keys are errors, an older settle will reject a file that uses a newer key, so that error message must say a newer version of settle may support the key.
 
 Example user file (drafts covering every setting in the original notes are in the [appendix](#appendix-draft-settings-for-the-original-notes)):
 
 ```json
 {
-  "$schema": "https://settle-tool.github.io/windows-user/v1.json",
+  "$schema": "https://settle-tool.github.io/schemas/windows-user/v1.json",
   "autoPlay": false,
   "taskbar": { "search": false, "taskView": false },
   "ads": { "lockScreen": false, "start": false }
@@ -173,7 +173,7 @@ Protected storage (Defender settings under Tamper Protection, driver-protected k
 
 ```json
 {
-  "$schema": "https://settle-tool.github.io/edge/v1.json",
+  "$schema": "https://settle-tool.github.io/schemas/edge/v1.json",
   "browser": { "startupBoost": false, "backgroundApps": false },
   "profile": { "doNotTrack": true, "smartScreen": false }
 }
@@ -195,8 +195,8 @@ A state file holds two settings files, `original` and `applied`, each complete w
 
 ```json
 {
-  "original": { "$schema": "https://settle-tool.github.io/windows-user/v1.json", "taskbar": { "search": "box" } },
-  "applied": { "$schema": "https://settle-tool.github.io/windows-user/v1.json", "autoPlay": false, "taskbar": { "search": false } }
+  "original": { "$schema": "https://settle-tool.github.io/schemas/windows-user/v1.json", "taskbar": { "search": "box" } },
+  "applied": { "$schema": "https://settle-tool.github.io/schemas/windows-user/v1.json", "autoPlay": false, "taskbar": { "search": false } }
 }
 ```
 
@@ -334,7 +334,7 @@ Draft key names covering every setting in `docs/notes/`, following [Settings fil
 
 ```json
 {
-  "$schema": "https://settle-tool.github.io/windows-machine/v1.json",
+  "$schema": "https://settle-tool.github.io/schemas/windows-machine/v1.json",
   "optionalFeatures": {
     "extendedThemeContent": false,
     "facialRecognition": false,
@@ -374,7 +374,7 @@ Draft key names covering every setting in `docs/notes/`, following [Settings fil
 
 ```json
 {
-  "$schema": "https://settle-tool.github.io/windows-user/v1.json",
+  "$schema": "https://settle-tool.github.io/schemas/windows-user/v1.json",
   "ads": {
     "lockScreen": false,
     "start": false,
@@ -434,7 +434,7 @@ Draft key names covering every setting in `docs/notes/`, following [Settings fil
 
 ```json
 {
-  "$schema": "https://settle-tool.github.io/edge/v1.json",
+  "$schema": "https://settle-tool.github.io/schemas/edge/v1.json",
   "browser": {
     "startupBoost": false,
     "backgroundApps": false
@@ -500,7 +500,7 @@ Draft key names covering every setting in `docs/notes/`, following [Settings fil
 
 ```json
 {
-  "$schema": "https://settle-tool.github.io/chrome/v1.json",
+  "$schema": "https://settle-tool.github.io/schemas/chrome/v1.json",
   "browser": { "backgroundApps": false },
   "profile": {
     "signIn": false,

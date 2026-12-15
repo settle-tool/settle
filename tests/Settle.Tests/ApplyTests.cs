@@ -15,7 +15,7 @@ public class ApplyTests
         env.Registry.AddKey(RegistryRoot.LocalMachine, @"SYSTEM\CurrentControlSet\Services\ShellHWDetection");
         if (stored is not null)
             env.Registry.Set(DisableAutoplay, stored);
-        env.Files[file] = $$"""{ "$schema": "https://settle-tool.github.io/windows-user/v1.json", "autoPlay": {{value}} }""";
+        env.Files[file] = $$"""{ "$schema": "https://settle-tool.github.io/schemas/windows-user/v1.json", "autoPlay": {{value}} }""";
         return env;
     }
 
@@ -93,7 +93,7 @@ public class ApplyTests
     public void Nothing_is_written_where_the_feature_does_not_exist()
     {
         var env = new FakeEnvironment();
-        env.Files["u.json"] = """{ "$schema": "https://settle-tool.github.io/windows-user/v1.json", "autoPlay": false }""";
+        env.Files["u.json"] = """{ "$schema": "https://settle-tool.github.io/schemas/windows-user/v1.json", "autoPlay": false }""";
 
         Assert.Equal(ExitCodes.Success, env.Run("apply", "u.json"));
         Assert.Empty(env.Registry.Changes);

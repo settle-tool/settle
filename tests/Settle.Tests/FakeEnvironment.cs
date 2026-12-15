@@ -38,5 +38,5 @@ internal sealed class FakeEnvironment
         Stderr.GetStringBuilder().Clear();
     }
 
-    public const string UserSchema = """{ "$schema": "https://settle-tool.github.io/windows-user/v1.json" }""";
+    public const string UserSchema = """{ "$schema": "https://settle-tool.github.io/schemas/windows-user/v1.json" }""";
 }

@@ -68,7 +68,7 @@ public class ContextTests
     public void Files_for_other_scopes_do_not_need_the_signed_in_account()
     {
         var env = new FakeEnvironment();
-        env.Files["m.json"] = """{ "$schema": "https://settle-tool.github.io/windows-machine/v1.json" }""";
+        env.Files["m.json"] = """{ "$schema": "https://settle-tool.github.io/schemas/windows-machine/v1.json" }""";
         env.SessionAccount = null;
 
         Assert.Equal(ExitCodes.Success, env.Run("check", "m.json"));

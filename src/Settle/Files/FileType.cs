@@ -3,7 +3,7 @@ namespace Settle.Files;
 /// <param name="ConfiguresSignedInAccount">Whether files of this type must run as the account signed in to the session.</param>
 internal sealed record FileType(string Name, bool ConfiguresSignedInAccount)
 {
-    public const string SchemaBase = "https://settle-tool.github.io/";
+    public const string SchemaBase = "https://settle-tool.github.io/schemas/";
     public const int SchemaVersion = 1;
 
     public static readonly FileType WindowsMachine = new("windows-machine", ConfiguresSignedInAccount: false);

@@ -9,10 +9,10 @@ public class StateTests
     internal static string State(string original, string applied) => $$"""
         {
           "original": {
-            "$schema": "https://settle-tool.github.io/windows-user/v1.json"{{original}}
+            "$schema": "https://settle-tool.github.io/schemas/windows-user/v1.json"{{original}}
           },
           "applied": {
-            "$schema": "https://settle-tool.github.io/windows-user/v1.json"{{applied}}
+            "$schema": "https://settle-tool.github.io/schemas/windows-user/v1.json"{{applied}}
           }
         }
 
@@ -44,7 +44,7 @@ public class StateTests
     {
         var env = ApplyTests.WithAutoPlay("false", null);
         env.Run("apply", "u.json");
-        env.Files["u.json"] = """{ "$schema": "https://settle-tool.github.io/windows-user/v1.json", "autoPlay": true }""";
+        env.Files["u.json"] = """{ "$schema": "https://settle-tool.github.io/schemas/windows-user/v1.json", "autoPlay": true }""";
 
         Assert.Equal(ExitCodes.Success, env.Run("apply", "u.json"));
         Assert.Equal(State("", AutoPlayTrue), env.Files[FakeEnvironment.UserState]);
@@ -83,11 +83,11 @@ public class StateTests
 
     [Theory]
     [InlineData("""{ "original": {}, "applied": {} }""", "(original): Missing \"$schema\".")]
-    [InlineData("""{ "applied": { "$schema": "https://settle-tool.github.io/windows-user/v1.json" } }""", "Missing \"original\".")]
-    [InlineData("""{ "original": { "$schema": "https://settle-tool.github.io/windows-user/v1.json" }, "applied": { "$schema": "https://settle-tool.github.io/windows-user/v1.json" }, "version": 1 }""", "Unknown key 'version'.")]
-    [InlineData("""{ "original": { "$schema": "https://settle-tool.github.io/windows-user/v1.json" }, "applied": { "$schema": "https://settle-tool.github.io/edge/v1.json" } }""", "(applied): \"$schema\" is edge, but this is the windows-user state file.")]
-    [InlineData("""{ "original": { "$schema": "https://settle-tool.github.io/windows-user/v1.json", "autoPlay": true }, "applied": { "$schema": "https://settle-tool.github.io/windows-user/v1.json" } }""", "'autoPlay' has an original but no applied value.")]
-    [InlineData("""{ "original": { "$schema": "https://settle-tool.github.io/windows-user/v1.json" }, "applied": { "$schema": "https://settle-tool.github.io/windows-user/v1.json", "autoPlay": 1 } }""", "(applied): 'autoPlay' must be true or false, not 1.")]
+    [InlineData("""{ "applied": { "$schema": "https://settle-tool.github.io/schemas/windows-user/v1.json" } }""", "Missing \"original\".")]
+    [InlineData("""{ "original": { "$schema": "https://settle-tool.github.io/schemas/windows-user/v1.json" }, "applied": { "$schema": "https://settle-tool.github.io/schemas/windows-user/v1.json" }, "version": 1 }""", "Unknown key 'version'.")]
+    [InlineData("""{ "original": { "$schema": "https://settle-tool.github.io/schemas/windows-user/v1.json" }, "applied": { "$schema": "https://settle-tool.github.io/schemas/edge/v1.json" } }""", "(applied): \"$schema\" is edge, but this is the windows-user state file.")]
+    [InlineData("""{ "original": { "$schema": "https://settle-tool.github.io/schemas/windows-user/v1.json", "autoPlay": true }, "applied": { "$schema": "https://settle-tool.github.io/schemas/windows-user/v1.json" } }""", "'autoPlay' has an original but no applied value.")]
+    [InlineData("""{ "original": { "$schema": "https://settle-tool.github.io/schemas/windows-user/v1.json" }, "applied": { "$schema": "https://settle-tool.github.io/schemas/windows-user/v1.json", "autoPlay": 1 } }""", "(applied): 'autoPlay' must be true or false, not 1.")]
     public void An_invalid_state_file_stops_apply_before_any_write(string state, string problem)
     {
         var env = ApplyTests.WithAutoPlay("false", new DwordData(0));

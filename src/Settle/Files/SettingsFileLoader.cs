@@ -153,6 +153,6 @@ internal static partial class SettingsFileLoader
         return null;
     }
 
-    [GeneratedRegex(@"^https://settle-tool\.github\.io/(?<name>[a-z-]+)/v(?<version>[0-9]+)\.json$")]
+    [GeneratedRegex(@"^https://settle-tool\.github\.io/schemas/(?<name>[a-z-]+)/v(?<version>[0-9]+)\.json$")]
     private static partial Regex SchemaUrlPattern();
 }

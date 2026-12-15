@@ -1,11 +1,11 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://settle-tool.github.io/chrome/v1.json",
+  "$id": "https://settle-tool.github.io/schemas/chrome/v1.json",
   "title": "settle chrome settings",
   "type": "object",
   "properties": {
     "$schema": {
-      "const": "https://settle-tool.github.io/chrome/v1.json"
+      "const": "https://settle-tool.github.io/schemas/chrome/v1.json"
     }
   },
   "required": [
