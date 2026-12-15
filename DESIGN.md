@@ -258,7 +258,7 @@ sealed class AutoPlay : RegistryBoolSetting
 
 The registry location and source in this example are illustrative and have not yet been confirmed with Process Monitor.
 
-Shared base classes cover the common patterns, so simple registry settings stay a few lines. Implementation details (storage, presence probe, which values absence satisfies, write path) live in code. User-facing facts (manual steps, sources, user-visible side effects, whether a setting syncs) live in `x-settle`. Validate this split with the first two or three settings (suggested: an AutoPlay toggle, the regional-format batch, and one browser setting) before writing the rest.
+Shared base classes cover the common patterns, so simple registry settings stay a few lines. Implementation details (storage, presence probe, which values absence satisfies, write path) live in code. User-facing facts (manual steps, sources, user-visible side effects, whether a setting syncs) live in `x-settle`. Every key needs sources, its own or its group's: evidence that holds for a whole group goes on the group once, so keys do not repeat it or point at each other. Several features may add to one group, such as `ads`, so a group's sources cover only the keys in the same fragment. Validate this split with the first two or three settings (suggested: an AutoPlay toggle, the regional-format batch, and one browser setting) before writing the rest.
 
 **Batching.** A batch is one implementation that owns several keys. Use one only when the writes must happen in a set order or together:
 - `regionalFormat`: a future `locale` must be written before the formats, because changing it resets them.

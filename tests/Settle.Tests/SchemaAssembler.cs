@@ -50,7 +50,11 @@ internal static class SchemaAssembler
     {
         var properties = new JsonObject();
         foreach (var fragment in fragments)
+        {
+            // Before merging, so that one feature's sources for a shared group never pass for another's.
+            CheckSources(fragment.Properties, covered: false);
             Merge(properties, fragment.Properties, prefix: "", fragment.Path);
+        }
 
         return new JsonObject
         {
@@ -77,10 +81,27 @@ internal static class SchemaAssembler
                 continue;
             }
             if (existing["properties"] is JsonObject existingProperties && definition["properties"] is JsonObject newProperties)
+            {
                 Merge(existingProperties, newProperties, key + ".", source);
+                MergeSources(existing, definition);
+            }
             else
                 throw new InvalidDataException($"{source}: '{key}' is already defined by another fragment.");
         }
+    }
+
+    /// <summary>Adds one fragment's sources for a group to those of the fragments before it.</summary>
+    static void MergeSources(JsonObject into, JsonObject from)
+    {
+        if (from["x-settle"]?["sources"] is not JsonArray sources)
+            return;
+        if (into["x-settle"]?["sources"] is not JsonArray existing)
+        {
+            into["x-settle"] = from["x-settle"]!.DeepClone();
+            return;
+        }
+        foreach (var source in sources)
+            existing.Add(source!.DeepClone());
     }
 
     /// <summary>Checks every key, closes every group to unknown keys, and sorts keys for stable diffs.</summary>
@@ -109,6 +130,20 @@ internal static class SchemaAssembler
         return finished;
     }
 
+    /// <summary>Checks that every key has sources: its own, or those of a group it is in.</summary>
+    static void CheckSources(JsonObject properties, bool covered, string prefix = "")
+    {
+        foreach (var (name, node) in properties)
+        {
+            var key = prefix + name;
+            var sourced = covered || node!["x-settle"]?["sources"] is JsonArray { Count: > 0 };
+            if (node!["properties"] is JsonObject children)
+                CheckSources(children, sourced, key + ".");
+            else if (!sourced)
+                throw new InvalidDataException($"'{key}' needs x-settle sources, its own or its group's.");
+        }
+    }
+
     static void CheckLeaf(string key, JsonObject leaf)
     {
         if (leaf["type"] is null)
@@ -117,8 +152,6 @@ internal static class SchemaAssembler
             throw new InvalidDataException($"'{key}' needs a markdownDescription.");
         if (leaf["x-settle"] is not JsonObject settle)
             throw new InvalidDataException($"'{key}' needs x-settle.");
-        if (settle["sources"] is not JsonArray { Count: > 0 })
-            throw new InvalidDataException($"'{key}' needs x-settle sources.");
         if (settle["manual"]?["steps"] is not JsonArray { Count: > 0 })
             throw new InvalidDataException($"'{key}' needs x-settle manual steps.");
     }

@@ -29,16 +29,28 @@
         "markdownDescription": {
           "description": "What the setting does, in the UI's terms. Shown by editors.",
           "type": "string"
-        },
-        "x-settle": { "$ref": "#/definitions/x-settle" }
+        }
       },
       "if": { "required": ["properties"] },
-      "else": { "required": ["type", "markdownDescription", "x-settle"] }
+      "then": { "properties": { "x-settle": { "$ref": "#/definitions/group-x-settle" } } },
+      "else": {
+        "required": ["type", "markdownDescription", "x-settle"],
+        "properties": { "x-settle": { "$ref": "#/definitions/x-settle" } }
+      }
+    },
+    "group-x-settle": {
+      "description": "Facts about every key this fragment adds to the group.",
+      "type": "object",
+      "required": ["sources"],
+      "additionalProperties": false,
+      "properties": {
+        "sources": { "$ref": "#/definitions/sources" }
+      }
     },
     "x-settle": {
-      "description": "User-facing facts about a setting. Implementation details live in code.",
+      "description": "User-facing facts about a setting. Implementation details live in code. A setting needs sources of its own unless its group has some in the same fragment.",
       "type": "object",
-      "required": ["manual", "sources"],
+      "required": ["manual"],
       "additionalProperties": false,
       "properties": {
         "manual": {
@@ -59,13 +71,14 @@
             }
           }
         },
-        "sources": {
-          "description": "How the storage was found, as short summaries (never raw captures).",
-          "type": "array",
-          "minItems": 1,
-          "items": { "type": "string" }
-        }
+        "sources": { "$ref": "#/definitions/sources" }
       }
+    },
+    "sources": {
+      "description": "How the storage was found, as short summaries (never raw captures). What holds for a whole group goes on the group.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string" }
     }
   }
 }

@@ -94,6 +94,43 @@ public class SchemaTests
         Assert.Contains(missing, e.Message, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void A_groups_sources_cover_its_keys()
+    {
+        var schema = SchemaAssembler.Assemble(FileType.WindowsUser,
+            [Fragment("""{ "ads": { "x-settle": { "sources": ["shared"] }, "properties": { "start": UNSOURCED } } }""")]);
+        Assert.Equal(["ads.start"], SchemaAssembler.Leaves(schema).Select(l => l.Key));
+        Assert.Equal(["shared"], Sources(schema, "ads"));
+    }
+
+    [Fact]
+    public void A_groups_sources_cover_only_the_keys_in_the_same_fragment()
+    {
+        var e = Assert.Throws<InvalidDataException>(() => SchemaAssembler.Assemble(FileType.WindowsUser,
+        [
+            Fragment("""{ "ads": { "x-settle": { "sources": ["shared"] }, "properties": { "start": UNSOURCED } } }"""),
+            Fragment("""{ "ads": { "properties": { "lockScreen": UNSOURCED } } }"""),
+        ]));
+        Assert.Contains("'ads.lockScreen' needs x-settle sources", e.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Merged_groups_keep_every_fragments_sources()
+    {
+        var schema = SchemaAssembler.Assemble(FileType.WindowsUser,
+        [
+            Fragment("""{ "ads": { "properties": { "tips": LEAF } } }"""),
+            Fragment("""{ "ads": { "x-settle": { "sources": ["first"] }, "properties": { "start": UNSOURCED } } }"""),
+            Fragment("""{ "ads": { "x-settle": { "sources": ["second"] }, "properties": { "lockScreen": UNSOURCED } } }"""),
+        ]);
+        Assert.Equal(["first", "second"], Sources(schema, "ads"));
+    }
+
+    static IEnumerable<string?> Sources(JsonObject schema, string group) =>
+        schema["properties"]![group]!["x-settle"]!["sources"]!.AsArray().Select(s => (string?)s);
+
+    const string Unsourced = """{ "type": "boolean", "markdownDescription": "d", "x-settle": { "manual": { "steps": ["a"] } } }""";
+
     const string Leaf = """
         { "type": "boolean", "markdownDescription": "d", "x-settle": { "manual": { "steps": ["a"] }, "sources": ["s"] } }
         """;
@@ -101,5 +138,7 @@ public class SchemaTests
     static SchemaFragment Fragment(string properties) => new(
         "test.schema.json",
         FileType.WindowsUser.Name,
-        JsonNode.Parse(properties.Replace("LEAF", Leaf, StringComparison.Ordinal))!.AsObject());
+        JsonNode.Parse(properties
+            .Replace("LEAF", Leaf, StringComparison.Ordinal)
+            .Replace("UNSOURCED", Unsourced, StringComparison.Ordinal))!.AsObject());
 }
