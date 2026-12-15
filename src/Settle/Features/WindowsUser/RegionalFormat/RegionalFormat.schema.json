@@ -21,7 +21,8 @@
           "markdownDescription": "The short date format, which the taskbar clock also uses, for example `yyyy-MM-dd`. `d` and `dd` are the day, `ddd` and `dddd` the day of the week, `M` to `MMMM` the month, and `yy` and `yyyy` the year. Put other text in 'single quotes'.",
           "x-settle": {
             "manual": {
-              "steps": ["Control Panel", "Clock and Region", "Change date, time, or number formats", "Additional settings...", "Date", "Short date"]
+              "steps": ["Control Panel", "Clock and Region", "Change date, time, or number formats", "Additional settings...", "Date", "Short date"],
+              "automationId": "1106"
             },
             "sources": [
               "Stored as HKCU\\Control Panel\\International sShortDate (REG_SZ). Windows derives iDate and sDate from it",
@@ -37,7 +38,8 @@
           "markdownDescription": "The long date format, for example `dddd, dd MMMM yyyy`. `d` and `dd` are the day, `ddd` and `dddd` the day of the week, `M` to `MMMM` the month, and `yy` and `yyyy` the year. Put other text in 'single quotes'.",
           "x-settle": {
             "manual": {
-              "steps": ["Control Panel", "Clock and Region", "Change date, time, or number formats", "Additional settings...", "Date", "Long date"]
+              "steps": ["Control Panel", "Clock and Region", "Change date, time, or number formats", "Additional settings...", "Date", "Long date"],
+              "automationId": "1107"
             },
             "sources": [
               "Stored as HKCU\\Control Panel\\International sLongDate (REG_SZ), with nothing derived from it. Settings offers only a few formats; the Region dialog takes any"
@@ -52,7 +54,8 @@
           "markdownDescription": "The short time format, which the taskbar clock also uses, for example `HH:mm`. `h` is the hour on a 12-hour clock and `H` on a 24-hour clock, `m` is minutes, and `tt` is AM or PM. Doubled letters add a leading zero. Put other text in 'single quotes'.",
           "x-settle": {
             "manual": {
-              "steps": ["Control Panel", "Clock and Region", "Change date, time, or number formats", "Additional settings...", "Time", "Short time"]
+              "steps": ["Control Panel", "Clock and Region", "Change date, time, or number formats", "Additional settings...", "Time", "Short time"],
+              "automationId": "1093"
             },
             "sources": [
               "Stored as HKCU\\Control Panel\\International sShortTime (REG_SZ), with nothing derived from it",
@@ -68,7 +71,8 @@
           "markdownDescription": "The long time format, for example `HH:mm:ss`. `h` is the hour on a 12-hour clock and `H` on a 24-hour clock, `m` is minutes, `s` is seconds, and `tt` is AM or PM. Doubled letters add a leading zero. Put other text in 'single quotes'.",
           "x-settle": {
             "manual": {
-              "steps": ["Control Panel", "Clock and Region", "Change date, time, or number formats", "Additional settings...", "Time", "Long time"]
+              "steps": ["Control Panel", "Clock and Region", "Change date, time, or number formats", "Additional settings...", "Time", "Long time"],
+              "automationId": "1090"
             },
             "sources": [
               "Stored as HKCU\\Control Panel\\International sTimeFormat (REG_SZ). Windows derives iTime, iTLZero, iTimePrefix, and sTime from it"

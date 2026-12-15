@@ -18,7 +18,8 @@
             "Bluetooth & devices",
             "AutoPlay",
             "Use AutoPlay for all media and devices"
-          ]
+          ],
+          "automationId": "SystemSettings_Autoplay_IsEnabled_ToggleSwitch"
         },
         "sources": [
           "Process Monitor, build 26100 in Windows Sandbox: turning the toggle off makes SystemSettings.exe set HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\AutoplayHandlers DisableAutoplay (REG_DWORD) to 1, and turning it on deletes the value. Neither NoDriveTypeAutoRun nor NoAutoplayfornonVolume greys out the toggle",
@@ -57,7 +58,8 @@
                 "Additional settings...",
                 "Date",
                 "Long date"
-              ]
+              ],
+              "automationId": "1107"
             },
             "sources": [
               "Stored as HKCU\\Control Panel\\International sLongDate (REG_SZ), with nothing derived from it. Settings offers only a few formats; the Region dialog takes any"
@@ -83,7 +85,8 @@
                 "Additional settings...",
                 "Time",
                 "Long time"
-              ]
+              ],
+              "automationId": "1090"
             },
             "sources": [
               "Stored as HKCU\\Control Panel\\International sTimeFormat (REG_SZ). Windows derives iTime, iTLZero, iTimePrefix, and sTime from it"
@@ -110,7 +113,8 @@
                 "Additional settings...",
                 "Date",
                 "Short date"
-              ]
+              ],
+              "automationId": "1106"
             },
             "sources": [
               "Stored as HKCU\\Control Panel\\International sShortDate (REG_SZ). Windows derives iDate and sDate from it",
@@ -137,7 +141,8 @@
                 "Additional settings...",
                 "Time",
                 "Short time"
-              ]
+              ],
+              "automationId": "1093"
             },
             "sources": [
               "Stored as HKCU\\Control Panel\\International sShortTime (REG_SZ), with nothing derived from it",

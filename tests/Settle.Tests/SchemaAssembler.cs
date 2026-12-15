@@ -154,6 +154,8 @@ internal static class SchemaAssembler
             throw new InvalidDataException($"'{key}' needs x-settle.");
         if (settle["manual"]?["steps"] is not JsonArray { Count: > 0 })
             throw new InvalidDataException($"'{key}' needs x-settle manual steps.");
+        if (settle["manual"]!["automationId"] is { } id && string.IsNullOrWhiteSpace((string?)id))
+            throw new InvalidDataException($"'{key}' has a blank automationId.");
     }
 
     public static string Serialize(JsonObject schema) => schema.ToJsonString(WriteOptions) + "\n";

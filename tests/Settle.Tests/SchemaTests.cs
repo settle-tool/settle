@@ -89,6 +89,7 @@ public class SchemaTests
     [InlineData("""{ "type": "boolean", "markdownDescription": "d" }""", "x-settle")]
     [InlineData("""{ "type": "boolean", "markdownDescription": "d", "x-settle": { "manual": { "steps": ["a"] }, "sources": [] } }""", "sources")]
     [InlineData("""{ "type": "boolean", "markdownDescription": "d", "x-settle": { "manual": { "steps": [] }, "sources": ["s"] } }""", "manual steps")]
+    [InlineData("""{ "type": "boolean", "markdownDescription": "d", "x-settle": { "manual": { "steps": ["a"], "automationId": "" }, "sources": ["s"] } }""", "automationId")]
     public void A_leaf_needs_a_description_manual_steps_and_sources(string leaf, string missing)
     {
         var e = Assert.Throws<InvalidDataException>(() =>
