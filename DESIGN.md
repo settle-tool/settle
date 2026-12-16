@@ -81,7 +81,7 @@ Top-level keys are features. These rules keep files readable in IntelliSense and
 
 Names avoid version numbers that change (`netFramework4AdvancedServices`, not 4.8) and prefer current branding over guessing at future names (`windowsSecurity`, not `defenderAntivirus`); renames go through schema versions.
 
-**Special accounts** are named sections in the machine file, because users see them as machine settings and changing them needs elevation. `systemAccounts` holds the values that Control Panel's "Copy settings" writes for the welcome screen and system accounts. The file holds explicit values; settle never copies from the account running it, because the result would depend on who ran it and check would have nothing to compare against.
+**Special accounts** are named sections in the machine file, because users see them as machine settings and changing them needs elevation. `systemAccounts` holds the values that Control Panel's "Copy settings" writes for the welcome screen and system accounts: LocalSystem (whose hive is `HKU\.DEFAULT`), LocalService, and NetworkService. The file holds explicit values; settle never copies from the account running it, because the result would depend on who ran it and check would have nothing to compare against. One key covers all three accounts, as in Control Panel. If they hold different values, settle reports an error and leaves the setting alone, because state keeps one original and could not restore them; "Copy settings" makes them the same. The API that sets regional formats cannot reach these accounts, so settle writes their hives directly, as "Copy settings" does, with the values Windows derives from each format; the fast tier compares those with what Windows derives.
 
 **No one-off actions.** Every setting has a state that check can read. Clearing activity history, search history, or File Explorer history is not a setting, so settle does not do it.
 
@@ -318,7 +318,7 @@ Milestones are ordered by risk, not by file type and write path. Edge and Chrome
 3. **UIA spike.** Flip one Settings toggle from an AOT binary, on a throwaway branch. Its outcome decides whether releases ship as one file or a zip, so it runs early.
 4. **`windows-user` `regionalFormat`.** Validates batches, string values, and restoring one key of a batch. Then review the split between code and `x-settle` before adding more settings.
 5. **Edge `profile.doNotTrack`, then Chrome's.** Preferences editing, detecting a running browser (including startup boost), the last-used profile, and the sync flag. Chrome checks that the Chromium code is really shared.
-6. **`windows-machine` `startupApps.windowsSecurityNotificationIcon`.** Elevation, the machine state file, and the first known collection. Then `systemAccounts.regionalFormat`, reusing the batch from step 4.
+6. **`windows-machine` `startupApps.windowsSecurityNotificationIcon`.** Elevation, the machine state file, and the first known collection. Then `systemAccounts.regionalFormat`, reusing the formats from step 4, though not as a batch, because no running app is told.
 7. **One manual setting**, wherever the most natural candidate is.
 8. **UIA settings**: one in the Settings app, then one integrity-protected Chromium setting (for example Chrome's `search.defaultEngine`).
 
@@ -381,6 +381,10 @@ Draft key names covering every setting in `docs/notes/`, following [Settings fil
       "longDate": "dddd, dd MMMM yyyy",
       "shortTime": "HH:mm",
       "longTime": "HH:mm:ss"
+    },
+    "inputLanguageHotkeys": {
+      "switchInputLanguage": false,
+      "switchKeyboardLayout": false
     }
   }
 }
@@ -545,8 +549,7 @@ Notes on the drafts:
 
 To verify when implementing (current beliefs, not findings):
 
-- Which accounts "Copy settings" writes (believed: LocalSystem, LocalService, NetworkService), and whether the sign-in screen reads its formats from them. Also whether it copies input language hotkeys; if so, `systemAccounts` gains `inputLanguageHotkeys`.
-- `systemAccounts.regionalFormat`: the API the user file's formats use, `SetLocaleInfo`, changes only the current user's, so the system accounts need another write path that also updates the derived values (`iDate`, `sDate`, `iTime`, and so on).
+- Whether the sign-in screen shows the formats in `HKU\.DEFAULT`. Programs that run as LocalSystem do.
 - Scope: account protection notifications (believed per-user), the lock screen background on the sign-in screen, and Edge's protected content IDs (possibly browser-wide).
 - Overlap: `windowsFeatures.mediaFeatures` and `optionalFeatures.windowsMediaPlayerLegacy` may control the same component.
 - Likely not direct: Defender cloud-delivered protection and sample submission (Tamper Protection; try UIA in Windows Sandbox first, because automating Windows Security may look like malware), `taskbar.widgets`, `lockScreen.background` and `backgroundOnSignInScreen`, and Chrome's default search engine and extension removal. Edge's new tab page settings may be unreadable, which would make them unsupported.

@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using Settle.Files;
 using Settle.Settings;
 using Settle.Windows;
@@ -9,26 +8,11 @@ namespace Settle.Features.WindowsUser;
 /// The account's date and time formats. They are a batch so that running apps are told once, after the last one. A future
 /// locale setting joins it and goes first, because changing the locale resets every format.
 /// </summary>
-internal sealed partial class RegionalFormat : SettingBatch
+internal sealed class RegionalFormat : SettingBatch
 {
-    /// <summary>What Windows stores, not counting the terminating null.</summary>
-    const int MaxLength = 79;
-
-    static readonly SettingType DateFormat = SettingType.Text(
-        DatePattern(), MaxLength, "a date format", "built from d, M, y, g, punctuation, and text in 'single quotes', such as \"yyyy-MM-dd\"");
-
-    static readonly SettingType TimeFormat = SettingType.Text(
-        TimePattern(), MaxLength, "a time format", "built from h, H, m, s, t, punctuation, and text in 'single quotes', such as \"HH:mm\"");
-
     static readonly RegionalFormat Batch = new();
 
-    public static IReadOnlyList<Setting> Settings { get; } =
-    [
-        new Format("shortDate", RegionalFormatType.ShortDate, DateFormat, "sShortDate", ["iDate", "sDate"]),
-        new Format("longDate", RegionalFormatType.LongDate, DateFormat, "sLongDate", []),
-        new Format("shortTime", RegionalFormatType.ShortTime, TimeFormat, "sShortTime", []),
-        new Format("longTime", RegionalFormatType.LongTime, TimeFormat, "sTimeFormat", ["iTime", "iTimePrefix", "iTLZero", "sTime"]),
-    ];
+    public static IReadOnlyList<Setting> Settings { get; } = [.. RegionalFormatStorage.All.Select(s => new Format(s))];
 
     public override void Write(SettingContext context, IReadOnlyList<SettingWrite> writes)
     {
@@ -38,26 +22,15 @@ internal sealed partial class RegionalFormat : SettingBatch
             context.RegionalFormats.NotifyChanged();
     }
 
-    // Windows accepts even "banana" as a time format, so settle checks formats itself, which also catches slips such as
-    // YYYY-MM-DD. At least one picture is required, as Windows requires for dates. The default formats of all 928 locales in
-    // build 26300 match, so settle can record and restore them.
-    [GeneratedRegex("^(?:g|'[^']*'|[^A-Za-z'])*[dMy](?:[dMyg]|'[^']*'|[^A-Za-z'])*$")]
-    private static partial Regex DatePattern();
-
-    [GeneratedRegex("^(?:'[^']*'|[^A-Za-z'])*[hHmst](?:[hHmst]|'[^']*'|[^A-Za-z'])*$")]
-    private static partial Regex TimePattern();
-
-    /// <param name="name">The registry value that holds the format.</param>
-    /// <param name="derived">The registry values Windows derives from the format and writes with it.</param>
-    sealed class Format(string key, RegionalFormatType format, SettingType type, string name, string[] derived) : Setting
+    sealed class Format(RegionalFormatStorage storage) : Setting
     {
         const string PolicyKey = @"Software\Policies\Microsoft\Control Panel\International";
 
-        readonly RegistryValueName location = new(RegistryRoot.CurrentUser, @"Control Panel\International", name);
+        readonly RegistryValueName location = new(RegistryRoot.CurrentUser, RegionalFormatStorage.RegistryKey, storage.Name);
 
         public override FileType FileType => FileType.WindowsUser;
-        public override string Key => $"regionalFormat.{key}";
-        public override SettingType Type => type;
+        public override string Key => $"regionalFormat.{storage.Key}";
+        public override SettingType Type => storage.Type;
         public override SettingBatch Batch => RegionalFormat.Batch;
 
         /// <summary>Every Windows account has regional formats.</summary>
@@ -69,11 +42,11 @@ internal sealed partial class RegionalFormat : SettingBatch
             switch (context.Registry.Read(location))
             {
                 case null:
-                    return new Reading(null, new TextValue(context.RegionalFormats.LocaleDefault(format)));
-                case StringData { Value: var text } when type.Accepts(text):
+                    return new Reading(null, new TextValue(context.RegionalFormats.LocaleDefault(storage.Format)));
+                case StringData { Value: var text } when Type.Accepts(text):
                     return new Reading(new TextValue(text), new TextValue(text));
                 case var other:
-                    throw new SettingReadException($"{location} holds {other}; expected {type.Description}.");
+                    throw new SettingReadException($"{location} holds {other}; expected {Type.Description}.");
             }
         }
 
@@ -112,15 +85,15 @@ internal sealed partial class RegionalFormat : SettingBatch
         {
             if (stored is TextValue value)
             {
-                context.RegionalFormats.Set(format, value.Text);
+                context.RegionalFormats.Set(storage.Format, value.Text);
                 return;
             }
             if (stored is not null)
                 throw new ArgumentException($"{QualifiedKey} takes text, not {stored}.", nameof(stored));
-            context.RegionalFormats.Set(format, context.RegionalFormats.LocaleDefault(format));
+            context.RegionalFormats.Set(storage.Format, context.RegionalFormats.LocaleDefault(storage.Format));
             context.Registry.Delete(location);
-            foreach (var derivedName in derived)
-                context.Registry.Delete(location with { Name = derivedName });
+            foreach (var name in storage.DerivedNames)
+                context.Registry.Delete(location with { Name = name });
         }
     }
 }

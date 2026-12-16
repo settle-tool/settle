@@ -15,6 +15,13 @@ internal interface IRegionalFormats
     /// <summary>The format the account's locale uses when the account does not override it.</summary>
     string LocaleDefault(RegionalFormatType type);
 
+    /// <summary>The format a locale uses.</summary>
+    /// <param name="locale">The locale's name, for example en-US, or <see cref="SystemLocale"/>.</param>
+    string LocaleDefault(RegionalFormatType type, string locale);
+
+    /// <summary>Names the PC's own locale, which accounts without one use.</summary>
+    const string SystemLocale = "!x-sys-default-locale";
+
     /// <summary>Overrides a format. Windows also updates the values it derives from it, such as iDate and sDate.</summary>
     /// <exception cref="UnauthorizedAccessException">A policy prevents overrides.</exception>
     /// <exception cref="IOException">Windows rejected the format.</exception>

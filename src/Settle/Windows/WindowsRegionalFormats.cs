@@ -17,10 +17,15 @@ internal sealed partial class WindowsRegionalFormats : IRegionalFormats
     const uint AbortIfHung = 0x0002;
     const uint TimeoutMilliseconds = 1000; // for each window
 
-    public string LocaleDefault(RegionalFormatType type)
+    public string LocaleDefault(RegionalFormatType type) => Default(type, null);
+
+    public string LocaleDefault(RegionalFormatType type, string locale) => Default(type, locale);
+
+    /// <param name="locale">The locale's name, or null for the signed-in account's.</param>
+    static string Default(RegionalFormatType type, string? locale)
     {
         var buffer = new char[MaxLength];
-        var length = GetLocaleInfoEx(null, (uint)type | NoUserOverride, buffer, buffer.Length);
+        var length = GetLocaleInfoEx(locale, (uint)type | NoUserOverride, buffer, buffer.Length);
         if (length == 0)
             throw new IOException($"Windows did not report the locale's format: {LastError().Message}");
         return new string(buffer, 0, length - 1);

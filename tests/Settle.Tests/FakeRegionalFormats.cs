@@ -33,6 +33,16 @@ internal sealed class FakeRegionalFormats(FakeRegistry registry) : IRegionalForm
         _ => "h:mm:ss tt",
     };
 
+    public string LocaleDefault(RegionalFormatType type, string locale) => (locale, type) switch
+    {
+        ("en-US" or IRegionalFormats.SystemLocale, _) => LocaleDefault(type),
+        ("de-DE", RegionalFormatType.ShortDate) => "dd.MM.yyyy",
+        ("de-DE", RegionalFormatType.LongDate) => "dddd, d. MMMM yyyy",
+        ("de-DE", RegionalFormatType.ShortTime) => "HH:mm",
+        ("de-DE", _) => "HH:mm:ss",
+        _ => throw new IOException("The parameter is incorrect."),
+    };
+
     public void Set(RegionalFormatType type, string format)
     {
         if (format == Rejected)

@@ -75,14 +75,15 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
     }
 
     /// <summary>Round-trips from prepared values, then puts back the stock ones for the other tests.</summary>
-    void FromInternationalValues(Action<Microsoft.Win32.RegistryKey> prepare)
+    void FromInternationalValues(Action<Microsoft.Win32.RegistryKey> prepare, bool roundTrip = true)
     {
         using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(International, writable: true)!;
         var stock = InternationalValues();
         try
         {
             prepare(key);
-            RegionalFormatRoundTrip();
+            if (roundTrip)
+                RegionalFormatRoundTrip();
         }
         finally
         {
@@ -118,15 +119,19 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         Assert.Equal(before, InternationalValues());
     }
 
-    string RegionalFormatFile() => WriteFile("""
+    const string RegionalFormatJson = """
         "regionalFormat": { "shortDate": "yyyy-MM-dd", "longDate": "dddd, dd MMMM yyyy", "shortTime": "HH.mm", "longTime": "HH.mm.ss" }
-        """);
+        """;
+
+    string RegionalFormatFile() => WriteFile(RegionalFormatJson);
 
     const string International = @"Control Panel\International";
 
-    static SortedDictionary<string, string> InternationalValues()
+    static SortedDictionary<string, string> InternationalValues() => InternationalValues(Microsoft.Win32.Registry.CurrentUser, "");
+
+    static SortedDictionary<string, string> InternationalValues(Microsoft.Win32.RegistryKey root, string prefix)
     {
-        using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(International)!;
+        using var key = root.OpenSubKey(prefix + International)!;
         return new(key.GetValueNames().ToDictionary(n => n, n => $"{key.GetValue(n)}"), StringComparer.Ordinal);
     }
 
@@ -177,6 +182,97 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
             else
                 registry.Write(MachineTests.Approved, stock);
         }
+    }
+
+    static readonly string[] SystemHives = [".DEFAULT", "S-1-5-19", "S-1-5-20"];
+
+    [DisposableFact]
+    public void System_accounts_regional_format_from_its_stock_values()
+    {
+        RefuseUnlessDisposable();
+        SystemRegionalFormatRoundTrip();
+    }
+
+    [DisposableFact]
+    public void System_accounts_regional_format_from_stored_values()
+    {
+        RefuseUnlessDisposable();
+        FromSystemValues(("sShortDate", "d.M.yyyy"), ("iDate", "1"), ("sDate", "."), ("sLongDate", "dddd d"), ("sShortTime", "h:mm tt"),
+            ("sTimeFormat", "tt h:mm:ss"), ("iTime", "0"), ("iTLZero", "0"), ("iTimePrefix", "1"), ("sTime", ":"));
+    }
+
+    [DisposableFact]
+    public void System_accounts_regional_format_from_absent_values()
+    {
+        RefuseUnlessDisposable();
+        FromSystemValues(("LocaleName", "de-DE"));
+    }
+
+    /// <summary>Round-trips with only these values in every system account, then puts back the stock ones.</summary>
+    void FromSystemValues(params (string Name, string Value)[] values)
+    {
+        var stock = SystemHives.ToDictionary(h => h, h => InternationalValues(Microsoft.Win32.Registry.Users, h + @"\"));
+        try
+        {
+            foreach (var hive in SystemHives)
+                Replace(hive, values);
+            SystemRegionalFormatRoundTrip();
+        }
+        finally
+        {
+            foreach (var hive in SystemHives)
+                Replace(hive, stock[hive].Select(v => (v.Key, v.Value)));
+        }
+
+        static void Replace(string hive, IEnumerable<(string Name, string Value)> values)
+        {
+            using var key = Microsoft.Win32.Registry.Users.OpenSubKey($@"{hive}\{International}", writable: true)!;
+            foreach (var name in key.GetValueNames())
+                key.DeleteValue(name);
+            foreach (var (name, value) in values)
+                key.SetValue(name, value);
+        }
+    }
+
+    void SystemRegionalFormatRoundTrip()
+    {
+        var own = InternationalValues();
+        var before = SystemHives.Select(h => InternationalValues(Microsoft.Win32.Registry.Users, h + @"\")).ToList();
+        foreach (var (hive, values) in SystemHives.Zip(before))
+            output.WriteLine($"Before, {hive}: {string.Join("; ", values.Select(v => $"{v.Key}={v.Value}"))}");
+        RoundTrip(WriteFile("\"systemAccounts\": { " + RegionalFormatJson + " }", "windows-machine"), "windows-machine.state.json");
+        Assert.Equal(before, SystemHives.Select(h => InternationalValues(Microsoft.Win32.Registry.Users, h + @"\")));
+        Assert.Equal(own, InternationalValues());
+    }
+
+    /// <summary>settle derives values from a format for the system accounts, as Windows does for the signed-in one.</summary>
+    [DisposableFact]
+    public void Derived_values_match_Windows()
+    {
+        RefuseUnlessDisposable();
+        FromInternationalValues(key =>
+        {
+            var formats = new WindowsRegionalFormats();
+            var locales = System.Globalization.CultureInfo.GetCultures(System.Globalization.CultureTypes.SpecificCultures);
+            var different = new List<string>();
+            foreach (var (type, odd) in new[]
+            {
+                (RegionalFormatType.ShortDate, (string[])["yyyy-MM", "y/g/M/d", "dddd-g-yyyy/M/d", "d'o''c'M/y", "ddddd/M/d", "MM", "yyyy ddd/MM/d", "yyyy/dddd", "yyyy g", "d'a'-'b'M"]),
+                (RegionalFormatType.LongTime, ["mm:ss tt", "h tt", "h tt:mm", "H'o''c'mm", "mm tt hh", "hhh:mm", "s tt", "t-h t:mm", "h'a' t 'b'mm", "mm:t:ss", "mm:h t"]),
+            })
+            {
+                foreach (var format in locales.Select(l => formats.LocaleDefault(type, l.Name)).Concat(odd).Distinct())
+                {
+                    formats.Set(type, format);
+                    foreach (var (name, value) in Settings.RegionalFormatStorage.Derive(type, format))
+                    {
+                        if (!Equals(key.GetValue(name), value))
+                            different.Add($"{format}: {name} is '{key.GetValue(name)}', not '{value}'");
+                    }
+                }
+            }
+            Assert.True(different.Count == 0, string.Join(Environment.NewLine, different));
+        }, roundTrip: false);
     }
 
     [DisposableFact]

@@ -34,6 +34,9 @@ internal sealed class WindowsRegistry : IRegistry
             case DwordData dword:
                 key.SetValue(value.Name, unchecked((int)dword.Value), RegistryValueKind.DWord);
                 break;
+            case StringData text:
+                key.SetValue(value.Name, text.Value, RegistryValueKind.String);
+                break;
             case BinaryData binary:
                 key.SetValue(value.Name, binary.Value, RegistryValueKind.Binary);
                 break;
@@ -48,7 +51,12 @@ internal sealed class WindowsRegistry : IRegistry
         key?.DeleteValue(value.Name, throwOnMissingValue: false);
     }
 
-    static RegistryKey Open(RegistryRoot root) => root == RegistryRoot.CurrentUser ? Registry.CurrentUser : Registry.LocalMachine;
+    static RegistryKey Open(RegistryRoot root) => root switch
+    {
+        RegistryRoot.CurrentUser => Registry.CurrentUser,
+        RegistryRoot.LocalMachine => Registry.LocalMachine,
+        _ => Registry.Users,
+    };
 
     static string KindName(RegistryValueKind kind) => kind switch
     {

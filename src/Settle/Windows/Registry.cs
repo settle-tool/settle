@@ -4,6 +4,9 @@ internal enum RegistryRoot
 {
     CurrentUser,
     LocalMachine,
+
+    /// <summary>Every loaded account's hive, each under its SID.</summary>
+    Users,
 }
 
 /// <summary>One named value in one registry key.</summary>
@@ -11,7 +14,12 @@ internal readonly record struct RegistryValueName(RegistryRoot Root, string Key,
 {
     public override string ToString() => $@"{RootName(Root)}\{Key}\{Name}";
 
-    public static string RootName(RegistryRoot root) => root == RegistryRoot.CurrentUser ? "HKCU" : "HKLM";
+    public static string RootName(RegistryRoot root) => root switch
+    {
+        RegistryRoot.CurrentUser => "HKCU",
+        RegistryRoot.LocalMachine => "HKLM",
+        _ => "HKU",
+    };
 }
 
 internal abstract record RegistryData;

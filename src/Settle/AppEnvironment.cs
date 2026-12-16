@@ -89,6 +89,7 @@ internal sealed record AppEnvironment(
     sealed class NoRegionalFormats : IRegionalFormats
     {
         public string LocaleDefault(RegionalFormatType type) => throw new PlatformNotSupportedException();
+        public string LocaleDefault(RegionalFormatType type, string locale) => throw new PlatformNotSupportedException();
         public void Set(RegionalFormatType type, string format) => throw new PlatformNotSupportedException();
         public void NotifyChanged() => throw new PlatformNotSupportedException();
     }

@@ -14,6 +14,7 @@ internal static class Catalog
     public static IReadOnlyList<Setting> All { get; } =
     [
         new WindowsSecurityNotificationIcon(),
+        .. SystemRegionalFormat.Settings,
         new AutoPlay(),
         .. RegionalFormat.Settings,
         new DoNotTrack(ChromiumBrowser.Edge),

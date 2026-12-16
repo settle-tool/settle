@@ -36,6 +36,130 @@
       },
       "type": "object",
       "additionalProperties": false
+    },
+    "systemAccounts": {
+      "markdownDescription": "Settings of the welcome screen and of the accounts that Windows services run as.",
+      "properties": {
+        "regionalFormat": {
+          "markdownDescription": "How the welcome screen and Windows services write dates and times. Each of your own accounts has its formats in `regionalFormat` in a `windows-user` file. A service that is already running may keep the old formats until it restarts.",
+          "x-settle": {
+            "sources": [
+              "Process Monitor, build 26100 in Windows Sandbox: Copy settings, for the welcome screen and system accounts, makes DllHost.exe write the signed-in account's formats, and the values Windows derives from them, to Control Panel\\International in HKU\\.DEFAULT (LocalSystem), HKU\\S-1-5-19 (LocalService), and HKU\\S-1-5-20 (NetworkService). By hand, it copies all of your account's regional settings there, including languages and input language hotkeys",
+              "SetLocaleInfo, same build: cannot target another account. After RegOverridePredefKey it still changes the calling account's formats",
+              "Programs run as each system account, same build: they use the stored format, or else that of the hive's LocaleName, or else the system locale's (confirmed by restarting with another system locale). Windows ignores stored derived values, and computes them from the format",
+              "Prevent user override of locale settings policy (PreventUserOverrides = 1 in HKLM), same build: Copy settings still changes the system accounts, and they use what it wrote, so the policy does not apply to them",
+              "Not observed: the sign-in screen showing a changed format"
+            ]
+          },
+          "properties": {
+            "longDate": {
+              "type": "string",
+              "maxLength": 79,
+              "pattern": "^(?:g|'[^']*'|[^A-Za-z'])*[dMy](?:[dMyg]|'[^']*'|[^A-Za-z'])*$",
+              "examples": [
+                "dddd, dd MMMM yyyy",
+                "dddd, MMMM d, yyyy"
+              ],
+              "markdownDescription": "The long date format, for example `dddd, dd MMMM yyyy`. `d` and `dd` are the day, `ddd` and `dddd` the day of the week, `M` to `MMMM` the month, and `yy` and `yyyy` the year. Put other text in 'single quotes'.",
+              "x-settle": {
+                "manual": {
+                  "steps": [
+                    "Set this format for your own account first",
+                    "Control Panel",
+                    "Clock and Region",
+                    "Change date, time, or number formats",
+                    "Administrative",
+                    "Copy settings...",
+                    "Welcome screen and system accounts"
+                  ],
+                  "automationId": "1055"
+                }
+              },
+              "description": "The long date format, for example `dddd, dd MMMM yyyy`. `d` and `dd` are the day, `ddd` and `dddd` the day of the week, `M` to `MMMM` the month, and `yy` and `yyyy` the year. Put other text in 'single quotes'."
+            },
+            "longTime": {
+              "type": "string",
+              "maxLength": 79,
+              "pattern": "^(?:'[^']*'|[^A-Za-z'])*[hHmst](?:[hHmst]|'[^']*'|[^A-Za-z'])*$",
+              "examples": [
+                "HH:mm:ss",
+                "h:mm:ss tt"
+              ],
+              "markdownDescription": "The long time format, for example `HH:mm:ss`. `h` is the hour on a 12-hour clock and `H` on a 24-hour clock, `m` is minutes, `s` is seconds, and `tt` is AM or PM. Doubled letters add a leading zero. Put other text in 'single quotes'.",
+              "x-settle": {
+                "manual": {
+                  "steps": [
+                    "Set this format for your own account first",
+                    "Control Panel",
+                    "Clock and Region",
+                    "Change date, time, or number formats",
+                    "Administrative",
+                    "Copy settings...",
+                    "Welcome screen and system accounts"
+                  ],
+                  "automationId": "1055"
+                }
+              },
+              "description": "The long time format, for example `HH:mm:ss`. `h` is the hour on a 12-hour clock and `H` on a 24-hour clock, `m` is minutes, `s` is seconds, and `tt` is AM or PM. Doubled letters add a leading zero. Put other text in 'single quotes'."
+            },
+            "shortDate": {
+              "type": "string",
+              "maxLength": 79,
+              "pattern": "^(?:g|'[^']*'|[^A-Za-z'])*[dMy](?:[dMyg]|'[^']*'|[^A-Za-z'])*$",
+              "examples": [
+                "yyyy-MM-dd",
+                "M/d/yyyy",
+                "dd/MM/yyyy"
+              ],
+              "markdownDescription": "The short date format, for example `yyyy-MM-dd`. `d` and `dd` are the day, `ddd` and `dddd` the day of the week, `M` to `MMMM` the month, and `yy` and `yyyy` the year. Put other text in 'single quotes'.",
+              "x-settle": {
+                "manual": {
+                  "steps": [
+                    "Set this format for your own account first",
+                    "Control Panel",
+                    "Clock and Region",
+                    "Change date, time, or number formats",
+                    "Administrative",
+                    "Copy settings...",
+                    "Welcome screen and system accounts"
+                  ],
+                  "automationId": "1055"
+                }
+              },
+              "description": "The short date format, for example `yyyy-MM-dd`. `d` and `dd` are the day, `ddd` and `dddd` the day of the week, `M` to `MMMM` the month, and `yy` and `yyyy` the year. Put other text in 'single quotes'."
+            },
+            "shortTime": {
+              "type": "string",
+              "maxLength": 79,
+              "pattern": "^(?:'[^']*'|[^A-Za-z'])*[hHmst](?:[hHmst]|'[^']*'|[^A-Za-z'])*$",
+              "examples": [
+                "HH:mm",
+                "h:mm tt"
+              ],
+              "markdownDescription": "The short time format, for example `HH:mm`. `h` is the hour on a 12-hour clock and `H` on a 24-hour clock, `m` is minutes, and `tt` is AM or PM. Doubled letters add a leading zero. Put other text in 'single quotes'.",
+              "x-settle": {
+                "manual": {
+                  "steps": [
+                    "Set this format for your own account first",
+                    "Control Panel",
+                    "Clock and Region",
+                    "Change date, time, or number formats",
+                    "Administrative",
+                    "Copy settings...",
+                    "Welcome screen and system accounts"
+                  ],
+                  "automationId": "1055"
+                }
+              },
+              "description": "The short time format, for example `HH:mm`. `h` is the hour on a 12-hour clock and `H` on a 24-hour clock, `m` is minutes, and `tt` is AM or PM. Doubled letters add a leading zero. Put other text in 'single quotes'."
+            }
+          },
+          "type": "object",
+          "additionalProperties": false
+        }
+      },
+      "type": "object",
+      "additionalProperties": false
     }
   },
   "required": [
