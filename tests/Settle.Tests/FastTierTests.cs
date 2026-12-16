@@ -17,7 +17,21 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
     readonly string folder = Directory.CreateTempSubdirectory("settle-fast-tier-").FullName;
     readonly WindowsRegistry registry = new();
 
-    public void Dispose() => Directory.Delete(folder, recursive: true);
+    /// <summary>The published binary to test, or null to run settle in this process. CI sets it to cover Native AOT.</summary>
+    static readonly string? Binary = Environment.GetEnvironmentVariable("SETTLE_BINARY");
+
+    /// <summary>Where settle keeps its state: in this test's folder, or, for the binary, which has no option for that, in the real ones.</summary>
+    AppEnvironment Env => Binary is null
+        ? AppEnvironment.Real() with { UserStateFolder = Path.Combine(folder, "state"), MachineStateFolder = Path.Combine(folder, "machine-state") }
+        : AppEnvironment.Real();
+
+    /// <summary>The binary uses the real state folders, so a failed test would leave its originals for the next test's restore.</summary>
+    public void Dispose()
+    {
+        if (Binary is not null && ran)
+            Run("forget", "--all");
+        Directory.Delete(folder, recursive: true);
+    }
 
     [DisposableFact]
     public void AutoPlay_from_its_stock_value()
@@ -355,7 +369,7 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         Assert.Equal(ExitCodes.Incomplete, Run("apply", Asking(!installed)));
         Assert.Contains(installed ? "Remove (chrome://extensions)" : "Add to Chrome (https://", lastStderr, StringComparison.Ordinal);
         Assert.Equal(before, File.ReadAllText(preferences));
-        Assert.False(Directory.Exists(Path.Combine(folder, "state")));
+        Assert.False(File.Exists(Path.Combine(Env.UserStateFolder, "chrome.Default.state.json")));
 
         string Asking(bool value) =>
             WriteFile($"\"profile\": {{ \"extensions\": {{ \"googleDocsOffline\": {(value ? "true" : "false")} }} }}", "chrome");
@@ -424,7 +438,8 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
     /// <summary>The steps every setting goes through, from a state that differs from the file.</summary>
     void RoundTrip(string file, string stateFile = "windows-user.state.json")
     {
-        var statePath = Path.Combine(folder, stateFile.StartsWith("windows-machine", StringComparison.Ordinal) ? "machine-state" : "state", stateFile);
+        var env = Env;
+        var statePath = Path.Combine(stateFile.StartsWith("windows-machine", StringComparison.Ordinal) ? env.MachineStateFolder : env.UserStateFolder, stateFile);
         Assert.Equal(ExitCodes.Incomplete, Run("check", file));
         Assert.Equal(ExitCodes.Success, Run("apply", file));
         Assert.Equal(ExitCodes.Success, Run("check", file));
@@ -445,16 +460,32 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
     string lastStdout = "";
     string lastStderr = "";
 
-    /// <summary>Runs settle with the real environment, keeping its state in this test's folder.</summary>
+    /// <summary>Runs settle with the real environment.</summary>
+    /// <summary>Whether this test ran settle, which it does only in a disposable environment.</summary>
+    bool ran;
+
     int Run(params string[] args)
     {
-        var stdout = new StringWriter();
-        var stderr = new StringWriter();
-        var env = AppEnvironment.Real() with { Stdout = stdout, Stderr = stderr, UserStateFolder = Path.Combine(folder, "state"), MachineStateFolder = Path.Combine(folder, "machine-state") };
-        var exitCode = App.Run(args, env);
-        lastStdout = stdout.ToString();
-        lastStderr = stderr.ToString();
-        output.WriteLine($"settle {string.Join(' ', args)} -> {exitCode}{Environment.NewLine}{stdout}{stderr}");
+        ran = true;
+        int exitCode;
+        if (Binary is null)
+        {
+            var stdout = new StringWriter();
+            var stderr = new StringWriter();
+            exitCode = App.Run(args, Env with { Stdout = stdout, Stderr = stderr });
+            lastStdout = stdout.ToString();
+            lastStderr = stderr.ToString();
+        }
+        else
+        {
+            using var process = Process.Start(new ProcessStartInfo(Binary, args) { RedirectStandardOutput = true, RedirectStandardError = true })!;
+            var stdout = process.StandardOutput.ReadToEndAsync();
+            lastStderr = process.StandardError.ReadToEnd();
+            lastStdout = stdout.Result;
+            process.WaitForExit();
+            exitCode = process.ExitCode;
+        }
+        output.WriteLine($"settle {string.Join(' ', args)} -> {exitCode}{Environment.NewLine}{lastStdout}{lastStderr}");
         return exitCode;
     }
 }

@@ -32,18 +32,28 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - run: dotnet build tests/Settle.Tests/Settle.Tests.csproj -c Release
-      - run: tests/Settle.Tests/bin/Release/net10.0/Settle.Tests.exe -trait "Category=Disposable" -failSkips
+      - run: tests/Settle.Tests/bin/Release/net10.0/Settle.Tests.exe -trait "Category=Disposable" -failSkips -showLiveOutput
         env:
           SETTLE_DISPOSABLE_ENVIRONMENT: '1'
 
+  # Publishes the binary that users run, with Native AOT, then runs the fast tier against it: trimming can break what works
+  # on regular .NET, such as reading the manual steps from the embedded schemas.
   publish:
     strategy:
+      fail-fast: false
       matrix:
-        rid: [win-x64, win-arm64]
-    runs-on: windows-latest
+        include:
+          - { rid: win-x64, os: windows-latest }
+          - { rid: win-arm64, os: windows-11-arm }
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
       - run: dotnet publish src/Settle/Settle.csproj -c Release -r ${{ matrix.rid }} -o publish
+      - run: dotnet build tests/Settle.Tests/Settle.Tests.csproj -c Release
+      - run: tests/Settle.Tests/bin/Release/net10.0/Settle.Tests.exe -trait "Category=Disposable" -failSkips -showLiveOutput
+        env:
+          SETTLE_DISPOSABLE_ENVIRONMENT: '1'
+          SETTLE_BINARY: ${{ github.workspace }}/publish/settle.exe
