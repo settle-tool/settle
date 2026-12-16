@@ -1,18 +1,17 @@
 using System.Text;
 using System.Text.Json;
-using Settle.Files;
 using Settle.Settings;
 
 namespace Settle.State;
 
 /// <summary>
-/// One file type's state: the stored value of each key before settle first changed it, and the value settle last
+/// The state of one file type or browser profile: the stored value of each key before settle first changed it, and the value settle last
 /// wrote. The keys of <see cref="Applied"/> are the tracked keys; a tracked key missing from <see cref="Original"/>
 /// was absent.
 /// </summary>
-internal sealed class StateFile(FileType type, string path)
+internal sealed class StateFile(StateTarget target, string path)
 {
-    public FileType Type { get; } = type;
+    public StateTarget Target { get; } = target;
     public string Path { get; } = path;
     public Dictionary<Setting, Value> Original { get; } = [];
     public Dictionary<Setting, Value> Applied { get; } = [];
@@ -60,7 +59,7 @@ internal sealed class StateFile(FileType type, string path)
             group.Members.Add((parts[^1], values[setting]));
         }
         writer.WriteStartObject();
-        writer.WriteString("$schema", Type.SchemaUrl);
+        writer.WriteString("$schema", Target.Type.SchemaUrl);
         root.WriteMembers(writer);
         writer.WriteEndObject();
     }

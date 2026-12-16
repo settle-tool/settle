@@ -29,4 +29,15 @@ public class ReportTests
         report.Add(new Finding(FindingKind.Failure, "m"));
         Assert.Equal(ExitCodes.Error, report.ExitCode);
     }
+
+    [Fact]
+    public void A_shared_finding_is_reported_once()
+    {
+        var report = new Report();
+        report.AddOnce(new Finding(FindingKind.ActionNeeded, "advice"));
+        report.Add(new Finding(FindingKind.ActionNeeded, "problem", "edge:a"));
+        report.AddOnce(new Finding(FindingKind.ActionNeeded, "advice"));
+
+        Assert.Equal(["advice", "edge:a: problem"], report.Findings.Select(f => f.ToString()));
+    }
 }

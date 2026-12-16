@@ -43,7 +43,7 @@ internal static class App
         {
             case ApplyCommand apply:
                 if (SettingsFileLoader.LoadAll(apply.Files, env, report) is { } toApply && ContextCheck.Verify(toApply, env, report))
-                    Engine.Apply(toApply, new SettingContext(env), apply.Options.SkipPolicyControlled, new StateStore(env), report);
+                    Engine.Apply(toApply, new SettingContext(env), apply.Options.SkipPolicyControlled, apply.Options.AllowSync, new StateStore(env), report);
                 break;
             case CheckCommand check:
                 if (SettingsFileLoader.LoadAll(check.Files, env, report) is { } files && ContextCheck.Verify(files, env, report))
@@ -51,11 +51,11 @@ internal static class App
                 break;
             case RestoreCommand restore:
                 if (ContextCheck.Verify(StateStore.Scope, env, report))
-                    Restorer.Restore(restore.ForceKey, new SettingContext(env), new StateStore(env), report);
+                    Restorer.Restore(restore.ForceKey, restore.Options.AllowSync, new SettingContext(env), new StateStore(env), report);
                 break;
             case ForgetCommand forget:
                 if (ContextCheck.Verify(StateStore.Scope, env, report))
-                    Restorer.Forget(forget.Key, new StateStore(env), report);
+                    Restorer.Forget(forget.Key, new SettingContext(env), new StateStore(env), report);
                 break;
             default:
                 throw new InvalidOperationException($"Unhandled command {parsed.Command}.");

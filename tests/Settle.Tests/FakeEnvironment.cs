@@ -17,6 +17,16 @@ internal sealed class FakeEnvironment
     /// <summary>Makes writing files fail as it does without permission.</summary>
     public bool FailFileWrites { get; set; }
 
+    /// <summary>Files another process holds, as a running browser holds its lockfile.</summary>
+    public HashSet<string> HeldElsewhere { get; } = [];
+
+    /// <summary>Files settle holds now.</summary>
+    public HashSet<string> Held { get; } = [];
+
+    /// <summary>Called before each file write, so tests can check what settle holds at that moment.</summary>
+    public Action<string>? OnFileWrite { get; set; }
+
+    public const string LocalAppData = @"C:\Users\alice\AppData\Local";
     public const string UserStateFolder = @"C:\Users\alice\AppData\Local\settle";
     public const string UserState = UserStateFolder + @"\windows-user.state.json";
 
@@ -30,8 +40,30 @@ internal sealed class FakeEnvironment
         Stdout,
         Stderr,
         UserStateFolder,
-        (path, text) => Files[path] = FailFileWrites ? throw new UnauthorizedAccessException("Access is denied.") : text,
-        path => Files.Remove(path));
+        LocalAppData,
+        Write,
+        path => Files.Remove(path),
+        path => HeldElsewhere.Contains(path) ? null : new Hold(Held, path));
+
+    void Write(string path, string text)
+    {
+        OnFileWrite?.Invoke(path);
+        Files[path] = FailFileWrites ? throw new UnauthorizedAccessException("Access is denied.") : text;
+    }
+
+    sealed class Hold : IDisposable
+    {
+        readonly HashSet<string> held;
+        readonly string path;
+
+        public Hold(HashSet<string> held, string path)
+        {
+            (this.held, this.path) = (held, path);
+            Assert.True(held.Add(path));
+        }
+
+        public void Dispose() => Assert.True(held.Remove(path));
+    }
 
     public int Run(params string[] args) => App.Run(args, ToAppEnvironment());
 

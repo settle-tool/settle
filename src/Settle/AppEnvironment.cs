@@ -8,7 +8,12 @@ internal sealed record Accounts(string Process, string? Session);
 
 /// <summary>Everything settle reads from its surroundings, so tests can supply their own.</summary>
 /// <param name="UserStateFolder">The folder that holds the user scope's state files.</param>
+/// <param name="LocalAppDataFolder">The signed-in account's local application data folder, which holds the browsers' profiles.</param>
 /// <param name="WriteAllTextAtomically">Replaces a file's contents in one step, creating its folder if needed.</param>
+/// <param name="HoldFile">
+/// Creates a file that no other process can open for writing until it is disposed, which deletes it. Null if another
+/// process already holds it.
+/// </param>
 internal sealed record AppEnvironment(
     Func<string, bool> FileExists,
     Func<string, string> ReadAllText,
@@ -19,8 +24,10 @@ internal sealed record AppEnvironment(
     TextWriter Stdout,
     TextWriter Stderr,
     string UserStateFolder,
+    string LocalAppDataFolder,
     Action<string, string> WriteAllTextAtomically,
-    Action<string> DeleteFile)
+    Action<string> DeleteFile,
+    Func<string, IDisposable?> HoldFile)
 {
     public static AppEnvironment Real() => new(
         File.Exists,
@@ -32,8 +39,10 @@ internal sealed record AppEnvironment(
         Console.Out,
         Console.Error,
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "settle"),
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         WriteAtomically,
-        File.Delete);
+        File.Delete,
+        Hold);
 
     /// <summary>Writes a temporary file next to the target, then renames it over the target.</summary>
     static void WriteAtomically(string path, string text)
@@ -42,6 +51,19 @@ internal sealed record AppEnvironment(
         var temporary = path + ".tmp";
         File.WriteAllText(temporary, text);
         File.Move(temporary, path, overwrite: true);
+    }
+
+    static FileStream? Hold(string path)
+    {
+        const int SharingViolation = unchecked((int)0x80070020);
+        try
+        {
+            return new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.Read, 1, FileOptions.DeleteOnClose);
+        }
+        catch (IOException e) when (e.HResult == SharingViolation)
+        {
+            return null;
+        }
     }
 
     /// <summary>Stands in off Windows, where settle refuses to run before touching any setting.</summary>

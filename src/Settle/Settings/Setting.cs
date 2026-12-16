@@ -1,4 +1,5 @@
 using Settle.Files;
+using Settle.State;
 
 namespace Settle.Settings;
 
@@ -29,11 +30,41 @@ internal abstract class Setting
     /// <exception cref="SettingReadException">A policy value holds something settle does not understand.</exception>
     public virtual PolicyReading? ReadPolicy(SettingContext context) => null;
 
+    /// <summary>What must hold while this setting is written, or null if nothing must. Reading never needs it.</summary>
+    public virtual WritePrecondition? WritePrecondition => null;
+
+    /// <summary>Which state file holds this setting's original.</summary>
+    public virtual StateTarget Target(SettingContext context) => new(FileType);
+
+    /// <summary>What the setting configures when its file does not say, such as a browser profile; null if nothing.</summary>
+    public virtual string? DescribeTarget(SettingContext context) => null;
+
+    /// <summary>Whether the setting can sync to the user's other devices. The schema says the same to users.</summary>
+    public virtual bool Syncs => false;
+
+    /// <summary>What sync would do with a value written now.</summary>
+    public virtual SyncEffect SyncEffect(SettingContext context) => Settings.SyncEffect.None;
+
+    /// <summary>What the user can do when sync would undo a write. Settings with the same advice show it once.</summary>
+    public virtual string? SyncUndoesAdvice => null;
+
     /// <summary>The batch that writes this setting together with others, or null if it is written on its own.</summary>
     public virtual SettingBatch? Batch => null;
 
     /// <summary>Writes a stored value. Null removes the storage, which restores an original "absent".</summary>
     public abstract void Write(SettingContext context, Value? stored);
+}
+
+internal enum SyncEffect
+{
+    /// <summary>The value stays on this device.</summary>
+    None,
+
+    /// <summary>The value may reach the user's other devices.</summary>
+    Spreads,
+
+    /// <summary>The value would not last, because sync would put the server's back.</summary>
+    Undone,
 }
 
 /// <param name="Stored">What the setting's storage holds, or null if the storage is absent.</param>
@@ -46,4 +77,7 @@ internal sealed record Reading(Value? Stored, Value Effective);
 internal sealed record PolicyReading(Value? Forces, IReadOnlyCollection<Value> Prevents, string Because);
 
 /// <summary>settle cannot tell a setting's value. Fail safe: that is an error, never a guess.</summary>
-internal sealed class SettingReadException(string message) : Exception(message);
+internal class SettingReadException(string message) : Exception(message);
+
+/// <summary>The setting's storage does not exist until the user does something, which the message says.</summary>
+internal sealed class SettingNotReadyException(string message) : SettingReadException(message);

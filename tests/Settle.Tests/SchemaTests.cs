@@ -55,6 +55,19 @@ public class SchemaTests
     }
 
     [Fact]
+    public void The_schema_says_which_settings_sync()
+    {
+        foreach (var (fileType, schema) in Assembled)
+        {
+            foreach (var (key, leaf) in SchemaAssembler.Leaves(schema))
+            {
+                var owner = Catalog.All.Single(s => s.FileType.Name == fileType && s.Key == key);
+                Assert.Equal(owner.Syncs, (bool?)leaf["x-settle"]!["syncs"] ?? false);
+            }
+        }
+    }
+
+    [Fact]
     public void Every_setting_has_a_schema_leaf()
     {
         var leaves = Assembled.SelectMany(p => SchemaAssembler.Leaves(p.Value).Select(l => $"{p.Key}:{l.Key}")).ToHashSet();

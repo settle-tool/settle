@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using System.Runtime.Versioning;
+using System.Text.Json;
 using Settle.Results;
 using Settle.Windows;
 
@@ -137,24 +139,112 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         Assert.Equal(original, registry.Read(ApplyTests.DisableAutoplay));
     }
 
-    string WriteFile(string settings)
+    [DisposableFact]
+    public void Edge_doNotTrack() => DoNotTrackRoundTrip("edge", "msedge", @"Microsoft\Edge\User Data");
+
+    /// <summary>
+    /// Round-trips against the real browser: settle refuses while it runs, and the browser keeps settle's value when it
+    /// starts, rather than resetting it as it does an integrity-protected preference.
+    /// </summary>
+    void DoNotTrackRoundTrip(string fileType, string process, string userDataPath)
+    {
+        RefuseUnlessDisposable();
+        var userData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), userDataPath);
+        var preferences = Path.Combine(userData, "Default", "Preferences");
+        var file = WriteFile("\"profile\": { \"doNotTrack\": true }", fileType);
+        var state = $"{fileType}.Default.state.json";
+
+        StartBrowser(process, userData);
+        Assert.Equal(ExitCodes.Incomplete, Run("apply", file));
+        Assert.Contains("is running, so settle changed nothing", lastStderr, StringComparison.Ordinal);
+        StopBrowser(process);
+        Assert.Null(StoredDoNotTrack(preferences));
+
+        var before = File.ReadAllText(preferences);
+        RoundTrip(file, state);
+        Assert.Equal(before, File.ReadAllText(preferences));
+
+        Assert.Equal(ExitCodes.Success, Run("apply", file));
+        StartBrowser(process, userData);
+        StopBrowser(process);
+        Assert.True(StoredDoNotTrack(preferences));
+        Assert.NotEqual(before, File.ReadAllText(preferences));
+        Assert.Equal(ExitCodes.Success, Run("restore"));
+        Assert.Null(StoredDoNotTrack(preferences));
+    }
+
+    static bool? StoredDoNotTrack(string preferences)
+    {
+        using var document = JsonDocument.Parse(File.ReadAllText(preferences));
+        return document.RootElement.TryGetProperty("enable_do_not_track", out var value) ? value.GetBoolean() : null;
+    }
+
+    /// <summary>Opens the browser and gives it time to write its profile, which it does within about 10 seconds.</summary>
+    static void StartBrowser(string process, string userData)
+    {
+        var path = (string?)Microsoft.Win32.Registry.GetValue(
+            $@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\{process}.exe", null, null);
+        Assert.True(File.Exists(path), $"{process}.exe is not installed.");
+        using var started = Process.Start(path, "--no-first-run --no-default-browser-check about:blank");
+        WaitUntil(() => File.Exists(Path.Combine(userData, "lockfile")), "the browser takes its lockfile");
+        Thread.Sleep(TimeSpan.FromSeconds(15));
+    }
+
+    /// <summary>Closes the browser's windows, so that it saves its profile, then ends what stays in the background.</summary>
+    static void StopBrowser(string process)
+    {
+        foreach (var p in Process.GetProcessesByName(process))
+            p.CloseMainWindow();
+        Thread.Sleep(TimeSpan.FromSeconds(5));
+        WaitUntil(
+            () =>
+            {
+                var running = Process.GetProcessesByName(process);
+                foreach (var p in running)
+                {
+                    try
+                    {
+                        p.Kill();
+                    }
+                    catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception)
+                    {
+                        // It is already exiting.
+                    }
+                }
+                return running.Length == 0;
+            },
+            "the browser exits");
+    }
+
+    static void WaitUntil(Func<bool> condition, string what)
+    {
+        var waited = Stopwatch.StartNew();
+        while (!condition())
+        {
+            Assert.True(waited.Elapsed < TimeSpan.FromSeconds(60), $"Timed out waiting until {what}.");
+            Thread.Sleep(500);
+        }
+    }
+
+    string WriteFile(string settings, string fileType = "windows-user")
     {
         var file = Path.Combine(folder, "u.json");
-        File.WriteAllText(file, $$"""{ "$schema": "https://settle-tool.github.io/schemas/windows-user/v1.json", {{settings}} }""");
+        File.WriteAllText(file, $$"""{ "$schema": "https://settle-tool.github.io/schemas/{{fileType}}/v1.json", {{settings}} }""");
         return file;
     }
 
     /// <summary>The steps every setting goes through, from a state that differs from the file.</summary>
-    void RoundTrip(string file)
+    void RoundTrip(string file, string stateFile = "windows-user.state.json")
     {
+        var statePath = Path.Combine(folder, "state", stateFile);
         Assert.Equal(ExitCodes.Incomplete, Run("check", file));
         Assert.Equal(ExitCodes.Success, Run("apply", file));
         Assert.Equal(ExitCodes.Success, Run("check", file));
-        Assert.True(File.Exists(StatePath));
+        Assert.True(File.Exists(statePath));
         Assert.Equal(ExitCodes.Success, Run("apply", "-v", file));
         Assert.Equal("", lastStdout);
         Assert.Equal(ExitCodes.Success, Run("restore"));
-        Assert.False(File.Exists(StatePath));
+        Assert.False(File.Exists(statePath));
     }
 
     /// <summary>A second guard, in case the attribute's skip were ever misconfigured.</summary>
@@ -164,9 +254,8 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
             throw new InvalidOperationException($"Refusing to change real settings without {DisposableEnvironment.Marker}=1.");
     }
 
-    string StatePath => Path.Combine(folder, "state", "windows-user.state.json");
-
     string lastStdout = "";
+    string lastStderr = "";
 
     /// <summary>Runs settle with the real environment, keeping its state in this test's folder.</summary>
     int Run(params string[] args)
@@ -176,6 +265,7 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         var env = AppEnvironment.Real() with { Stdout = stdout, Stderr = stderr, UserStateFolder = Path.Combine(folder, "state") };
         var exitCode = App.Run(args, env);
         lastStdout = stdout.ToString();
+        lastStderr = stderr.ToString();
         output.WriteLine($"settle {string.Join(' ', args)} -> {exitCode}{Environment.NewLine}{stdout}{stderr}");
         return exitCode;
     }

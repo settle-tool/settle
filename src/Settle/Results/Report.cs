@@ -20,6 +20,9 @@ internal enum FindingKind
     /// <summary>A setting already has the file's value. Shown only with -v.</summary>
     Satisfied,
 
+    /// <summary>What the run configures when the file does not say, such as a browser profile. Shown only with -v.</summary>
+    Target,
+
     /// <summary>--skip-policy-controlled skipped a setting a policy controls. Shown only with -v.</summary>
     Skipped,
 }
@@ -28,7 +31,7 @@ internal enum FindingKind
 internal sealed record Finding(FindingKind Kind, string Message, string? Key = null)
 {
     /// <summary>Whether the finding only informs, so it is shown only with -v and leaves the exit code alone.</summary>
-    public bool IsInformational => Kind is FindingKind.Changed or FindingKind.Satisfied or FindingKind.Skipped;
+    public bool IsInformational => Kind is FindingKind.Changed or FindingKind.Satisfied or FindingKind.Skipped or FindingKind.Target;
 
     public override string ToString() => Key is null ? Message : $"{Key}: {Message}";
 }
@@ -43,6 +46,13 @@ internal sealed class Report
     public IReadOnlyList<Finding> Findings => findings;
 
     public void Add(Finding finding) => findings.Add(finding);
+
+    /// <summary>Adds a finding about something several settings share, unless it is already reported.</summary>
+    public void AddOnce(Finding finding)
+    {
+        if (!findings.Contains(finding))
+            findings.Add(finding);
+    }
 
     public int ExitCode =>
         findings.Any(f => f.Kind is FindingKind.InvalidFile or FindingKind.Failure) ? ExitCodes.Error

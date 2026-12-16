@@ -76,6 +76,10 @@
             }
           }
         },
+        "syncs": {
+          "description": "Whether the setting can sync to the user's other devices, so that changing it may need --allow-sync. Leave it out if it cannot.",
+          "const": true
+        },
         "sources": { "$ref": "#/definitions/sources" }
       }
     },

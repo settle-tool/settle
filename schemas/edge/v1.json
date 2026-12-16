@@ -6,6 +6,35 @@
   "properties": {
     "$schema": {
       "const": "https://settle-tool.github.io/schemas/edge/v1.json"
+    },
+    "profile": {
+      "properties": {
+        "doNotTrack": {
+          "type": "boolean",
+          "markdownDescription": "Whether Edge asks websites not to track you, by sending \"Do Not Track\" requests. Websites decide whether to honor them.",
+          "x-settle": {
+            "manual": {
+              "uri": "edge://settings/privacy/privacy",
+              "steps": [
+                "Settings",
+                "Privacy, search, and services",
+                "Privacy",
+                "Send \"Do Not Track\" requests"
+              ]
+            },
+            "syncs": true,
+            "sources": [
+              "Edge 159 in Windows Sandbox, build 26100: the toggle writes enable_do_not_track (boolean) in the profile's Preferences file; a new profile has none, which means off. An edit made while Edge is closed survives the next launch, moves the toggle, and changes the DNT header and navigator.doNotTrack. Addresses opened from another program were requested without the header even while the toggle was on",
+              "ConfigureDoNotTrack policy, same setup: 1 and 0 (REG_DWORD, HKLM or HKCU) force the toggle on and off and grey it out, and HKLM wins. 0 also forced it off in a profile signed in with a Microsoft account, although Microsoft's documentation says the policy does not apply to one",
+              "Same setup: Edge holds User Data\\lockfile while it runs, also in the background, where Startup boost starts it again after its last window closes. Without a sign-in it ignores a value under account_values",
+              "Same setup, signed in with a Microsoft account: while the profile syncs Settings, Edge puts the server's value back within a minute of launching, whether the edit changed or removed the value, and it keeps no account_values. With Settings sync off (keep_everything_synced and preferences false under sync), an edit lasts until it is turned on again. This version cannot turn all sync off while signed in"
+            ]
+          },
+          "description": "Whether Edge asks websites not to track you, by sending \"Do Not Track\" requests. Websites decide whether to honor them."
+        }
+      },
+      "type": "object",
+      "additionalProperties": false
     }
   },
   "required": [

@@ -1,0 +1,159 @@
+using System.Text.Json;
+using Settle.Files;
+using Settle.Settings;
+using Settle.Windows;
+
+namespace Settle.Chromium;
+
+/// <summary>
+/// A browser built on Chromium: where it keeps its profiles, and whether it is closed. settle configures the profile
+/// the browser last used, and writes only while the browser is closed.
+/// </summary>
+internal sealed class ChromiumBrowser : WritePrecondition
+{
+    const string DefaultProfile = "Default";
+
+    static readonly JsonDocumentOptions ParseOptions = new() { AllowDuplicateProperties = false };
+
+    public static readonly ChromiumBrowser Edge = new()
+    {
+        FileType = FileType.Edge,
+        Name = "Edge",
+        UserDataPath = @"Microsoft\Edge\User Data",
+        ClientKey = @"Microsoft\EdgeUpdate\Clients\{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}",
+        PolicyKey = @"SOFTWARE\Policies\Microsoft\Edge",
+        ClosingHint = "If it keeps running in the background, turn off Startup boost in its settings or end it in Task Manager.",
+        KeepsAccountValues = false,
+        SyncUndoesAdvice = "Edge syncs its settings and would undo the changes below. Either make them in Edge, or stop syncing settings "
+            + "(edge://settings/profiles/sync, \"Settings\") and run settle again. If you turn that sync back on, Edge returns "
+            + "to the synced values.",
+    };
+
+    /// <summary>The file type that holds this browser's settings.</summary>
+    public required FileType FileType { get; init; }
+
+    public required string Name { get; init; }
+
+    /// <summary>The policies that control this browser.</summary>
+    public required string PolicyKey { get; init; }
+
+    /// <summary>
+    /// Whether the browser keeps synced preferences apart from local ones, as account values. It then sends a changed
+    /// account value to the server, and leaves local values alone. Without them, a synced preference is a local one that
+    /// takes the server's value at each launch.
+    /// </summary>
+    public required bool KeepsAccountValues { get; init; }
+
+    /// <summary>What to do when sync would undo settle's changes; null if the browser keeps account values.</summary>
+    public string? SyncUndoesAdvice { get; init; }
+
+    /// <summary>The folder of the browser's profiles, under the local application data folder.</summary>
+    public required string UserDataPath { private get; init; }
+
+    /// <summary>Where the browser's updater records the installed version. The GUID is the Stable channel's.</summary>
+    public required string ClientKey { private get; init; }
+
+    /// <summary>How to close the browser when closing its windows is not enough.</summary>
+    public required string ClosingHint { private get; init; }
+
+    /// <summary>
+    /// Whether the browser is installed for the machine or for this user. The key alone does not prove it: Edge's
+    /// updater leaves a per-user key without a version where Edge is installed for the machine.
+    /// </summary>
+    public bool IsInstalled(SettingContext context)
+    {
+        RegistryValueName[] versions =
+        [
+            new(RegistryRoot.LocalMachine, $@"SOFTWARE\WOW6432Node\{ClientKey}", "pv"),
+            new(RegistryRoot.CurrentUser, $@"Software\{ClientKey}", "pv"),
+        ];
+        return versions.Any(v => context.Registry.Read(v) is StringData { Value.Length: > 0 });
+    }
+
+    protected override string Unmet =>
+        $"{Name} is running, so settle changed nothing. Close it, then run settle again. {ClosingHint}";
+
+    /// <summary>
+    /// Takes the lockfile that a running browser holds, in the background too. A browser started meanwhile waits for it,
+    /// so it never reads half of settle's changes, or overwrites them.
+    /// </summary>
+    protected override IDisposable? TryHold(SettingContext context) =>
+        context.Env.HoldFile(Path.Combine(UserData(context), "lockfile"));
+
+    /// <summary>The folder of the profile the browser last used, chosen as the browser does.</summary>
+    /// <exception cref="SettingReadException">The browser's record of it is unusable.</exception>
+    public string LastUsedProfile(SettingContext context)
+    {
+        if (ProfileRecord(context) is not { } record || !record.TryGetProperty("last_used", out var lastUsed))
+            return DefaultProfile;
+        if (lastUsed.ValueKind != JsonValueKind.String)
+            throw new SettingReadException($"profile.last_used in {LocalState(context)} is {lastUsed.GetRawText()}; expected a folder name.");
+        var folder = lastUsed.GetString()!;
+        if (folder is "" or "System Profile")
+            return DefaultProfile;
+        // The name becomes part of paths.
+        if (folder is "." or ".." || folder.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+            throw new SettingReadException($"profile.last_used in {LocalState(context)} is {lastUsed.GetRawText()}; expected a folder name.");
+        return folder;
+    }
+
+    /// <summary>The last-used profile as the user knows it, for output.</summary>
+    public string DescribeLastUsedProfile(SettingContext context)
+    {
+        var folder = LastUsedProfile(context);
+        return ProfileRecord(context) is { } record
+            && record.TryGetProperty("info_cache", out var profiles) && profiles.ValueKind == JsonValueKind.Object
+            && profiles.TryGetProperty(folder, out var profile) && profile.ValueKind == JsonValueKind.Object
+            && profile.TryGetProperty("name", out var name) && name.ValueKind == JsonValueKind.String
+                ? $"the profile {new TextValue(name.GetString()!)} (folder {folder})"
+                : $"the profile in folder {folder}";
+    }
+
+    /// <summary>The last-used profile's preferences file.</summary>
+    /// <exception cref="SettingReadException">A policy moved the profiles.</exception>
+    /// <exception cref="SettingNotReadyException">The browser has not created the profile yet.</exception>
+    public string PreferencesPath(SettingContext context)
+    {
+        foreach (var root in (RegistryRoot[])[RegistryRoot.LocalMachine, RegistryRoot.CurrentUser])
+        {
+            var moved = new RegistryValueName(root, PolicyKey, "UserDataDir");
+            if (context.Registry.Read(moved) is not null)
+                throw new SettingReadException($"the policy {moved} moves {Name}'s profiles, which settle does not support.");
+        }
+        var path = Path.Combine(UserData(context), LastUsedProfile(context), "Preferences");
+        return context.Env.FileExists(path)
+            ? path
+            : throw new SettingNotReadyException(
+                $"{Name} has no profile on this account yet. Open and close {Name} once, then run settle again.");
+    }
+
+    /// <summary>Parses one of the browser's JSON files.</summary>
+    public static JsonElement ReadObject(string path, SettingContext context)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(context.Env.ReadAllText(path), ParseOptions);
+            return document.RootElement.ValueKind == JsonValueKind.Object
+                ? document.RootElement.Clone()
+                : throw new SettingReadException($"{path} is not a JSON object.");
+        }
+        catch (JsonException e)
+        {
+            throw new SettingReadException($"{path} is not valid JSON: {e.Message}");
+        }
+    }
+
+    /// <summary>The browser's record of its profiles, or null if it has none yet.</summary>
+    JsonElement? ProfileRecord(SettingContext context)
+    {
+        var path = LocalState(context);
+        return context.Env.FileExists(path)
+            && ReadObject(path, context).TryGetProperty("profile", out var profile) && profile.ValueKind == JsonValueKind.Object
+                ? profile
+                : null;
+    }
+
+    string LocalState(SettingContext context) => Path.Combine(UserData(context), "Local State");
+
+    string UserData(SettingContext context) => Path.Combine(context.Env.LocalAppDataFolder, UserDataPath);
+}

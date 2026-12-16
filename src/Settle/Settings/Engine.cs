@@ -5,8 +5,9 @@ using Settle.State;
 namespace Settle.Settings;
 
 /// <summary>A readable setting's current state against what its file asks for.</summary>
+/// <param name="Target">Which state file holds the setting's original.</param>
 /// <param name="Policy">What policy does to the setting, or null when no policy affects it.</param>
-internal sealed record Assessment(SettingEntry Entry, Reading Reading, PolicyReading? Policy)
+internal sealed record Assessment(SettingEntry Entry, Reading Reading, StateTarget Target, PolicyReading? Policy)
 {
     /// <summary>The value that applies, including policy.</summary>
     public Value Effective => Policy?.Forces ?? Reading.Effective;
@@ -44,7 +45,7 @@ internal static class Engine
                     }
                     continue;
                 }
-                var assessment = new Assessment(entry, setting.Read(context), setting.ReadPolicy(context));
+                var assessment = new Assessment(entry, setting.Read(context), setting.Target(context), setting.ReadPolicy(context));
                 if (assessment.PolicyConflict)
                 {
                     var conflict = $"a policy keeps {entry.Desired} from taking effect ({assessment.Policy!.Because}).";
@@ -57,7 +58,7 @@ internal static class Engine
             }
             catch (Exception e) when (IsStorageError(e))
             {
-                report.Add(new Finding(FindingKind.Failure, $"cannot tell the current value: {e.Message}", setting.QualifiedKey));
+                ReportUnreadable(setting, e, report);
             }
         }
         return assessments;
@@ -65,7 +66,9 @@ internal static class Engine
 
     public static void Check(IReadOnlyList<SettingsFile> files, SettingContext context, bool skipPolicyControlled, Report report)
     {
-        foreach (var assessment in ReadPass(files, context, skipPolicyControlled, report))
+        var assessments = ReadPass(files, context, skipPolicyControlled, report);
+        ReportTargets(assessments.Select(a => a.Entry.Setting), context, report);
+        foreach (var assessment in assessments)
         {
             var (entry, effective) = (assessment.Entry, assessment.Effective);
             report.Add(assessment.Satisfied
@@ -76,15 +79,23 @@ internal static class Engine
 
     /// <summary>
     /// Reads everything first, records originals in one write per state file, then writes each unsatisfied setting.
-    /// A failed write does not stop the others. If state cannot be recorded, nothing is written.
+    /// A failed write does not stop the others. If state cannot be recorded, or a precondition does not hold, nothing is
+    /// written.
     /// </summary>
+    /// <param name="allowSync">Whether to change settings that sync, instead of reporting them.</param>
     public static void Apply(
-        IReadOnlyList<SettingsFile> files, SettingContext context, bool skipPolicyControlled, StateStore store, Report report)
+        IReadOnlyList<SettingsFile> files, SettingContext context, bool skipPolicyControlled, bool allowSync, StateStore store, Report report)
     {
-        var unsatisfied = ReadPass(files, context, skipPolicyControlled, report).Where(a => !a.Satisfied).ToList();
+        var unsatisfied = ReadPass(files, context, skipPolicyControlled, report)
+            .Where(a => !a.Satisfied && MayWrite(a.Entry.Setting, context, allowSync, report))
+            .ToList();
+        using var held = WritePrecondition.HoldAll(unsatisfied.Select(a => a.Entry.Setting), context, report);
+        if (held is null)
+            return;
         if (!Record(unsatisfied, store, report))
             return;
         var writes = unsatisfied.Select(a => new SettingWrite(a.Entry.Setting, a.Entry.Desired)).ToList();
+        ReportTargets(writes.Select(w => w.Setting), context, report);
         SettingWrite.AttemptAll(writes, context);
         foreach (var (assessment, write) in unsatisfied.Zip(writes))
         {
@@ -100,7 +111,7 @@ internal static class Engine
     /// </summary>
     static bool Record(List<Assessment> writes, StateStore store, Report report)
     {
-        foreach (var group in writes.GroupBy(a => a.Entry.Setting.FileType))
+        foreach (var group in writes.GroupBy(a => a.Target))
         {
             if (store.Load(group.Key, report) is not { } state)
                 return false;
@@ -110,6 +121,53 @@ internal static class Engine
                 return false;
         }
         return true;
+    }
+
+    /// <summary>Whether a write would last, and keeps to this device unless the user allowed it to sync; if not, reports why.</summary>
+    internal static bool MayWrite(Setting setting, SettingContext context, bool allowSync, Report report)
+    {
+        try
+        {
+            switch (setting.SyncEffect(context))
+            {
+                case SyncEffect.Undone:
+                    if (setting.SyncUndoesAdvice is { } advice)
+                        report.AddOnce(new Finding(FindingKind.ActionNeeded, advice));
+                    report.Add(new Finding(FindingKind.ActionNeeded, "not changed, because sync would undo it.", setting.QualifiedKey));
+                    break;
+                case SyncEffect.Spreads when !allowSync:
+                    report.Add(new Finding(
+                        FindingKind.ActionNeeded,
+                        "this setting syncs, so changing it may change it on your other devices too. Add --allow-sync to allow that.",
+                        setting.QualifiedKey));
+                    break;
+                default:
+                    return true;
+            }
+        }
+        catch (Exception e) when (IsStorageError(e))
+        {
+            ReportUnreadable(setting, e, report);
+        }
+        return false;
+    }
+
+    internal static void ReportUnreadable(Setting setting, Exception error, Report report)
+    {
+        if (error is SettingNotReadyException)
+            report.AddOnce(new Finding(FindingKind.ActionNeeded, error.Message));
+        else
+            report.Add(new Finding(FindingKind.Failure, $"cannot tell the current value: {error.Message}", setting.QualifiedKey));
+    }
+
+    /// <summary>Says what the settings configure where their file does not, for -v.</summary>
+    internal static void ReportTargets(IEnumerable<Setting> settings, SettingContext context, Report report)
+    {
+        foreach (var setting in settings)
+        {
+            if (setting.DescribeTarget(context) is { } target)
+                report.AddOnce(new Finding(FindingKind.Target, $"configures {target}.", setting.FileType.Name));
+        }
     }
 
     internal static bool IsStorageError(Exception e) =>

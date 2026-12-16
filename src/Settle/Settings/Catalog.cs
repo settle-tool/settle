@@ -1,3 +1,5 @@
+using Settle.Chromium;
+using Settle.Features.Chromium;
 using Settle.Features.WindowsUser;
 
 namespace Settle.Settings;
@@ -12,5 +14,6 @@ internal static class Catalog
     [
         new AutoPlay(),
         .. RegionalFormat.Settings,
+        new DoNotTrack(ChromiumBrowser.Edge),
     ];
 }

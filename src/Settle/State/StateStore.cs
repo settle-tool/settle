@@ -5,7 +5,7 @@ using Settle.Settings;
 
 namespace Settle.State;
 
-/// <summary>Reads and writes the user scope's state files, one per file type.</summary>
+/// <summary>Reads and writes the user scope's state files.</summary>
 internal sealed class StateStore(AppEnvironment env)
 {
     const string OriginalKey = "original";
@@ -16,19 +16,20 @@ internal sealed class StateStore(AppEnvironment env)
     /// <summary>The file types whose state this store keeps: those that configure the signed-in account.</summary>
     public static IReadOnlyList<FileType> Scope { get; } = [.. FileType.All.Where(t => t.ConfiguresSignedInAccount)];
 
-    public string PathFor(FileType type) =>
-        Scope.Contains(type)
-            ? System.IO.Path.Combine(env.UserStateFolder, $"{type.Name}.state.json")
-            : throw new NotSupportedException($"settle does not keep state for {type.Name} files yet.");
+    public string PathFor(StateTarget target) =>
+        Scope.Contains(target.Type)
+            ? System.IO.Path.Combine(env.UserStateFolder, target.FileName)
+            : throw new NotSupportedException($"settle does not keep state for {target.Type.Name} files yet.");
 
-    public bool Exists(FileType type) => env.FileExists(PathFor(type));
+    public bool Exists(StateTarget target) => env.FileExists(PathFor(target));
 
-    /// <summary>Loads a file type's state; a missing file is empty state.</summary>
+    /// <summary>Loads a target's state; a missing file is empty state.</summary>
     /// <returns>The state, or null if the file is invalid, which is reported.</returns>
-    public StateFile? Load(FileType type, Report report)
+    public StateFile? Load(StateTarget target, Report report)
     {
-        var path = PathFor(type);
-        var state = new StateFile(type, path);
+        var type = target.Type;
+        var path = PathFor(target);
+        var state = new StateFile(target, path);
         if (!env.FileExists(path))
             return state;
 
