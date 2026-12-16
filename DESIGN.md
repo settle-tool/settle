@@ -165,7 +165,7 @@ Manual steps hold the UI path and the `ms-settings:` URI when one exists, are ta
 
 Beside the steps, `automationId` records the UI Automation ID of the control they end at, when it has one that is unique on its page. Only an ID seen working is recorded, while the setting is being researched. Rationale: capturing it then costs about a minute, the UI test tier needs it to find the control and keeps it from going stale, and it lets a walkthrough point at the control in any display language. It does not add a write path; the order of preference above stands.
 
-Protected storage (Defender settings under Tamper Protection, driver-protected keys) uses UIA or manual paths. Automating the Windows Security UI may look like malware behavior to Defender, so this deserves caution per setting.
+Protected storage uses UIA or manual paths: keys that a driver protects, and the Defender settings that Tamper Protection actually blocks, such as real-time protection. Tamper Protection does not block every Defender setting, whatever the documentation says; cloud-delivered protection and sample submission can be written directly despite it (see the findings in the [appendix](#appendix-draft-settings-for-the-original-notes)), so each setting is tried before it gets a path. Automating the Windows Security UI may look like malware behavior to Defender, so this deserves caution per setting.
 
 ## Browsers
 
