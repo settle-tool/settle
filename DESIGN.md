@@ -554,5 +554,10 @@ To verify when implementing (current beliefs, not findings):
 - Whether the sign-in screen shows the formats in `HKU\.DEFAULT`. Programs that run as LocalSystem do.
 - Scope: account protection notifications (believed per-user), the lock screen background on the sign-in screen, and Edge's protected content IDs (possibly browser-wide).
 - Overlap: `windowsFeatures.mediaFeatures` and `optionalFeatures.windowsMediaPlayerLegacy` may control the same component.
-- Likely not direct: Defender cloud-delivered protection and sample submission (Tamper Protection; try UIA in Windows Sandbox first, because automating Windows Security may look like malware), `taskbar.widgets`, `lockScreen.background` and `backgroundOnSignInScreen`, and Chrome's default search engine. Edge's new tab page settings may be unreadable, which would make them unsupported.
+- Likely not direct: `taskbar.widgets`, `lockScreen.background` and `backgroundOnSignInScreen`, and Chrome's default search engine. Edge's new tab page settings may be unreadable, which would make them unsupported.
 - Edge's Windows startup entry has a hashed value name, so it must be found by prefix.
+
+Findings for settings not implemented yet:
+
+- Defender's cloud-delivered protection and sample submission look direct, though Microsoft's documentation says Tamper Protection blocks changes to the first. In Windows Sandbox (build 26100) with Defender enabled, up to date, and tamper-protected, an elevated `Set-MpPreference` changed both, while event 5013 recorded Tamper Protection blocking the same call for real-time protection. Their values are `SpyNetReporting` and `SubmitSamplesConsent` under `HKLM\SOFTWARE\Microsoft\Windows Defender\Spynet`, which any account can read; writing the first there directly was denied, even to LocalSystem. The policy `SpynetReporting` took effect despite Tamper Protection.
+- Windows Security's informational notifications: administrators can write `HKLM\SOFTWARE\Microsoft\Windows Defender Security Center\Notifications`, so this looks direct too. The effect of `DisableEnhancedNotifications` there is not observed.
