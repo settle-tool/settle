@@ -29,6 +29,17 @@ internal sealed class ChromiumBrowser : WritePrecondition
             + "to the synced values.",
     };
 
+    public static readonly ChromiumBrowser Chrome = new()
+    {
+        FileType = FileType.Chrome,
+        Name = "Chrome",
+        UserDataPath = @"Google\Chrome\User Data",
+        ClientKey = @"Google\Update\Clients\{8A69D345-D564-463c-AFF1-A69D9E530F96}",
+        PolicyKey = @"SOFTWARE\Policies\Google\Chrome",
+        ClosingHint = "If it keeps running in the background, exit it from its icon in the taskbar's notification area.",
+        KeepsAccountValues = true,
+    };
+
     /// <summary>The file type that holds this browser's settings.</summary>
     public required FileType FileType { get; init; }
 

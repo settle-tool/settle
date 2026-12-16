@@ -15,5 +15,6 @@ internal static class Catalog
         new AutoPlay(),
         .. RegionalFormat.Settings,
         new DoNotTrack(ChromiumBrowser.Edge),
+        new DoNotTrack(ChromiumBrowser.Chrome),
     ];
 }

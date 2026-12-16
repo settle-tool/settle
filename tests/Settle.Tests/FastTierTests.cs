@@ -140,7 +140,12 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
     }
 
     [DisposableFact]
+    [Trait("Browser", "Edge")]
     public void Edge_doNotTrack() => DoNotTrackRoundTrip("edge", "msedge", @"Microsoft\Edge\User Data");
+
+    [DisposableFact]
+    [Trait("Browser", "Chrome")]
+    public void Chrome_doNotTrack() => DoNotTrackRoundTrip("chrome", "chrome", @"Google\Chrome\User Data");
 
     /// <summary>
     /// Round-trips against the real browser: settle refuses while it runs, and the browser keeps settle's value when it

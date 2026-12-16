@@ -6,6 +6,35 @@
   "properties": {
     "$schema": {
       "const": "https://settle-tool.github.io/schemas/chrome/v1.json"
+    },
+    "profile": {
+      "properties": {
+        "doNotTrack": {
+          "type": "boolean",
+          "markdownDescription": "Whether Chrome asks websites not to track you, by sending a \"Do Not Track\" request with your browsing traffic. Websites decide whether to honor it.",
+          "x-settle": {
+            "manual": {
+              "uri": "chrome://settings/cookies",
+              "steps": [
+                "Settings",
+                "Privacy and security",
+                "Third-party cookies",
+                "Send a \"Do Not Track\" request with your browsing traffic"
+              ],
+              "automationId": "control"
+            },
+            "syncs": true,
+            "sources": [
+              "Chrome 159 in Windows Sandbox, build 26100: a new profile has no enable_do_not_track in its Preferences file, which means off. An edit made while Chrome is closed survives the next launch and changes the DNT header and navigator.doNotTrack. Without a sign-in, Chrome ignores and deletes a value under account_values",
+              "Chromium 159 source: enable_do_not_track is a syncable boolean, is not among the preferences protected by a hash, and has no policy",
+              "Same setup, signed in with a Google account: a change on Chrome's page is stored both locally and under account_values. An account value edited while Chrome was closed takes effect over the local one and reaches the server; a removed one comes back from the server. Without an account value, a local edit takes effect and is not given one"
+            ]
+          },
+          "description": "Whether Chrome asks websites not to track you, by sending a \"Do Not Track\" request with your browsing traffic. Websites decide whether to honor it."
+        }
+      },
+      "type": "object",
+      "additionalProperties": false
     }
   },
   "required": [

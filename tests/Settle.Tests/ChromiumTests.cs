@@ -23,9 +23,16 @@ public class ChromiumTests
         @"Microsoft\EdgeUpdate\Clients\{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}",
         @"SOFTWARE\Policies\Microsoft\Edge");
 
-    internal static Browser Named(string type) => new[] { Edge }.Single(b => b.Type == type);
+    static readonly Browser Chrome = new(
+        "chrome",
+        "Chrome",
+        FakeEnvironment.LocalAppData + @"\Google\Chrome\User Data",
+        @"Google\Update\Clients\{8A69D345-D564-463c-AFF1-A69D9E530F96}",
+        @"SOFTWARE\Policies\Google\Chrome");
 
-    public static TheoryData<string> Browsers => ["edge"];
+    internal static Browser Named(string type) => new[] { Edge, Chrome }.Single(b => b.Type == type);
+
+    public static TheoryData<string> Browsers => ["edge", "chrome"];
 
     /// <summary>An installed browser whose last-used profile holds these preferences, and a file asking for doNotTrack.</summary>
     internal static FakeEnvironment With(Browser browser, string value, string? preferences, string lastUsed = "Default")
@@ -235,8 +242,11 @@ public class ChromiumTests
     /// <summary>As the browsers do.</summary>
     [Theory]
     [InlineData("edge", "{}")]
+    [InlineData("chrome", "{}")]
     [InlineData("edge", """{"profile":{"last_used":""}}""")]
+    [InlineData("chrome", """{"profile":{"last_used":""}}""")]
     [InlineData("edge", """{"profile":{"last_used":"System Profile"}}""")]
+    [InlineData("chrome", """{"profile":{"last_used":"System Profile"}}""")]
     public void The_default_profile_is_used_when_none_was_last_used(string type, string localState)
     {
         var b = Named(type);
@@ -249,8 +259,11 @@ public class ChromiumTests
 
     [Theory]
     [InlineData("edge", """{"profile":{"last_used":"..\\\\x"}}""")]
+    [InlineData("chrome", """{"profile":{"last_used":"..\\\\x"}}""")]
     [InlineData("edge", """{"profile":{"last_used":7}}""")]
+    [InlineData("chrome", """{"profile":{"last_used":7}}""")]
     [InlineData("edge", "[")]
+    [InlineData("chrome", "[")]
     public void An_unusable_last_used_profile_is_an_error(string type, string localState)
     {
         var b = Named(type);
@@ -311,8 +324,11 @@ public class ChromiumTests
 
     [Theory]
     [InlineData("edge", "check", "true")]
+    [InlineData("chrome", "check", "true")]
     [InlineData("edge", "apply", "true")]
+    [InlineData("chrome", "apply", "true")]
     [InlineData("edge", "apply", "false")]
+    [InlineData("chrome", "apply", "false")]
     public void A_browser_that_never_ran_must_be_opened_once(string type, string command, string value)
     {
         var b = Named(type);
@@ -329,7 +345,9 @@ public class ChromiumTests
 
     [Theory]
     [InlineData("edge", RegistryRoot.LocalMachine)]
+    [InlineData("chrome", RegistryRoot.LocalMachine)]
     [InlineData("edge", RegistryRoot.CurrentUser)]
+    [InlineData("chrome", RegistryRoot.CurrentUser)]
     internal void Profiles_moved_by_policy_are_an_error(string type, RegistryRoot root)
     {
         var b = Named(type);
@@ -469,6 +487,43 @@ public class ChromiumTests
         Assert.True(env.Files.ContainsKey(Edge.State()));
     }
 
+    /// <summary>Chrome syncs only account values, so a signed-in profile without one is changed on this device only.</summary>
+    [Fact]
+    public void A_signed_in_Chrome_profile_without_an_account_value_stays_local()
+    {
+        var env = With(Chrome, "true", $$"""{{{SignedIn}}}""");
+
+        Assert.Equal(ExitCodes.Success, env.Run("apply", "b.json"));
+        Assert.Equal($$"""{"enable_do_not_track":true,{{SignedIn}}}""", env.Files[Chrome.Preferences()]);
+    }
+
+    /// <summary>The same key in both browsers: one run sets both, and a bare key is ambiguous.</summary>
+    [Fact]
+    public void Both_browsers_can_be_configured_in_one_run()
+    {
+        var env = With(Edge, "true", "{}");
+        env.Files["edge.json"] = env.Files["b.json"];
+        Install(env, Chrome);
+        env.Files[Chrome.Preferences()] = "{}";
+        Ask(env, Chrome, "true");
+
+        Assert.Equal(ExitCodes.Success, env.Run("apply", "edge.json", "b.json"));
+        Assert.Equal(env.Files[Edge.Preferences()], env.Files[Chrome.Preferences()]);
+
+        Assert.Equal(ExitCodes.Error, env.Run("forget", "profile.doNotTrack"));
+        Assert.Contains("Qualify it as one of edge:profile.doNotTrack, chrome:profile.doNotTrack.", env.Stderr.ToString(), StringComparison.Ordinal);
+
+        env.HeldElsewhere.Add(Chrome.Lockfile);
+        Assert.Equal(ExitCodes.Incomplete, env.Run("restore"));
+        Assert.True(env.Files.ContainsKey(Edge.State()));
+        Assert.Empty(env.Held);
+
+        env.HeldElsewhere.Clear();
+        Assert.Equal(ExitCodes.Success, env.Run("restore"));
+        Assert.Equal("{}", env.Files[Edge.Preferences()]);
+        Assert.Equal("{}", env.Files[Chrome.Preferences()]);
+    }
+
     // Edge's policy.
 
     static readonly RegistryValueName MachinePolicy = new(RegistryRoot.LocalMachine, Edge.PolicyKey, "ConfigureDoNotTrack");
@@ -509,6 +564,16 @@ public class ChromiumTests
         Assert.Equal(ExitCodes.Success, env.Run("check", "b.json"));
         Assert.Equal(ExitCodes.Success, env.Run("apply", "b.json"));
         Assert.Equal("{}", env.Files[Edge.Preferences()]);
+    }
+
+    [Fact]
+    public void Chrome_has_no_such_policy()
+    {
+        var env = With(Chrome, "true", "{}");
+        env.Registry.Set(new(RegistryRoot.LocalMachine, Chrome.PolicyKey, "ConfigureDoNotTrack"), new DwordData(0));
+        env.Registry.Set(MachinePolicy, new DwordData(0));
+
+        Assert.Equal(ExitCodes.Success, env.Run("apply", "b.json"));
     }
 
     [Fact]

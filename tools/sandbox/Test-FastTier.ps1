@@ -8,6 +8,9 @@ nor a network. Then it starts a sandbox that runs only the tests marked Disposab
 set inside the sandbox and nowhere else, and shuts it down when they finish. The results come back through a mapped
 folder; the script prints them and exits with the tests' exit code.
 
+The sandbox has Edge but not Chrome. If this PC has Chrome, its program files are shared with the sandbox read-only and
+installed there by copying them, so the sandbox tests this PC's version. Otherwise the Chrome tests are left out.
+
 Nothing runs on this PC except the build. Safe to rerun: each run starts from an empty work folder.
 
 .PARAMETER Property
@@ -39,11 +42,34 @@ Write-Host "Publishing the tests for $runtime..."
 dotnet publish (Join-Path $repo 'tests\Settle.Tests\Settle.Tests.csproj') -c Release -r $runtime --self-contained -o $tests @($Property | ForEach-Object { "-p:$_" })
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed with exit code $LASTEXITCODE." }
 
+$chrome = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe' -ErrorAction SilentlyContinue).'(default)'
+if ($chrome) {
+    $chromeVersion = (Get-Item $chrome).VersionInfo.ProductVersion
+    $installChrome = @"
+robocopy $sandboxFolder\chrome "C:\Program Files\Google\Chrome\Application" /E > nul
+reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe" /ve /d "C:\Program Files\Google\Chrome\Application\chrome.exe" /f > nul
+reg add "HKLM\SOFTWARE\WOW6432Node\Google\Update\Clients\{8A69D345-D564-463c-AFF1-A69D9E530F96}" /v pv /d $chromeVersion /f > nul
+"@
+    $chromeFolder = @"
+    <MappedFolder>
+      <HostFolder>$(Split-Path $chrome)</HostFolder>
+      <SandboxFolder>$sandboxFolder\chrome</SandboxFolder>
+      <ReadOnly>true</ReadOnly>
+    </MappedFolder>
+"@
+    $filter = ''
+} else {
+    Write-Warning 'This PC does not have Chrome, so the Chrome tests are left out.'
+    $installChrome = $chromeFolder = ''
+    $filter = '-trait- "Browser=Chrome"'
+}
+
 # The marker is set only inside the sandbox. The sandbox shuts itself down when the tests finish.
 Set-Content -Encoding ascii (Join-Path $results 'run.cmd') @"
 @echo off
 set SETTLE_DISPOSABLE_ENVIRONMENT=1
-$sandboxFolder\tests\Settle.Tests.exe -trait "Category=Disposable" -failSkips > $sandboxFolder\results\output.txt 2>&1
+$installChrome
+$sandboxFolder\tests\Settle.Tests.exe -trait "Category=Disposable" $filter -failSkips > $sandboxFolder\results\output.txt 2>&1
 (echo %ERRORLEVEL%)> $sandboxFolder\results\exit-code.txt
 shutdown /s /t 0
 "@
@@ -63,6 +89,7 @@ Set-Content -Encoding utf8 $wsb @"
       <SandboxFolder>$sandboxFolder\results</SandboxFolder>
       <ReadOnly>false</ReadOnly>
     </MappedFolder>
+$chromeFolder
   </MappedFolders>
   <LogonCommand>
     <Command>cmd.exe /c $sandboxFolder\results\run.cmd</Command>
