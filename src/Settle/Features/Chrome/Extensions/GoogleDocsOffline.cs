@@ -22,7 +22,7 @@ internal sealed class GoogleDocsOffline : Setting
     public override FileType FileType => Browser.FileType;
     public override string Key => "profile.extensions.googleDocsOffline";
     public override SettingType Type => SettingType.Boolean;
-    public override bool IsManual => true;
+    public override WritePath WritePathTo(Value? stored) => WritePath.Manual;
     public override bool Syncs => true;
 
     public override bool IsPresent(SettingContext context) => Browser.IsInstalled(context);

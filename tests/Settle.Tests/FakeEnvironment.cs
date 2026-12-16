@@ -11,6 +11,11 @@ internal sealed class FakeEnvironment
     public int OsBuild { get; set; } = 26100;
     public FakeRegistry Registry { get; } = new();
     public FakeRegionalFormats RegionalFormats { get; }
+    public FakeSettingsApp SettingsApp { get; } = new();
+
+    /// <summary>The package families the account has.</summary>
+    public HashSet<string> Packages { get; } = [];
+
     public string ProcessAccount { get; set; } = @"PC\alice";
     public string? SessionAccount { get; set; } = @"PC\alice";
 
@@ -47,6 +52,8 @@ internal sealed class FakeEnvironment
         OsBuild,
         Registry,
         RegionalFormats,
+        SettingsApp,
+        Packages.Contains,
         () => new Accounts(ProcessAccount, SessionAccount, Elevated),
         Stdout,
         Stderr,

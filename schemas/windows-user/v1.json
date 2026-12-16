@@ -154,6 +154,36 @@
       },
       "type": "object",
       "additionalProperties": false
+    },
+    "taskbar": {
+      "markdownDescription": "What the taskbar shows.",
+      "properties": {
+        "widgets": {
+          "type": "boolean",
+          "markdownDescription": "Whether the taskbar shows Widgets. Windows lets only its Settings app change this, so settle needs `--allow-uia`, which lets it open Settings and flip the toggle there.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:taskbar",
+              "steps": [
+                "Settings",
+                "Personalization",
+                "Taskbar",
+                "Taskbar items",
+                "Widgets"
+              ],
+              "automationId": "SystemSettings_DesktopTaskbar_Da_ToggleSwitch"
+            },
+            "sources": [
+              "Windows Sandbox, build 26100: the toggle sets HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced TaskbarDa (REG_DWORD) to 0 or 1, and shows On when the value is missing. Other programs may not write the value: an unsigned program, reg.exe, and PowerShell were denied, elevated or not, while the neighboring TaskbarMn could be written. Windows Server 2025 allowed it, but has no Widgets, and shows no toggle even with the stand-in described below. UCPD, the driver that protects default app choices, was running. Deleting the value is allowed, and turns Widgets on",
+              "Same setup: Settings shows the toggle only where a package named MicrosoftWindows.Client.WebExperience provides the widget board. The sandbox lacks it, so these findings come from a stand-in package of that name; the taskbar itself was not observed. With the real package, on Windows 11 build 26200 (ARM64), the toggle and the value behave the same",
+              "Same setup: HKLM\\SOFTWARE\\Policies\\Microsoft\\Dsh AllowNewsAndInterests = 0 turns the toggle off and greys it out. 1 has no effect, and neither does 0 in HKCU"
+            ]
+          },
+          "description": "Whether the taskbar shows Widgets. Windows lets only its Settings app change this, so settle needs `--allow-uia`, which lets it open Settings and flip the toggle there."
+        }
+      },
+      "type": "object",
+      "additionalProperties": false
     }
   },
   "required": [

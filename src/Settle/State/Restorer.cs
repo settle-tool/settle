@@ -15,14 +15,13 @@ internal static class Restorer
     /// </summary>
     /// <param name="forceKey">The one key to restore even if it changed since settle wrote it, or null for all.</param>
     /// <param name="scope">The file types this run could apply.</param>
-    /// <param name="allowSync">Whether to change settings that sync, instead of reporting them.</param>
     public static void Restore(
-        string? forceKey, IReadOnlyList<FileType> scope, bool allowSync, SettingContext context, StateStore store, Report report)
+        string? forceKey, IReadOnlyList<FileType> scope, Permissions allowed, SettingContext context, StateStore store, Report report)
     {
         if (forceKey is not null)
         {
             if (Tracked(forceKey, "restore", scope, context, store, report) is { } tracked)
-                RestoreKeys([(tracked.State, [tracked.Setting])], force: true, allowSync, context, store, report);
+                RestoreKeys([(tracked.State, [tracked.Setting])], force: true, allowed, context, store, report);
             return;
         }
         var states = new List<(StateFile, IReadOnlyList<Setting>)>();
@@ -31,7 +30,7 @@ internal static class Restorer
             if (store.Load(target, report) is { } state)
                 states.Add((state, [.. Catalog.All.Where(state.Applied.ContainsKey)]));
         }
-        RestoreKeys(states, force: false, allowSync, context, store, report);
+        RestoreKeys(states, force: false, allowed, context, store, report);
     }
 
     /// <summary>Stops tracking one key, or every key in the scope; changes no settings.</summary>
@@ -74,7 +73,7 @@ internal static class Restorer
     /// <summary>Decides every write before making any, so that a running browser stops the whole run.</summary>
     static void RestoreKeys(
         IReadOnlyList<(StateFile State, IReadOnlyList<Setting> Settings)> states,
-        bool force, bool allowSync, SettingContext context, StateStore store, Report report)
+        bool force, Permissions allowed, SettingContext context, StateStore store, Report report)
     {
         var writes = new List<(StateFile State, SettingWrite Write, Value? Current)>();
         foreach (var (state, setting) in states.SelectMany(s => s.Settings.Select(setting => (s.State, setting))))
@@ -115,7 +114,7 @@ internal static class Restorer
                     key));
                 continue;
             }
-            if (Engine.MayWrite(setting, original, context, allowSync, report))
+            if (Engine.MayWrite(setting, original, context, allowed, report))
                 writes.Add((state, new SettingWrite(setting, original), current));
         }
 
@@ -131,7 +130,7 @@ internal static class Restorer
             var key = write.Setting.QualifiedKey;
             if (write.Error is { } error)
             {
-                report.Add(new Finding(FindingKind.Failure, $"could not restore {Show(write.Stored)}: {error.Message}", key));
+                report.Add(Engine.WriteFailure(write, error, "restore"));
                 continue;
             }
             report.Add(new Finding(FindingKind.Changed, $"{Show(current)} -> {Show(write.Stored)}", key));

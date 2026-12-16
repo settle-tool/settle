@@ -1,3 +1,5 @@
+using Settle.Windows;
+
 namespace Settle.Settings;
 
 /// <summary>
@@ -20,14 +22,14 @@ internal sealed class SettingWrite(Setting setting, Value? stored)
     /// <summary>Why the write failed, or null if it succeeded.</summary>
     public Exception? Error { get; private set; }
 
-    /// <summary>Writes the value, keeping a storage error so that it does not stop the other writes.</summary>
+    /// <summary>Writes the value, keeping an error so that it does not stop the other writes.</summary>
     public void Attempt(SettingContext context)
     {
         try
         {
             Setting.Write(context, Stored);
         }
-        catch (Exception e) when (Engine.IsStorageError(e))
+        catch (Exception e) when (e is UiException || Engine.IsStorageError(e))
         {
             Error = e;
         }

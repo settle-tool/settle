@@ -1,0 +1,17 @@
+CloseHandle
+CoCreateInstance
+CreateProcessWithToken
+CUIAutomation8
+DuplicateTokenEx
+GetPackagesByPackageFamily
+GetShellWindow
+GetWindowThreadProcessId
+IUIAutomation
+IUIAutomationInvokePattern
+IUIAutomationTogglePattern
+IUIAutomationWindowPattern
+OpenProcess
+OpenProcessToken
+UIA_CONTROLTYPE_ID
+UIA_PATTERN_ID
+UIA_PROPERTY_ID

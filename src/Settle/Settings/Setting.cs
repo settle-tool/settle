@@ -1,5 +1,6 @@
 using Settle.Files;
 using Settle.State;
+using Settle.Windows;
 
 namespace Settle.Settings;
 
@@ -48,14 +49,28 @@ internal abstract class Setting
     /// <summary>What the user can do when sync would undo a write. Settings with the same advice show it once.</summary>
     public virtual string? SyncUndoesAdvice => null;
 
-    /// <summary>Whether only the user can change the setting. settle then lists the steps in its schema, and never writes it. Its storage always has a value.</summary>
-    public virtual bool IsManual => false;
+    /// <summary>How settle gives the setting a stored value. It can depend on the value, because some changes are easier to make than to undo.</summary>
+    /// <param name="stored">The stored value, or null to remove the storage.</param>
+    public virtual WritePath WritePathTo(Value? stored) => WritePath.Direct;
 
     /// <summary>The batch that writes this setting together with others, or null if it is written on its own.</summary>
     public virtual SettingBatch? Batch => null;
 
-    /// <summary>Writes a stored value. Null removes the storage, which restores an original "absent".</summary>
+    /// <summary>Writes a stored value, directly or through the UI. Null removes the storage, which restores an original "absent".</summary>
+    /// <exception cref="UiException">The change goes through the UI, and the UI did not behave as expected.</exception>
     public abstract void Write(SettingContext context, Value? stored);
+}
+
+internal enum WritePath
+{
+    /// <summary>Through the storage, or an API for it.</summary>
+    Direct,
+
+    /// <summary>Through the UI, and only with --allow-uia. The steps in the setting's schema do the same by hand.</summary>
+    Uia,
+
+    /// <summary>Not at all: settle lists the steps in the setting's schema.</summary>
+    Manual,
 }
 
 internal enum SyncEffect

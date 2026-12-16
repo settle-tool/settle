@@ -43,7 +43,7 @@ internal static class App
         {
             case ApplyCommand apply:
                 if (SettingsFileLoader.LoadAll(apply.Files, env, report) is { } toApply && ContextCheck.Verify(toApply, env, report))
-                    Engine.Apply(toApply, new SettingContext(env), apply.Options.SkipPolicyControlled, apply.Options.AllowSync, new StateStore(env), report);
+                    Engine.Apply(toApply, new SettingContext(env), apply.Options.SkipPolicyControlled, Allowed(apply.Options), new StateStore(env), report);
                 break;
             case CheckCommand check:
                 if (SettingsFileLoader.LoadAll(check.Files, env, report) is { } files && ContextCheck.Verify(files, env, report))
@@ -51,7 +51,7 @@ internal static class App
                 break;
             case RestoreCommand restore:
                 if (ContextCheck.Scope(env, report) is { } toRestore)
-                    Restorer.Restore(restore.ForceKey, toRestore, restore.Options.AllowSync, new SettingContext(env), new StateStore(env), report);
+                    Restorer.Restore(restore.ForceKey, toRestore, Allowed(restore.Options), new SettingContext(env), new StateStore(env), report);
                 break;
             case ForgetCommand forget:
                 if (ContextCheck.Scope(env, report) is { } toForget)
@@ -72,6 +72,8 @@ internal static class App
         TextReporter.Write(report, options.Verbose, env.Stdout, env.Stderr);
         return report.ExitCode;
     }
+
+    static Permissions Allowed(Options options) => new(options.AllowUia, options.AllowSync);
 
     static string Version =>
         typeof(App).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion

@@ -8,11 +8,18 @@
     <InvariantGlobalization>true</InvariantGlobalization>
     <!-- Source-generated P/Invoke (LibraryImport), which Native AOT needs, emits unsafe code. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Native AOT needs the generated COM interfaces to be source-generated too, which a build task does. -->
+    <CsWin32RunAsBuildTask>true</CsWin32RunAsBuildTask>
+    <DisableRuntimeMarshalling>true</DisableRuntimeMarshalling>
     <VersionPrefix>0.1.0</VersionPrefix>
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Settle.Tests" />
     <!-- The schemas hold the steps for changes that only the user can make. -->
     <EmbeddedResource Include="..\..\schemas\**\v1.json" LogicalName="%(RecursiveDir)v1.json" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Generates the interop for UI Automation and starting processes, from src/Settle/NativeMethods.txt. -->
+    <PackageReference Include="Microsoft.Windows.CsWin32" Version="0.3.371" PrivateAssets="all" />
   </ItemGroup>
 </Project>

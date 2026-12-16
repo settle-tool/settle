@@ -198,6 +198,47 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         }
     }
 
+    /// <summary>
+    /// Flips the toggle in the real Settings app, both ways. Windows 11 denies writing the value, so settle itself makes
+    /// the stored 0 that the second round starts from.
+    /// </summary>
+    [DisposableFact]
+    public void Taskbar_widgets()
+    {
+        RefuseUnlessDisposable();
+        var installationType = Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion", "InstallationType", null);
+        if (installationType is not "Client")
+        {
+            // Windows Server has no Widgets, and its Settings shows no toggle even with a stand-in.
+            Assert.Equal(ExitCodes.Success, Run("apply", "--allow-uia", WriteFile("\"taskbar\": { \"widgets\": false }")));
+            Assert.Equal(ExitCodes.Incomplete, Run("apply", "--allow-uia", WriteFile("\"taskbar\": { \"widgets\": true }")));
+            Assert.Contains("this PC does not have the feature", lastStderr, StringComparison.Ordinal);
+            return;
+        }
+        using var widgets = new WidgetsStandIn(Path.Combine(folder, "widgets"));
+        var stock = registry.Read(UiaTests.TaskbarDa);
+        output.WriteLine($"Widgets from {widgets}. Stock {UiaTests.TaskbarDa}: {stock?.ToString() ?? "absent"}");
+        Assert.Throws<UnauthorizedAccessException>(() => registry.Write(UiaTests.TaskbarDa, new DwordData(0)));
+        registry.Delete(UiaTests.TaskbarDa);
+        try
+        {
+            var off = WriteFile("\"taskbar\": { \"widgets\": false }");
+            Assert.Equal(ExitCodes.Incomplete, Run("apply", off));
+            Assert.Contains("Add --allow-uia", lastStderr, StringComparison.Ordinal);
+            RoundTrip(off, flag: "--allow-uia");
+            Assert.Null(registry.Read(UiaTests.TaskbarDa));
+
+            Assert.Equal(ExitCodes.Success, Run("apply", "--allow-uia", off));
+            Assert.Equal(ExitCodes.Success, Run("forget", "--all"));
+            RoundTrip(WriteFile("\"taskbar\": { \"widgets\": true }"), flag: "--allow-uia");
+            Assert.Equal(new DwordData(0), registry.Read(UiaTests.TaskbarDa));
+        }
+        finally
+        {
+            registry.Delete(UiaTests.TaskbarDa);
+        }
+    }
+
     static readonly string[] SystemHives = [".DEFAULT", "S-1-5-19", "S-1-5-20"];
 
     [DisposableFact]
@@ -436,17 +477,19 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
     }
 
     /// <summary>The steps every setting goes through, from a state that differs from the file.</summary>
-    void RoundTrip(string file, string stateFile = "windows-user.state.json")
+    /// <param name="flag">A flag that changing the setting needs.</param>
+    void RoundTrip(string file, string stateFile = "windows-user.state.json", string? flag = null)
     {
+        string[] flags = flag is null ? [] : [flag];
         var env = Env;
         var statePath = Path.Combine(stateFile.StartsWith("windows-machine", StringComparison.Ordinal) ? env.MachineStateFolder : env.UserStateFolder, stateFile);
         Assert.Equal(ExitCodes.Incomplete, Run("check", file));
-        Assert.Equal(ExitCodes.Success, Run("apply", file));
+        Assert.Equal(ExitCodes.Success, Run(["apply", .. flags, file]));
         Assert.Equal(ExitCodes.Success, Run("check", file));
         Assert.True(File.Exists(statePath));
-        Assert.Equal(ExitCodes.Success, Run("apply", "-v", file));
+        Assert.Equal(ExitCodes.Success, Run(["apply", "-v", .. flags, file]));
         Assert.Equal("", lastStdout);
-        Assert.Equal(ExitCodes.Success, Run("restore"));
+        Assert.Equal(ExitCodes.Success, Run(["restore", .. flags]));
         Assert.False(File.Exists(statePath));
     }
 

@@ -1,6 +1,7 @@
 using Settle.Files;
 using Settle.Results;
 using Settle.State;
+using Settle.Windows;
 
 namespace Settle.Settings;
 
@@ -18,6 +19,11 @@ internal sealed record Assessment(SettingEntry Entry, Reading Reading, StateTarg
 
     public bool Satisfied => !PolicyConflict && Effective == Entry.Desired;
 }
+
+/// <summary>The changes with side effects that the user allowed.</summary>
+/// <param name="Uia">Changes through the UI.</param>
+/// <param name="Sync">Changes to settings that sync to other devices.</param>
+internal sealed record Permissions(bool Uia, bool Sync);
 
 /// <summary>The read and write passes shared by check and apply.</summary>
 internal static class Engine
@@ -82,12 +88,11 @@ internal static class Engine
     /// A failed write does not stop the others. If state cannot be recorded, or a precondition does not hold, nothing is
     /// written.
     /// </summary>
-    /// <param name="allowSync">Whether to change settings that sync, instead of reporting them.</param>
     public static void Apply(
-        IReadOnlyList<SettingsFile> files, SettingContext context, bool skipPolicyControlled, bool allowSync, StateStore store, Report report)
+        IReadOnlyList<SettingsFile> files, SettingContext context, bool skipPolicyControlled, Permissions allowed, StateStore store, Report report)
     {
         var unsatisfied = ReadPass(files, context, skipPolicyControlled, report)
-            .Where(a => !a.Satisfied && MayWrite(a.Entry.Setting, a.Entry.Desired, context, allowSync, report))
+            .Where(a => !a.Satisfied && MayWrite(a.Entry.Setting, a.Entry.Desired, context, allowed, report))
             .ToList();
         using var held = WritePrecondition.HoldAll(unsatisfied.Select(a => a.Entry.Setting), context, report);
         if (held is null)
@@ -100,10 +105,19 @@ internal static class Engine
         foreach (var (assessment, write) in unsatisfied.Zip(writes))
         {
             report.Add(write.Error is { } error
-                ? new Finding(FindingKind.Failure, $"could not write {write.Stored}: {error.Message}", write.Setting.QualifiedKey)
+                ? WriteFailure(write, error, "write")
                 : new Finding(FindingKind.Changed, $"{assessment.Effective} -> {write.Stored}", write.Setting.QualifiedKey));
         }
     }
+
+    /// <summary>What to report about a failed write. If the UI failed, the user can still do it by hand.</summary>
+    /// <param name="verb">What settle was doing with the value, for example "restore".</param>
+    internal static Finding WriteFailure(SettingWrite write, Exception error, string verb) => error is UiException
+        ? new Finding(
+            FindingKind.ActionNeeded,
+            $"settle could not change this to {write.Stored}, because {error.Message}. Do it by hand: {ManualSteps.For(write.Setting, write.Stored!)}.",
+            write.Setting.QualifiedKey)
+        : new Finding(FindingKind.Failure, $"could not {verb} {write.Stored?.ToJson() ?? "absent"}: {error.Message}", write.Setting.QualifiedKey);
 
     /// <summary>
     /// Records each write before it happens. A first write that then fails or never happens leaves the setting at its
@@ -124,21 +138,22 @@ internal static class Engine
     }
 
     /// <summary>
-    /// Whether settle can write the value, and the write would last and keep to this device unless the user allowed it to
+    /// Whether settle can and may write the value, and the write would last and keep to this device unless the user allowed it to
     /// sync. If not, reports why, and what the user can do.
     /// </summary>
     /// <param name="stored">The stored value to write, or null to remove the storage.</param>
-    internal static bool MayWrite(Setting setting, Value? stored, SettingContext context, bool allowSync, Report report)
+    internal static bool MayWrite(Setting setting, Value? stored, SettingContext context, Permissions allowed, Report report)
     {
         try
         {
-            if (setting.IsManual)
+            var path = setting.WritePathTo(stored);
+            if (path == WritePath.Manual || (path == WritePath.Uia && !allowed.Uia))
             {
                 var target = setting.DescribeTarget(context) is { } described ? $", in {described}" : "";
-                report.Add(new Finding(
-                    FindingKind.ActionNeeded,
-                    $"settle cannot change this to {stored}, so do it by hand{target}: {ManualSteps.For(setting, stored!)}.",
-                    setting.QualifiedKey));
+                var why = path == WritePath.Manual
+                    ? $"settle cannot change this to {stored}, so do it by hand"
+                    : $"settle can change this to {stored} only through the UI. Add --allow-uia to allow that, or do it by hand";
+                report.Add(new Finding(FindingKind.ActionNeeded, $"{why}{target}: {ManualSteps.For(setting, stored!)}.", setting.QualifiedKey));
                 return false;
             }
             switch (setting.SyncEffect(context))
@@ -148,7 +163,7 @@ internal static class Engine
                         report.AddOnce(new Finding(FindingKind.ActionNeeded, advice));
                     report.Add(new Finding(FindingKind.ActionNeeded, "not changed, because sync would undo it.", setting.QualifiedKey));
                     break;
-                case SyncEffect.Spreads when !allowSync:
+                case SyncEffect.Spreads when !allowed.Sync:
                     report.Add(new Finding(
                         FindingKind.ActionNeeded,
                         "this setting syncs, so changing it may change it on your other devices too. Add --allow-sync to allow that.",
