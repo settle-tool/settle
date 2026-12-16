@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.Marshalling;
 using System.Runtime.Versioning;
 using Windows.Win32;
+using Windows.Win32.Foundation;
 using Windows.Win32.System.Com;
 using Windows.Win32.UI.Accessibility;
 
@@ -25,16 +26,71 @@ internal sealed class UiAutomation
     /// <summary>The top-level windows of a window class.</summary>
     public List<IUIAutomationElement> Windows(string className)
     {
-        var found = automation.GetRootElement().FindAll(
+        return List(automation.GetRootElement().FindAll(
             TreeScope.TreeScope_Children,
-            automation.CreatePropertyCondition(UIA_PROPERTY_ID.UIA_ClassNamePropertyId, ComVariant.Create(className)));
-        return [.. Enumerable.Range(0, found.get_Length()).Select(found.GetElement)];
+            automation.CreatePropertyCondition(UIA_PROPERTY_ID.UIA_ClassNamePropertyId, ComVariant.Create(className))));
     }
 
     /// <summary>The first control with this ID anywhere in a window, or null.</summary>
     public IUIAutomationElement? Find(IUIAutomationElement window, string automationId) => window.FindFirst(
         TreeScope.TreeScope_Descendants,
         automation.CreatePropertyCondition(UIA_PROPERTY_ID.UIA_AutomationIdPropertyId, ComVariant.Create(automationId)));
+
+    /// <summary>The first control of a type anywhere in an element that meets a condition, or null.</summary>
+    public IUIAutomationElement? Find(IUIAutomationElement within, UIA_CONTROLTYPE_ID type, Func<IUIAutomationElement, bool> where) =>
+        FindAll(within, type).FirstOrDefault(where);
+
+    /// <summary>The controls of a type anywhere in an element, in the page's order.</summary>
+    public List<IUIAutomationElement> FindAll(IUIAutomationElement within, UIA_CONTROLTYPE_ID type) => List(within.FindAll(
+        TreeScope.TreeScope_Descendants,
+        automation.CreatePropertyCondition(UIA_PROPERTY_ID.UIA_ControlTypePropertyId, ComVariant.Create((int)type))));
+
+    /// <summary>The element itself or the first one in it that can be invoked, such as the link in a row, or null.</summary>
+    public IUIAutomationElement? FindInvokable(IUIAutomationElement within) => within.FindFirst(
+        TreeScope.TreeScope_Subtree,
+        automation.CreatePropertyCondition(UIA_PROPERTY_ID.UIA_IsInvokePatternAvailablePropertyId, ComVariant.Create(true)));
+
+    static List<IUIAutomationElement> List(IUIAutomationElementArray found) =>
+        [.. Enumerable.Range(0, found.get_Length()).Select(found.GetElement)];
+
+    public static string Name(IUIAutomationElement element) => Text(element.get_CurrentName());
+
+    public static string ClassName(IUIAutomationElement element) => Text(element.get_CurrentClassName());
+
+    /// <summary>Whether an input field holds a text, or a page an address. Not every page has one while it loads.</summary>
+    public static bool HasValue(IUIAutomationElement element, string value)
+    {
+        element.GetCurrentPatternAs(UIA_PATTERN_ID.UIA_ValuePatternId, out IUIAutomationValuePattern? pattern);
+        return pattern is not null && Text(pattern.get_CurrentValue()) == value;
+    }
+
+    public static unsafe void SetValue(IUIAutomationElement element, string value)
+    {
+        var text = (BSTR)Marshal.StringToBSTR(value);
+        try
+        {
+            Pattern<IUIAutomationValuePattern>(element, UIA_PATTERN_ID.UIA_ValuePatternId).SetValue(text);
+        }
+        finally
+        {
+            Marshal.FreeBSTR(text);
+        }
+    }
+
+    public static void Invoke(IUIAutomationElement element) =>
+        Pattern<IUIAutomationInvokePattern>(element, UIA_PATTERN_ID.UIA_InvokePatternId).Invoke();
+
+    static unsafe string Text(BSTR text)
+    {
+        try
+        {
+            return text.ToString() ?? "";
+        }
+        finally
+        {
+            Marshal.FreeBSTR(text);
+        }
+    }
 
     public static T Pattern<T>(IUIAutomationElement element, UIA_PATTERN_ID id) where T : class
     {
@@ -58,7 +114,15 @@ internal sealed class UiAutomation
         }
     }
 
-    static unsafe nint Handle(IUIAutomationElement window) => (nint)window.get_CurrentNativeWindowHandle().Value;
+    /// <summary>The process that owns a window. Chrome gives its own windows' UI Automation process ID as 0, so this asks Windows.</summary>
+    /// <exception cref="ArgumentException">It has exited.</exception>
+    public static Process ProcessOf(IUIAutomationElement window)
+    {
+        _ = PInvoke.GetWindowThreadProcessId(window.get_CurrentNativeWindowHandle(), out var id);
+        return Process.GetProcessById((int)id);
+    }
+
+    public static unsafe nint Handle(IUIAutomationElement window) => (nint)window.get_CurrentNativeWindowHandle().Value;
 
     /// <summary>Repeats until a result is there. Controls come and go while a page loads, so errors only mean "not yet".</summary>
     /// <param name="otherwise">What is wrong when the time is up, as a clause.</param>
@@ -82,6 +146,28 @@ internal sealed class UiAutomation
         }
     }
 
+    /// <summary>
+    /// Repeats an action until it has had its effect, with time in between for that. An app can ignore one that comes
+    /// while it is loading a page, or just after it shows a dialog.
+    /// </summary>
+    /// <param name="action">Returns whether it could act.</param>
+    /// <inheritdoc cref="WaitFor{T}"/>
+    public static void RepeatUntil(Func<bool> condition, Func<bool> action, TimeSpan between, TimeSpan timeout, string otherwise)
+    {
+        Stopwatch? acted = null;
+        WaitUntil(
+            () =>
+            {
+                if (condition())
+                    return true;
+                if ((acted is null || acted.Elapsed > between) && action())
+                    acted = Stopwatch.StartNew();
+                return false;
+            },
+            timeout,
+            otherwise);
+    }
+
     /// <summary>Waits until a condition holds.</summary>
     /// <inheritdoc cref="WaitFor{T}"/>
     public static void WaitUntil(Func<bool> condition, TimeSpan timeout, string otherwise) =>
@@ -101,6 +187,6 @@ internal sealed class UiAutomation
     }
 
     /// <summary>UI Automation's own HRESULTs arrive as these exceptions.</summary>
-    static bool IsUiError(Exception e) =>
+    public static bool IsUiError(Exception e) =>
         e is COMException or InvalidOperationException or TimeoutException or UnauthorizedAccessException;
 }

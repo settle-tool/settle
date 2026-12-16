@@ -20,6 +20,7 @@ internal sealed class ChromiumBrowser : WritePrecondition
     {
         FileType = FileType.Edge,
         Name = "Edge",
+        ProgramName = "msedge.exe",
         UserDataPath = @"Microsoft\Edge\User Data",
         ClientKey = @"Microsoft\EdgeUpdate\Clients\{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}",
         PolicyKey = @"SOFTWARE\Policies\Microsoft\Edge",
@@ -34,6 +35,7 @@ internal sealed class ChromiumBrowser : WritePrecondition
     {
         FileType = FileType.Chrome,
         Name = "Chrome",
+        ProgramName = "chrome.exe",
         UserDataPath = @"Google\Chrome\User Data",
         ClientKey = @"Google\Update\Clients\{8A69D345-D564-463c-AFF1-A69D9E530F96}",
         PolicyKey = @"SOFTWARE\Policies\Google\Chrome",
@@ -45,6 +47,9 @@ internal sealed class ChromiumBrowser : WritePrecondition
     public required FileType FileType { get; init; }
 
     public required string Name { get; init; }
+
+    /// <summary>The file name of the browser's program.</summary>
+    public required string ProgramName { private get; init; }
 
     /// <summary>The policies that control this browser.</summary>
     public required string PolicyKey { get; init; }
@@ -81,6 +86,24 @@ internal sealed class ChromiumBrowser : WritePrecondition
         ];
         return versions.Any(v => context.Registry.Read(v) is StringData { Value.Length: > 0 });
     }
+
+    /// <summary>The path of the browser's program, where Windows looks for it: an installation for this user comes first.</summary>
+    /// <exception cref="UiException">Windows has no path for it.</exception>
+    public string ProgramPath(SettingContext context)
+    {
+        foreach (var root in (RegistryRoot[])[RegistryRoot.CurrentUser, RegistryRoot.LocalMachine])
+        {
+            var path = new RegistryValueName(root, $@"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\{ProgramName}", "");
+            if (context.Registry.Read(path) is StringData { Value: { Length: > 0 } found })
+                return found.Trim('"');
+        }
+        throw new UiException($"Windows does not know where {Name} is");
+    }
+
+    /// <summary>Whether someone is signed in to the browser in this profile.</summary>
+    public static bool IsSignedIn(JsonElement preferences) =>
+        preferences.TryGetProperty("account_info", out var accounts)
+        && accounts.ValueKind == JsonValueKind.Array && accounts.GetArrayLength() > 0;
 
     protected override string Unmet =>
         $"{Name} is running, so settle changed nothing. Close it, then run settle again. {ClosingHint}";

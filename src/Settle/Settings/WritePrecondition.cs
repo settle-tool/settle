@@ -12,7 +12,7 @@ internal abstract class WritePrecondition
     protected abstract string Unmet { get; }
 
     /// <summary>Holds every precondition these settings have. If any does not hold, none is held, and each is reported.</summary>
-    /// <returns>What to dispose after the writes, or null if nothing may be written.</returns>
+    /// <returns>What to dispose after the writes (again is harmless), or null if nothing may be written.</returns>
     public static IDisposable? HoldAll(IEnumerable<Setting> settings, SettingContext context, Report report)
     {
         var held = new Held();
@@ -46,6 +46,10 @@ internal abstract class WritePrecondition
 
         public void Add(IDisposable hold) => holds.Add(hold);
 
-        public void Dispose() => holds.ForEach(h => h.Dispose());
+        public void Dispose()
+        {
+            holds.ForEach(h => h.Dispose());
+            holds.Clear();
+        }
     }
 }

@@ -1,3 +1,4 @@
+using Settle.Chromium;
 using Settle.Windows;
 
 namespace Settle;
@@ -28,6 +29,7 @@ internal sealed record AppEnvironment(
     IRegistry Registry,
     IRegionalFormats RegionalFormats,
     ISettingsApp SettingsApp,
+    IChromiumUi ChromiumUi,
     Func<string, bool> PackageInstalled,
     Func<Accounts> GetAccounts,
     TextWriter Stdout,
@@ -47,6 +49,7 @@ internal sealed record AppEnvironment(
         OperatingSystem.IsWindows() ? new WindowsRegistry() : new NoRegistry(),
         OperatingSystem.IsWindows() ? new WindowsRegionalFormats() : new NoRegionalFormats(),
         OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? new WindowsSettingsApp() : new NoSettingsApp(),
+        OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? new WindowsChromiumUi() : new NoChromiumUi(),
         family => OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? Packages.IsInstalled(family) : throw new PlatformNotSupportedException(),
         () => OperatingSystem.IsWindows() ? Session.Accounts() : throw new PlatformNotSupportedException(),
         Console.Out,
@@ -103,5 +106,12 @@ internal sealed record AppEnvironment(
     sealed class NoSettingsApp : ISettingsApp
     {
         public void Flip(string uri, string automationId, bool on, Func<bool> changed) => throw new PlatformNotSupportedException();
+    }
+
+    /// <inheritdoc cref="NoRegistry"/>
+    sealed class NoChromiumUi : IChromiumUi
+    {
+        public void RemoveExtension(string program, string profile, string uri, string automationId, Func<bool> removed) =>
+            throw new PlatformNotSupportedException();
     }
 }

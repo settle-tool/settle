@@ -101,7 +101,7 @@ internal static class Engine
             return;
         var writes = unsatisfied.Select(a => new SettingWrite(a.Entry.Setting, a.Entry.Desired)).ToList();
         ReportTargets(writes.Select(w => w.Setting), context, report);
-        SettingWrite.AttemptAll(writes, context);
+        SettingWrite.AttemptAll(writes, held, context);
         foreach (var (assessment, write) in unsatisfied.Zip(writes))
         {
             report.Add(write.Error is { } error
@@ -115,9 +115,12 @@ internal static class Engine
     internal static Finding WriteFailure(SettingWrite write, Exception error, string verb) => error is UiException
         ? new Finding(
             FindingKind.ActionNeeded,
-            $"settle could not change this to {write.Stored}, because {error.Message}. Do it by hand: {ManualSteps.For(write.Setting, write.Stored!)}.",
+            $"settle could not change this to {write.Stored}, because {error.Message}. Do it by hand{In(write.Target)}: {ManualSteps.For(write.Setting, write.Stored!)}.",
             write.Setting.QualifiedKey)
         : new Finding(FindingKind.Failure, $"could not {verb} {write.Stored?.ToJson() ?? "absent"}: {error.Message}", write.Setting.QualifiedKey);
+
+    /// <summary>Where manual steps must be followed, if their setting's file does not say.</summary>
+    static string In(string? target) => target is null ? "" : $", in {target}";
 
     /// <summary>
     /// Records each write before it happens. A first write that then fails or never happens leaves the setting at its
@@ -149,11 +152,10 @@ internal static class Engine
             var path = setting.WritePathTo(stored);
             if (path == WritePath.Manual || (path == WritePath.Uia && !allowed.Uia))
             {
-                var target = setting.DescribeTarget(context) is { } described ? $", in {described}" : "";
                 var why = path == WritePath.Manual
                     ? $"settle cannot change this to {stored}, so do it by hand"
                     : $"settle can change this to {stored} only through the UI. Add --allow-uia to allow that, or do it by hand";
-                report.Add(new Finding(FindingKind.ActionNeeded, $"{why}{target}: {ManualSteps.For(setting, stored!)}.", setting.QualifiedKey));
+                report.Add(new Finding(FindingKind.ActionNeeded, $"{why}{In(setting.DescribeTarget(context))}: {ManualSteps.For(setting, stored!)}.", setting.QualifiedKey));
                 return false;
             }
             switch (setting.SyncEffect(context))

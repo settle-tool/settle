@@ -123,7 +123,8 @@ internal static class Restorer
             if (held is null)
                 writes.Clear();
             Engine.ReportTargets(writes.Select(w => w.Write.Setting), context, report);
-            SettingWrite.AttemptAll([.. writes.Select(w => w.Write)], context);
+            if (held is not null)
+                SettingWrite.AttemptAll([.. writes.Select(w => w.Write)], held, context);
         }
         foreach (var (state, write, current) in writes)
         {

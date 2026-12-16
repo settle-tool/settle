@@ -390,7 +390,7 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
 
     /// <summary>
     /// Against what the real Chrome stores: it installs the extension in a new profile when it has a network, and not
-    /// otherwise, so either value may be the current one. settle lists the steps to the other, and changes nothing.
+    /// otherwise, so either value may be the current one. Without --allow-uia, settle lists the steps to the other and changes nothing. With it, settle removes an installed extension through Chrome's UI, for good.
     /// </summary>
     [DisposableFact]
     [Trait("Browser", "Chrome")]
@@ -408,9 +408,27 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         Assert.Equal(ExitCodes.Success, Run("apply", Asking(installed)));
         Assert.Equal(ExitCodes.Incomplete, Run("check", Asking(!installed)));
         Assert.Equal(ExitCodes.Incomplete, Run("apply", Asking(!installed)));
-        Assert.Contains(installed ? "Remove (chrome://extensions)" : "Add to Chrome (https://", lastStderr, StringComparison.Ordinal);
+        Assert.Contains(installed ? "Remove extension (chrome://extensions/?id=" : "Add to Chrome (https://", lastStderr, StringComparison.Ordinal);
         Assert.Equal(before, File.ReadAllText(preferences));
-        Assert.False(File.Exists(Path.Combine(Env.UserStateFolder, "chrome.Default.state.json")));
+        var state = Path.Combine(Env.UserStateFolder, "chrome.Default.state.json");
+        Assert.False(File.Exists(state));
+        if (!installed)
+            return;
+
+        Assert.Equal(ExitCodes.Success, Run("apply", "--allow-uia", Asking(false)));
+        Assert.Equal(ExitCodes.Success, Run("check", Asking(false)));
+        Assert.True(File.Exists(state));
+        using (var closed = Env.HoldFile(Path.Combine(userData, "lockfile")))
+            Assert.NotNull(closed); // so that settle can run again at once
+        WaitUntil(() => Process.GetProcessesByName("chrome").Length == 0, "the rest of Chrome exits");
+        Assert.Equal(ExitCodes.Incomplete, Run("restore", "--allow-uia"));
+        Assert.Contains("Add to Chrome (https://", lastStderr, StringComparison.Ordinal);
+        Assert.True(File.Exists(state));
+        Assert.Equal(ExitCodes.Success, Run("forget", "--all"));
+
+        StartBrowser("chrome", userData);
+        StopBrowser("chrome");
+        Assert.Equal(ExitCodes.Success, Run("check", Asking(false)));
 
         string Asking(bool value) =>
             WriteFile($"\"profile\": {{ \"extensions\": {{ \"googleDocsOffline\": {(value ? "true" : "false")} }} }}", "chrome");

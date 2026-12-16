@@ -19,6 +19,9 @@ internal sealed class SettingWrite(Setting setting, Value? stored)
     public Setting Setting { get; } = setting;
     public Value? Stored { get; } = stored;
 
+    /// <summary>What the setting configures, for output, from before the write. The UI may change how that reads.</summary>
+    public string? Target { get; private set; }
+
     /// <summary>Why the write failed, or null if it succeeded.</summary>
     public Exception? Error { get; private set; }
 
@@ -27,6 +30,7 @@ internal sealed class SettingWrite(Setting setting, Value? stored)
     {
         try
         {
+            Target = Setting.DescribeTarget(context);
             Setting.Write(context, Stored);
         }
         catch (Exception e) when (e is UiException || Engine.IsStorageError(e))
@@ -35,8 +39,18 @@ internal sealed class SettingWrite(Setting setting, Value? stored)
         }
     }
 
-    /// <summary>Makes every write, handing each batch all of its writes at once.</summary>
-    public static void AttemptAll(IReadOnlyList<SettingWrite> writes, SettingContext context)
+    /// <summary>Makes every write: the direct ones while the preconditions are held, and then the ones through the UI, which need them let go.</summary>
+    /// <param name="held">What holds the preconditions, such as a closed browser. A browser cannot start while settle holds it closed.</param>
+    public static void AttemptAll(IReadOnlyList<SettingWrite> writes, IDisposable held, SettingContext context)
+    {
+        var byPath = writes.ToLookup(w => w.Setting.WritePathTo(w.Stored));
+        AttemptAll(byPath[WritePath.Direct], context);
+        held.Dispose();
+        AttemptAll(byPath[WritePath.Uia], context);
+    }
+
+    /// <summary>Makes writes, handing each batch all of its writes at once.</summary>
+    static void AttemptAll(IEnumerable<SettingWrite> writes, SettingContext context)
     {
         foreach (var group in writes.GroupBy(w => (object?)w.Setting.Batch ?? w.Setting))
         {

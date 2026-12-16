@@ -12,6 +12,7 @@ internal sealed class FakeEnvironment
     public FakeRegistry Registry { get; } = new();
     public FakeRegionalFormats RegionalFormats { get; }
     public FakeSettingsApp SettingsApp { get; } = new();
+    public FakeChromiumUi ChromiumUi { get; } = new();
 
     /// <summary>The package families the account has.</summary>
     public HashSet<string> Packages { get; } = [];
@@ -53,6 +54,7 @@ internal sealed class FakeEnvironment
         Registry,
         RegionalFormats,
         SettingsApp,
+        ChromiumUi,
         Packages.Contains,
         () => new Accounts(ProcessAccount, SessionAccount, Elevated),
         Stdout,

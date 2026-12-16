@@ -9,6 +9,7 @@ GetWindowThreadProcessId
 IUIAutomation
 IUIAutomationInvokePattern
 IUIAutomationTogglePattern
+IUIAutomationValuePattern
 IUIAutomationWindowPattern
 OpenProcess
 OpenProcessToken

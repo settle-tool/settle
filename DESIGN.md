@@ -146,14 +146,14 @@ An unqualified key is accepted when exactly one file type in the scope has it; a
 1. Parse and validate every file.
 2. Verify the execution context (elevation and session) for every file's type.
 3. Read pass: read each setting's effective state and skip the ones already satisfied. Each unsatisfied setting requests its preconditions on demand (browser running, sync on, UIA needed, policy control). Each precondition is evaluated at most once and cached. All preconditions are therefore known before the first write, but a fully satisfied file never pays for them; for example, it never checks whether the browser is running.
-4. Write, recording original values (see [Restore](#original-values-and-restore)).
+4. Write, recording original values (see [Restore](#original-values-and-restore)). Direct writes come first, while settle holds the browsers closed; then it lets go, so that a browser can start for the UIA writes.
 5. Aggregate side effects and report them. Explorer restarts only with `--allow-explorer-restart`.
 
 Partial apply after a runtime failure is accepted. Applying is idempotent, so fixing the cause and re-running is the recovery. There is no generic re-read after writing; the effective-state getters and the UI verification tier cover the real failure modes.
 
 ## Write paths and manual steps
 
-Each setting's write path is `direct`, `uia`, or `manual`. Prefer `direct` wherever possible, then `uia`; `manual` is the last resort, and the setting's `x-settle` says why. Automating settings is the point of settle. When Windows has an API for a setting, the direct path uses it rather than writing the registry value behind it. For regional formats, a registry write would leave the values Windows derives from a format stale, and would take effect despite a policy that makes the API refuse. The write path can differ by direction or value: uninstalling an optional feature is direct but reinstalling it may need a download, and removing a browser extension may need UIA while reinstalling it is manual.
+Each setting's write path is `direct`, `uia`, or `manual`. Prefer `direct` wherever possible, then `uia`; `manual` is the last resort, and the setting's `x-settle` says why. Automating settings is the point of settle. When Windows has an API for a setting, the direct path uses it rather than writing the registry value behind it. For regional formats, a registry write would leave the values Windows derives from a format stale, and would take effect despite a policy that makes the API refuse. The write path can differ by direction or value: uninstalling an optional feature is direct but reinstalling it may need a download, and removing Google Docs Offline from Chrome needs UIA while adding it again is manual.
 
 A setting whose current value cannot be read without the UI is not a settle setting. The docs keep a list of known unsupported settings with the reasons, so nobody re-investigates them.
 
@@ -164,6 +164,8 @@ A `uia` change runs like this: settle opens the page, finds the control by its `
 An elevated settle starts these programs with a copy of the shell's token; otherwise settle's own token is already unelevated. Making the shell the parent process gives a program the same token, but Chrome then cannot start its sandboxed processes and exits (observed in version 159).
 
 The path depends on the value where that avoids the UI. `taskbar.widgets` shows why: Windows blocks writing its registry value but allows deleting it, so restoring an original "absent" is direct, while `true` and `false` are `uia`.
+
+Restoring can therefore need more than applying did. After settle removes an extension, restore lists the steps to add it again, exits 1, and keeps the entry until the extension is back. Rationale: the original is still what the user would want, and `settle forget` is there if not.
 
 Apply lists a manual setting only when its value differs, names the browser profile the steps are for, and writes no state, because settle changed nothing that restore could put back. The steps come from the schemas in the binary, so they have one source. A boolean may have steps for each value instead of one set: removing a browser extension and adding it again are done in different places.
 
@@ -184,6 +186,10 @@ Protected storage uses UIA or manual paths: keys that a driver protects, and the
 **Where profiles are.** settle finds the last-used profile as the browser does, from `profile.last_used` in `Local State`, or `Default` when that is empty. A `UserDataDir` policy moves the profiles, which settle reports as an error rather than reading the wrong folder. A browser counts as installed when its updater records a version for the Stable channel.
 
 **Integrity-protected preferences** (for example search engine, homepage, startup pages) are never edited directly. Such edits appear to succeed but are detected and reset on the next launch. settle never computes integrity hashes, since that is a browser-hijacker technique. These settings use UIA on the browser's settings pages when `--allow-uia` is set, or manual steps otherwise.
+
+**Through the browser's UI.** A UIA change also starts from a closed browser. settle opens the last-used profile at `about:blank`, which tells its own tab from restored ones, then puts the page's address in the address bar and opens the first suggestion, because Chrome ignores `chrome://` addresses on its command line. Every control has an ID except the buttons of a confirmation dialog. settle recognizes that dialog by the extension's name, as the page shows it, and presses the first button; the second cancels, so a wrong guess changes nothing. None of this depends on the browser's language. Afterwards settle closes the browser, unless it restored several windows from last time: closing those one by one would lose all but the last. If the browser restores one window, its tabs survive, along with one more for the page settle used.
+
+Removing an extension counts as a change that syncs in any signed-in profile, so it needs `--allow-sync` there. settle does not read Chrome's finer switches for what syncs. Rationale: fail safe; asking for a flag too often is better than removing an extension from other devices unasked.
 
 **File shape and profiles.** A browser file has two sections: `browser` for browser-wide settings (Local State or registry) and `profile` for per-profile settings:
 
@@ -327,8 +333,8 @@ Milestones are ordered by risk, not by file type and write path. Edge and Chrome
 4. **`windows-user` `regionalFormat`.** Validates batches, string values, and restoring one key of a batch. Then review the split between code and `x-settle` before adding more settings.
 5. **Edge `profile.doNotTrack`, then Chrome's.** Preferences editing, detecting a running browser (including startup boost), the last-used profile, and the sync flag. Chrome checks that the Chromium code is really shared.
 6. **`windows-machine` `startupApps.windowsSecurityNotificationIcon`.** Elevation, the machine state file, and the first known collection. Then `systemAccounts.regionalFormat`, reusing the formats from step 4, though not as a batch, because no running app is told.
-7. **One manual setting**: Chrome's `extensions.googleDocsOffline`. Adding the extension again stays manual; removing it can move to UIA once that exists, because Chrome's extensions page works with it.
-8. **UIA settings**: `taskbar.widgets` in the Settings app, then one integrity-protected Chromium setting (for example Chrome's `search.defaultEngine`).
+7. **One manual setting**: Chrome's `extensions.googleDocsOffline`. Adding the extension again stays manual; step 8 moves removing it to UIA.
+8. **UIA settings**: `taskbar.widgets` in the Settings app, then removing Google Docs Offline in Chrome, whose record of extensions is integrity-protected. It comes before `search.defaultEngine`, whose page does not respond to UIA (see the [appendix](#appendix-draft-settings-for-the-original-notes)), and shows a write path that depends on the value.
 
 ## Distribution and license
 
@@ -560,11 +566,12 @@ To verify when implementing (current beliefs, not findings):
 - Whether the sign-in screen shows the formats in `HKU\.DEFAULT`. Programs that run as LocalSystem do.
 - Scope: account protection notifications (believed per-user), the lock screen background on the sign-in screen, and Edge's protected content IDs (possibly browser-wide).
 - Overlap: `windowsFeatures.mediaFeatures` and `optionalFeatures.windowsMediaPlayerLegacy` may control the same component.
-- Likely not direct: `lockScreen.background` and Chrome's default search engine. Edge's new tab page settings may be unreadable, which would make them unsupported.
+- Likely not direct: `lockScreen.background`. Edge's new tab page settings may be unreadable, which would make them unsupported.
 - Edge's Windows startup entry has a hashed value name, so it must be found by prefix.
 
 Findings for settings not implemented yet:
 
 - Defender's cloud-delivered protection and sample submission look direct, though Microsoft's documentation says Tamper Protection blocks changes to the first. In Windows Sandbox (build 26100) with Defender enabled, up to date, and tamper-protected, an elevated `Set-MpPreference` changed both, while event 5013 recorded Tamper Protection blocking the same call for real-time protection. Their values are `SpyNetReporting` and `SubmitSamplesConsent` under `HKLM\SOFTWARE\Microsoft\Windows Defender\Spynet`, which any account can read; writing the first there directly was denied, even to LocalSystem. The policy `SpynetReporting` took effect despite Tamper Protection.
 - `lockScreen.backgroundOnSignInScreen` is not direct. In Windows Sandbox (build 26100), the toggle's value is `HideLogonBackgroundImage` in the account's `AnyoneRead\LockScreen` key under `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\SystemProtectedUserData`, and an elevated write there was denied. The toggle's ID is `SystemSettings_Personalize_LogonScreenBackgroundUseColor_ToggleSwitch`; the sandbox greys it out, so flipping it is untested.
+- Chrome's `search.defaultEngine` looks manual. Chrome 159 stores a choice other than the default in `default_search_provider_data.template_url_data` in `Secure Preferences`, which is integrity-protected, and stores nothing for the default, so check can read it. In its dialog, the radio buttons have no names, and selecting or invoking them through UI Automation does nothing; only a real mouse click did, which settle does not send.
 - Windows Security's informational notifications: administrators can write `HKLM\SOFTWARE\Microsoft\Windows Defender Security Center\Notifications`, so this looks direct too. The effect of `DisableEnhancedNotifications` there is not observed.

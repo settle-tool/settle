@@ -82,20 +82,16 @@ internal abstract class ProfileBoolSetting(ChromiumBrowser browser) : Setting
 
     /// <summary>Whether an account value is in effect. The browsers ignore one left over from before a sign-out.</summary>
     bool HasAccountValue(JsonElement preferences) =>
-        IsSignedIn(preferences)
+        ChromiumBrowser.IsSignedIn(preferences)
         && preferences.TryGetProperty(AccountValues, out var values) && values.ValueKind == JsonValueKind.Object
         && values.TryGetProperty(Preference, out _);
 
     /// <summary>Whether the profile syncs its settings: any signed-in one does, unless it clearly says otherwise.</summary>
     static bool SyncsSettings(JsonElement preferences) =>
-        IsSignedIn(preferences)
+        ChromiumBrowser.IsSignedIn(preferences)
         && !(preferences.TryGetProperty("sync", out var sync) && sync.ValueKind == JsonValueKind.Object
             && sync.TryGetProperty("keep_everything_synced", out var everything) && everything.ValueKind == JsonValueKind.False
             && sync.TryGetProperty("preferences", out var settings) && settings.ValueKind == JsonValueKind.False);
-
-    static bool IsSignedIn(JsonElement preferences) =>
-        preferences.TryGetProperty("account_info", out var accounts)
-        && accounts.ValueKind == JsonValueKind.Array && accounts.GetArrayLength() > 0;
 
     static BoolValue Of(bool on) => on ? BoolValue.True : BoolValue.False;
 }

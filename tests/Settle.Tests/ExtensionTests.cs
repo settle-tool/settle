@@ -5,10 +5,10 @@ using Settle.Windows;
 namespace Settle.Tests;
 
 /// <summary>
-/// Settings settle reads but leaves to the user, through Chrome's profile.extensions.googleDocsOffline, against in-memory
-/// files and registry.
+/// Chrome's profile.extensions.googleDocsOffline, against in-memory files and registry. settle leaves adding an extension to the
+/// user, and removes one through Chrome's UI, only with --allow-uia.
 /// </summary>
-public class ManualTests
+public class ExtensionTests
 {
     const string Key = "chrome:profile.extensions.googleDocsOffline";
     const string Id = "ghbmnnjooekpmoecnnnilnnbdlolhkhi";
@@ -35,11 +35,16 @@ public class ManualTests
         return env;
     }
 
-    static string Step(bool value, string profile = "Default") =>
-        $"{Key}: settle cannot change this to {(value ? "true" : "false")}, so do it by hand, in the profile \"Person 1\" (folder {profile}): "
-        + (value
-            ? $"Chrome Web Store > Google Docs Offline > Add to Chrome (https://chromewebstore.google.com/detail/google-docs-offline/{Id})."
-            : "Extensions > Manage extensions > Google Docs Offline > Remove (chrome://extensions).");
+    const string RemoveSteps = "Extensions > Manage extensions > Google Docs Offline > Details > Remove extension (chrome://extensions/?id=" + Id + ").";
+
+    static string Step(bool value, string profile = "Default")
+    {
+        var target = $"in the profile \"Person 1\" (folder {profile}): ";
+        return value
+            ? $"{Key}: settle cannot change this to true, so do it by hand, {target}"
+                + $"Chrome Web Store > Google Docs Offline > Add to Chrome (https://chromewebstore.google.com/detail/google-docs-offline/{Id})."
+            : $"{Key}: settle can change this to false only through the UI. Add --allow-uia to allow that, or do it by hand, {target}{RemoveSteps}";
+    }
 
     [Theory]
     [InlineData(ByDefault, true)]
@@ -164,6 +169,185 @@ public class ManualTests
         Assert.Empty(env.Stderr.ToString());
         Assert.Equal(ExitCodes.Error, env.Run("restore", "--force", Key));
         Assert.Equal($"{Key}: settle has no original value to restore.", env.Stderr.ToString().Trim());
+    }
+
+    const string Program = @"C:\Program Files\Google\Chrome\Application\chrome.exe";
+
+    /// <summary>As <see cref="With"/>, where Chrome's UI can remove the extension.</summary>
+    static FakeEnvironment Removable(string entry = ByDefault, string profile = "Default")
+    {
+        var env = With("false", entry, profile);
+        env.Registry.Set(AppPath(RegistryRoot.LocalMachine), new StringData(Program));
+        env.ChromiumUi.OnRemove = () => env.Files[SecurePreferences(profile)] =
+            env.Files[SecurePreferences(profile)].Replace(entry, Removed, StringComparison.Ordinal);
+        return env;
+    }
+
+    static RegistryValueName AppPath(RegistryRoot root) =>
+        new(root, @"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe", "");
+
+    static string Removal(string profile = "Default", string program = Program) =>
+        $"{program} [{profile}] chrome://extensions/?id={Id} remove-extension";
+
+    [Theory]
+    [InlineData(ByDefault, "Default")]
+    [InlineData(FromTheWebStore, "Profile 2")]
+    [InlineData(TurnedOff, "Default")]
+    public void With_the_flag_apply_removes_it_through_the_UI(string entry, string profile)
+    {
+        var env = Removable(entry, profile);
+
+        Assert.Equal(ExitCodes.Success, env.Run("apply", "-v", "--allow-uia", "m.json"));
+        Assert.Equal([Removal(profile)], env.ChromiumUi.Removals);
+        Assert.Empty(env.Stderr.ToString());
+        Assert.Contains($"{Key}: true -> false", env.Stdout.ToString(), StringComparison.Ordinal);
+        Assert.True(env.Files.ContainsKey(Chrome.State(profile)));
+    }
+
+    [Fact]
+    public void A_Chrome_installed_for_this_user_is_the_one_opened()
+    {
+        const string own = @"C:\Users\alice\AppData\Local\Google\Chrome\Application\chrome.exe";
+        var env = Removable();
+        env.Registry.Set(AppPath(RegistryRoot.CurrentUser), new StringData(own));
+
+        Assert.Equal(ExitCodes.Success, env.Run("apply", "--allow-uia", "m.json"));
+        Assert.Equal([Removal(program: own)], env.ChromiumUi.Removals);
+    }
+
+    [Fact]
+    public void Adding_it_stays_manual_with_the_flag()
+    {
+        var env = With("true", Removed);
+
+        Assert.Equal(ExitCodes.Incomplete, env.Run("apply", "--allow-uia", "m.json"));
+        Assert.Equal(Step(true), env.Stderr.ToString().Trim());
+    }
+
+    /// <summary>Chrome must be closed for the edits to its files, and free to start for the UI.</summary>
+    [Fact]
+    public void The_files_are_edited_first_and_then_Chrome_may_start()
+    {
+        var env = Removable();
+        var remove = env.ChromiumUi.OnRemove!;
+        env.OnFileWrite = path =>
+        {
+            if (path == Chrome.Preferences())
+                Assert.Contains(Chrome.Lockfile, env.Held);
+        };
+        env.ChromiumUi.OnRemove = () =>
+        {
+            Assert.Empty(env.Held);
+            Assert.Equal("""{"enable_do_not_track":true}""", env.Files[Chrome.Preferences()]);
+            remove();
+        };
+
+        Assert.Equal(ExitCodes.Success, env.Run("apply", "--allow-uia", "m.json", "b.json"));
+        Assert.Single(env.ChromiumUi.Removals);
+    }
+
+    /// <summary>A running Chrome saves a file by replacing it, so each can be gone or incomplete for a moment.</summary>
+    [Fact]
+    public void While_Chrome_saves_its_files_the_extension_is_not_gone_yet()
+    {
+        var env = Removable(profile: "Profile 2");
+        env.Files[Chrome.Preferences()] = "{}";
+        env.Files[SecurePreferences()] = "{}"; // another profile, without the extension
+        var remove = env.ChromiumUi.OnRemove!;
+        env.ChromiumUi.OnRemove = () =>
+        {
+            foreach (var file in new[] { Chrome.LocalState, Chrome.Preferences("Profile 2"), SecurePreferences("Profile 2") })
+            {
+                var text = env.Files[file];
+                env.Files.Remove(file);
+                Assert.False(env.ChromiumUi.Removed!());
+                env.Files[file] = "{";
+                Assert.False(env.ChromiumUi.Removed!());
+                env.Files[file] = text;
+            }
+            remove();
+        };
+
+        Assert.Equal(ExitCodes.Success, env.Run("apply", "--allow-uia", "m.json"));
+        Assert.Empty(env.Stderr.ToString());
+    }
+
+    [Fact]
+    public void A_failure_names_the_profile_even_while_Chrome_saves_its_files()
+    {
+        var env = Removable();
+        env.ChromiumUi.OnRemove = () =>
+        {
+            env.Files[Chrome.LocalState] = "{";
+            throw new UiException("Chrome did not ask");
+        };
+
+        Assert.Equal(ExitCodes.Incomplete, env.Run("apply", "--allow-uia", "m.json"));
+        Assert.Contains("because Chrome did not ask. Do it by hand, in the profile \"Person 1\" (folder Default): ", env.Stderr.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_running_Chrome_stops_everything()
+    {
+        var env = Removable();
+        env.HeldElsewhere.Add(Chrome.Lockfile);
+
+        Assert.Equal(ExitCodes.Incomplete, env.Run("apply", "--allow-uia", "m.json"));
+        Assert.Contains("Chrome is running, so settle changed nothing.", env.Stderr.ToString(), StringComparison.Ordinal);
+        Assert.Empty(env.ChromiumUi.Removals);
+        Assert.False(env.Files.ContainsKey(Chrome.State()));
+    }
+
+    [Fact]
+    public void When_the_UI_fails_apply_says_why_and_lists_the_steps()
+    {
+        var env = Removable();
+        env.ChromiumUi.OnRemove = null;
+
+        Assert.Equal(ExitCodes.Incomplete, env.Run("apply", "--allow-uia", "m.json"));
+        Assert.Equal(
+            $"{Key}: settle could not change this to false, because Chrome did not show the extension. "
+            + $"Do it by hand, in the profile \"Person 1\" (folder Default): {RemoveSteps}",
+            env.Stderr.ToString().Trim());
+
+        env.ClearOutput();
+        Assert.Equal(ExitCodes.Success, env.Run("restore")); // still there, so nothing to put back
+        Assert.Empty(env.Stderr.ToString());
+    }
+
+    [Fact]
+    public void Without_a_registered_program_apply_lists_the_steps()
+    {
+        var env = Removable();
+        env.Registry.Delete(AppPath(RegistryRoot.LocalMachine));
+
+        Assert.Equal(ExitCodes.Incomplete, env.Run("apply", "--allow-uia", "m.json"));
+        Assert.Contains("because Windows does not know where Chrome is. Do it by hand", env.Stderr.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void In_a_signed_in_profile_removing_it_also_needs_allow_sync()
+    {
+        var env = Removable();
+        env.Files[Chrome.Preferences()] = """{"account_info":[{}]}""";
+
+        Assert.Equal(ExitCodes.Incomplete, env.Run("apply", "--allow-uia", "m.json"));
+        Assert.Contains("Add --allow-sync to allow that.", env.Stderr.ToString(), StringComparison.Ordinal);
+        Assert.Empty(env.ChromiumUi.Removals);
+
+        Assert.Equal(ExitCodes.Success, env.Run("apply", "--allow-uia", "--allow-sync", "m.json"));
+        Assert.Single(env.ChromiumUi.Removals);
+    }
+
+    [Fact]
+    public void Restore_after_a_removal_lists_the_steps_to_add_it_again()
+    {
+        var env = Removable();
+        Assert.Equal(ExitCodes.Success, env.Run("apply", "--allow-uia", "m.json"));
+
+        Assert.Equal(ExitCodes.Incomplete, env.Run("restore", "--allow-uia"));
+        Assert.Equal(Step(true), env.Stderr.ToString().Trim());
+        Assert.True(env.Files.ContainsKey(Chrome.State()));
     }
 
     /// <summary>For when settle can make a change but not undo it, as with an extension it removed.</summary>
