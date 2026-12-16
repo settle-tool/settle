@@ -26,6 +26,13 @@ internal sealed record StringData(string Value) : RegistryData
     public override string ToString() => $"REG_SZ \"{Value}\"";
 }
 
+internal sealed record BinaryData(byte[] Value) : RegistryData
+{
+    public bool Equals(BinaryData? other) => other is not null && Value.AsSpan().SequenceEqual(other.Value);
+    public override int GetHashCode() => Value.Aggregate(0, HashCode.Combine);
+    public override string ToString() => $"REG_BINARY {Convert.ToHexString(Value)}";
+}
+
 /// <summary>Data of a type settle never writes. Reading it means the storage is not as expected.</summary>
 internal sealed record OtherData(string Kind) : RegistryData
 {

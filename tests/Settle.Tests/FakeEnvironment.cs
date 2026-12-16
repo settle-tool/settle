@@ -14,8 +14,17 @@ internal sealed class FakeEnvironment
     public string ProcessAccount { get; set; } = @"PC\alice";
     public string? SessionAccount { get; set; } = @"PC\alice";
 
+    /// <summary>Whether settle runs with administrator rights, as machine files require.</summary>
+    public bool Elevated { get; set; }
+
     /// <summary>Makes writing files fail as it does without permission.</summary>
     public bool FailFileWrites { get; set; }
+
+    /// <summary>Folders that someone other than an administrator could have changed.</summary>
+    public HashSet<string> UntrustedFolders { get; } = [];
+
+    /// <summary>Folders settle made sure only administrators can change.</summary>
+    public HashSet<string> Secured { get; } = [];
 
     /// <summary>Files another process holds, as a running browser holds its lockfile.</summary>
     public HashSet<string> HeldElsewhere { get; } = [];
@@ -29,6 +38,8 @@ internal sealed class FakeEnvironment
     public const string LocalAppData = @"C:\Users\alice\AppData\Local";
     public const string UserStateFolder = @"C:\Users\alice\AppData\Local\settle";
     public const string UserState = UserStateFolder + @"\windows-user.state.json";
+    public const string MachineStateFolder = @"C:\ProgramData\settle";
+    public const string MachineState = MachineStateFolder + @"\windows-machine.state.json";
 
     public AppEnvironment ToAppEnvironment() => new(
         Files.ContainsKey,
@@ -36,14 +47,23 @@ internal sealed class FakeEnvironment
         OsBuild,
         Registry,
         RegionalFormats,
-        () => new Accounts(ProcessAccount, SessionAccount),
+        () => new Accounts(ProcessAccount, SessionAccount, Elevated),
         Stdout,
         Stderr,
         UserStateFolder,
+        MachineStateFolder,
         LocalAppData,
         Write,
         path => Files.Remove(path),
+        Secure,
         path => HeldElsewhere.Contains(path) ? null : new Hold(Held, path));
+
+    void Secure(string folder)
+    {
+        if (UntrustedFolders.Contains(folder))
+            throw new UnauthorizedAccessException($"{folder} could have been changed by another account.");
+        Secured.Add(folder);
+    }
 
     void Write(string path, string text)
     {
@@ -75,4 +95,5 @@ internal sealed class FakeEnvironment
     }
 
     public const string UserSchema = """{ "$schema": "https://settle-tool.github.io/schemas/windows-user/v1.json" }""";
+    public const string MachineSchema = """{ "$schema": "https://settle-tool.github.io/schemas/windows-machine/v1.json" }""";
 }

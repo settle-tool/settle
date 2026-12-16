@@ -4,10 +4,16 @@ namespace Settle;
 
 /// <param name="Process">The account settle runs as, for example PC\alice.</param>
 /// <param name="Session">The account signed in to settle's session, or null if none is.</param>
-internal sealed record Accounts(string Process, string? Session);
+/// <param name="Elevated">Whether settle runs with administrator rights.</param>
+internal sealed record Accounts(string Process, string? Session, bool Elevated);
 
 /// <summary>Everything settle reads from its surroundings, so tests can supply their own.</summary>
 /// <param name="UserStateFolder">The folder that holds the user scope's state files.</param>
+/// <param name="MachineStateFolder">The folder that holds the machine scope's state files.</param>
+/// <param name="SecureFolder">
+/// Creates a folder that only administrators can change, or verifies that an existing one is. Throws if someone else could
+/// have changed what is in it.
+/// </param>
 /// <param name="LocalAppDataFolder">The signed-in account's local application data folder, which holds the browsers' profiles.</param>
 /// <param name="WriteAllTextAtomically">Replaces a file's contents in one step, creating its folder if needed.</param>
 /// <param name="HoldFile">
@@ -24,9 +30,11 @@ internal sealed record AppEnvironment(
     TextWriter Stdout,
     TextWriter Stderr,
     string UserStateFolder,
+    string MachineStateFolder,
     string LocalAppDataFolder,
     Action<string, string> WriteAllTextAtomically,
     Action<string> DeleteFile,
+    Action<string> SecureFolder,
     Func<string, IDisposable?> HoldFile)
 {
     public static AppEnvironment Real() => new(
@@ -39,9 +47,11 @@ internal sealed record AppEnvironment(
         Console.Out,
         Console.Error,
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "settle"),
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "settle"),
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         WriteAtomically,
         File.Delete,
+        path => { if (OperatingSystem.IsWindows()) ProtectedFolder.Ensure(path); },
         Hold);
 
     /// <summary>Writes a temporary file next to the target, then renames it over the target.</summary>

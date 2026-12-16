@@ -65,13 +65,48 @@ public class ContextTests
     }
 
     [Fact]
-    public void Files_for_other_scopes_do_not_need_the_signed_in_account()
+    public void A_machine_file_needs_elevation()
     {
         var env = new FakeEnvironment();
-        env.Files["m.json"] = """{ "$schema": "https://settle-tool.github.io/schemas/windows-machine/v1.json" }""";
-        env.SessionAccount = null;
+        env.Files["m.json"] = FakeEnvironment.MachineSchema;
+
+        Assert.Equal(ExitCodes.Error, env.Run("check", "m.json"));
+        Assert.Equal(
+            "Machine files configure this PC for every account, so settle must run elevated. Run it from a terminal opened with 'Run as administrator'.",
+            env.Stderr.ToString().Trim());
+    }
+
+    [Fact]
+    public void A_machine_file_does_not_need_the_signed_in_account()
+    {
+        var env = new FakeEnvironment { Elevated = true, ProcessAccount = @"PC\admin", SessionAccount = null };
+        env.Files["m.json"] = FakeEnvironment.MachineSchema;
 
         Assert.Equal(ExitCodes.Success, env.Run("check", "m.json"));
+    }
+
+    [Fact]
+    public void Machine_and_user_files_run_together_when_the_signed_in_account_is_elevated()
+    {
+        var env = WithUserFile();
+        env.Elevated = true;
+        env.Files["m.json"] = FakeEnvironment.MachineSchema;
+
+        Assert.Equal(ExitCodes.Success, env.Run("check", "m.json", "u.json"));
+    }
+
+    [Fact]
+    public void Another_account_must_run_machine_and_user_files_separately()
+    {
+        var env = WithUserFile();
+        env.Elevated = true;
+        env.ProcessAccount = @"PC\admin";
+        env.Files["m.json"] = FakeEnvironment.MachineSchema;
+
+        Assert.Equal(ExitCodes.Error, env.Run("check", "m.json", "u.json"));
+        Assert.Equal(
+            @"User files configure the account signed in to this session, PC\alice, but settle is running as PC\admin. Run the machine files on their own, then the user files without 'Run as administrator'.",
+            env.Stderr.ToString().Trim());
     }
 
     [Fact]

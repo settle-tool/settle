@@ -50,12 +50,12 @@ internal static class App
                     Engine.Check(files, new SettingContext(env), check.Options.SkipPolicyControlled, report);
                 break;
             case RestoreCommand restore:
-                if (ContextCheck.Verify(StateStore.Scope, env, report))
-                    Restorer.Restore(restore.ForceKey, restore.Options.AllowSync, new SettingContext(env), new StateStore(env), report);
+                if (ContextCheck.Scope(env, report) is { } toRestore)
+                    Restorer.Restore(restore.ForceKey, toRestore, restore.Options.AllowSync, new SettingContext(env), new StateStore(env), report);
                 break;
             case ForgetCommand forget:
-                if (ContextCheck.Verify(StateStore.Scope, env, report))
-                    Restorer.Forget(forget.Key, new SettingContext(env), new StateStore(env), report);
+                if (ContextCheck.Scope(env, report) is { } toForget)
+                    Restorer.Forget(forget.Key, toForget, new SettingContext(env), new StateStore(env), report);
                 break;
             default:
                 throw new InvalidOperationException($"Unhandled command {parsed.Command}.");

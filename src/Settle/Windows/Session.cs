@@ -16,7 +16,7 @@ internal static partial class Session
         using var identity = WindowsIdentity.GetCurrent();
         var user = Query(WtsUserName);
         var session = string.IsNullOrEmpty(user) ? null : $@"{Query(WtsDomainName)}\{user}";
-        return new Accounts(identity.Name, session);
+        return new Accounts(identity.Name, session, new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator));
     }
 
     static string? Query(int infoClass)

@@ -21,6 +21,7 @@ internal sealed class WindowsRegistry : IRegistry
         {
             RegistryValueKind.DWord => new DwordData(unchecked((uint)(int)data)),
             RegistryValueKind.String => new StringData((string)data),
+            RegistryValueKind.Binary => new BinaryData((byte[])data),
             var kind => new OtherData(KindName(kind)),
         };
     }
@@ -32,6 +33,9 @@ internal sealed class WindowsRegistry : IRegistry
         {
             case DwordData dword:
                 key.SetValue(value.Name, unchecked((int)dword.Value), RegistryValueKind.DWord);
+                break;
+            case BinaryData binary:
+                key.SetValue(value.Name, binary.Value, RegistryValueKind.Binary);
                 break;
             default:
                 throw new ArgumentException($"settle does not write {data}.", nameof(data));
@@ -49,7 +53,6 @@ internal sealed class WindowsRegistry : IRegistry
     static string KindName(RegistryValueKind kind) => kind switch
     {
         RegistryValueKind.ExpandString => "REG_EXPAND_SZ",
-        RegistryValueKind.Binary => "REG_BINARY",
         RegistryValueKind.MultiString => "REG_MULTI_SZ",
         RegistryValueKind.QWord => "REG_QWORD",
         _ => "REG_NONE",

@@ -203,6 +203,8 @@ Edge has no account values (observed in version 159). While an Edge profile sync
 
 settle keeps one state file per file type, `<fileType>.state.json`, in its scope's folder: user scope under `%LOCALAPPDATA%\settle\`, machine scope under `%ProgramData%\settle\` (writable by admins only). For each key settle has changed, it records the original stored value (including "absent") at the first change, and the last value settle wrote. Later applies never overwrite an existing original. State is on by default, because it is the only way back once `default` is gone; an opt-out flag is planned.
 
+Any account can create folders in `%ProgramData%` and add files to ones that others made, so settle creates its machine folder with its own permissions (owned by Administrators, read-only for users) and refuses a folder it did not create that way. Rationale: restore runs elevated and writes what the state file says, so nobody else may write that file.
+
 A state file holds two settings files, `original` and `applied`, each complete with its `$schema`, so the loader validates them like any settings file:
 
 ```json
@@ -216,6 +218,8 @@ A state file holds two settings files, `original` and `applied`, each complete w
 
 Rationale: reusing the settings file format reuses its validation and keeps one vocabulary for values; one file per file type keeps every state file the same shape, browsers included. One file holding both sections, rather than separate original and applied files, makes recording state a single atomic write; there is no separate state schema, because nobody edits state files by hand. There is no format version: each section's `$schema` versions its values, and an unknown key in the wrapper is an error.
 
+**Which scopes.** `restore` and `forget` act on every scope the same run could apply to: the user scope when settle runs as the signed-in account, and the machine scope when it runs elevated. An elevated admin signed in with the same account therefore restores both, and a key out of reach is an error that says what the run lacks. Rationale: it matches what several files in one `apply` can do, and choosing one scope by elevation would leave the user scope out of reach where UAC is disabled.
+
 `settle restore` writes a key's original value only if the key's current value still equals settle's last-written value, then deletes the entry. Conflicts resolve as follows:
 
 | Current value | Result |
@@ -224,7 +228,7 @@ Rationale: reusing the settings file format reuses its validation and keeps one 
 | Equals the original | Already restored; entry dropped silently |
 | Anything else | Conflict reported with all values. Resolve by setting either value by hand, `restore --force <key>`, or `forget <key>` |
 
-Check is required for every setting; restore is not. When settle cannot put a value back itself (for example, a removed browser extension), the setting's `x-settle` carries restore steps or says restore is impossible. `settle restore` lists it with those steps (exit 1) and keeps its entry. Once the user has followed the steps, the next restore finds the original value and drops the entry, as in the table above; `settle forget <key>` drops it without restoring. Restore compares only the key's value, so anything the value does not capture (for example, a reinstalled extension's data) is outside what restore promises.
+Check is required for every setting; restore is not. When settle cannot put a value back itself (for example, a removed browser extension), the setting's `x-settle` carries restore steps or says restore is impossible. `settle restore` lists it with those steps (exit 1) and keeps its entry. Once the user has followed the steps, the next restore finds the original value and drops the entry, as in the table above; `settle forget <key>` drops it without restoring. Restore compares only the key's value, so anything the value does not capture (for example, a reinstalled extension's data, or when a startup app was turned off) is outside what restore promises.
 
 Apply is unconditional, because it acts on explicit current intent. Restore is conditional, because it acts on recorded state that may be stale. The asymmetry is intentional. Restore shares the engine with apply (a write with a per-key precondition), including partial-result reporting and exit codes.
 
@@ -543,7 +547,7 @@ To verify when implementing (current beliefs, not findings):
 
 - Which accounts "Copy settings" writes (believed: LocalSystem, LocalService, NetworkService), and whether the sign-in screen reads its formats from them. Also whether it copies input language hotkeys; if so, `systemAccounts` gains `inputLanguageHotkeys`.
 - `systemAccounts.regionalFormat`: the API the user file's formats use, `SetLocaleInfo`, changes only the current user's, so the system accounts need another write path that also updates the derived values (`iDate`, `sDate`, `iTime`, and so on).
-- Scope: account protection notifications (believed per-user), the Windows Security notification icon (believed machine), the lock screen background on the sign-in screen, and Edge's protected content IDs (possibly browser-wide).
+- Scope: account protection notifications (believed per-user), the lock screen background on the sign-in screen, and Edge's protected content IDs (possibly browser-wide).
 - Overlap: `windowsFeatures.mediaFeatures` and `optionalFeatures.windowsMediaPlayerLegacy` may control the same component.
 - Likely not direct: Defender cloud-delivered protection and sample submission (Tamper Protection; try UIA in Windows Sandbox first, because automating Windows Security may look like malware), `taskbar.widgets`, `lockScreen.background` and `backgroundOnSignInScreen`, and Chrome's default search engine and extension removal. Edge's new tab page settings may be unreadable, which would make them unsupported.
 - Edge's Windows startup entry has a hashed value name, so it must be found by prefix.

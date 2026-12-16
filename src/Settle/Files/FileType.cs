@@ -1,6 +1,9 @@
 namespace Settle.Files;
 
-/// <param name="ConfiguresSignedInAccount">Whether files of this type must run as the account signed in to the session.</param>
+/// <param name="ConfiguresSignedInAccount">
+/// Whether files of this type must run as the account signed in to the session. The others configure the PC, and must run
+/// elevated.
+/// </param>
 internal sealed record FileType(string Name, bool ConfiguresSignedInAccount)
 {
     public const string SchemaBase = "https://settle-tool.github.io/schemas/";

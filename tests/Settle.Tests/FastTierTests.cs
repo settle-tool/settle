@@ -139,6 +139,65 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         Assert.Equal(original, registry.Read(ApplyTests.DisableAutoplay));
     }
 
+    /// <summary>Windows Sandbox lacks the startup entry a normal PC has, so this adds it there.</summary>
+    [DisposableFact]
+    public void WindowsSecurityNotificationIcon()
+    {
+        RefuseUnlessDisposable();
+        using var run = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(MachineTests.Run.Key, writable: true)!;
+        var added = run.GetValue(MachineTests.Run.Name) is null;
+        if (added)
+            run.SetValue(MachineTests.Run.Name, @"%windir%\system32\SecurityHealthSystray.exe", Microsoft.Win32.RegistryValueKind.ExpandString);
+        var stock = registry.Read(MachineTests.Approved);
+        output.WriteLine($"Stock startup entry: {(added ? "absent" : "present")}; {MachineTests.Approved}: {stock?.ToString() ?? "absent"}");
+        try
+        {
+            foreach (var flags in (byte?[])[null, 0, 1, 2, 5, 6])
+            {
+                RegistryData? original = flags is { } f ? new BinaryData([f, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]) : null;
+                if (original is null)
+                    registry.Delete(MachineTests.Approved);
+                else
+                    registry.Write(MachineTests.Approved, original);
+                var on = flags is null || flags % 2 == 0;
+                RoundTrip(WriteFile($"\"startupApps\": {{ \"windowsSecurityNotificationIcon\": {(on ? "false" : "true")} }}", "windows-machine"), "windows-machine.state.json");
+                var restored = registry.Read(MachineTests.Approved);
+                if (on)
+                    Assert.Equal(original, restored);
+                else
+                    Assert.Equal([flags!.Value, 0, 0, 0], Assert.IsType<BinaryData>(restored).Value[..4]); // the time is new
+            }
+        }
+        finally
+        {
+            if (added)
+                run.DeleteValue(MachineTests.Run.Name);
+            if (stock is null)
+                registry.Delete(MachineTests.Approved);
+            else
+                registry.Write(MachineTests.Approved, stock);
+        }
+    }
+
+    [DisposableFact]
+    public void The_machine_state_folder_is_only_for_administrators()
+    {
+        RefuseUnlessDisposable();
+        var path = Path.Combine(folder, "machine");
+        ProtectedFolder.Ensure(path);
+        ProtectedFolder.Ensure(path); // its own folder is fine
+
+        var loose = Path.Combine(folder, "loose");
+        Directory.CreateDirectory(loose);
+        Assert.Throws<UnauthorizedAccessException>(() => ProtectedFolder.Ensure(loose));
+
+        var link = Path.Combine(folder, "link");
+        Process.Start("cmd.exe", $"/c mklink /J \"{link}\" \"{path}\"")!.WaitForExit();
+        Assert.True(Directory.Exists(link));
+        Assert.Throws<UnauthorizedAccessException>(() => ProtectedFolder.Ensure(link));
+        Directory.Delete(link);
+    }
+
     [DisposableFact]
     [Trait("Browser", "Edge")]
     public void Edge_doNotTrack() => DoNotTrackRoundTrip("edge", "msedge", @"Microsoft\Edge\User Data");
@@ -241,7 +300,7 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
     /// <summary>The steps every setting goes through, from a state that differs from the file.</summary>
     void RoundTrip(string file, string stateFile = "windows-user.state.json")
     {
-        var statePath = Path.Combine(folder, "state", stateFile);
+        var statePath = Path.Combine(folder, stateFile.StartsWith("windows-machine", StringComparison.Ordinal) ? "machine-state" : "state", stateFile);
         Assert.Equal(ExitCodes.Incomplete, Run("check", file));
         Assert.Equal(ExitCodes.Success, Run("apply", file));
         Assert.Equal(ExitCodes.Success, Run("check", file));
@@ -267,7 +326,7 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
     {
         var stdout = new StringWriter();
         var stderr = new StringWriter();
-        var env = AppEnvironment.Real() with { Stdout = stdout, Stderr = stderr, UserStateFolder = Path.Combine(folder, "state") };
+        var env = AppEnvironment.Real() with { Stdout = stdout, Stderr = stderr, UserStateFolder = Path.Combine(folder, "state"), MachineStateFolder = Path.Combine(folder, "machine-state") };
         var exitCode = App.Run(args, env);
         lastStdout = stdout.ToString();
         lastStderr = stderr.ToString();

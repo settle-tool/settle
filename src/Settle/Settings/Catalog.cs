@@ -1,5 +1,6 @@
 using Settle.Chromium;
 using Settle.Features.Chromium;
+using Settle.Features.WindowsMachine;
 using Settle.Features.WindowsUser;
 
 namespace Settle.Settings;
@@ -12,6 +13,7 @@ internal static class Catalog
 {
     public static IReadOnlyList<Setting> All { get; } =
     [
+        new WindowsSecurityNotificationIcon(),
         new AutoPlay(),
         .. RegionalFormat.Settings,
         new DoNotTrack(ChromiumBrowser.Edge),

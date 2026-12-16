@@ -6,6 +6,36 @@
   "properties": {
     "$schema": {
       "const": "https://settle-tool.github.io/schemas/windows-machine/v1.json"
+    },
+    "startupApps": {
+      "markdownDescription": "Which apps start when someone signs in to this PC.",
+      "properties": {
+        "windowsSecurityNotificationIcon": {
+          "type": "boolean",
+          "markdownDescription": "Whether the Windows Security icon starts with Windows and appears near the taskbar clock. An icon that is already there stays until you sign out.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:startupapps",
+              "steps": [
+                "Settings",
+                "Apps",
+                "Startup",
+                "Windows Security notification icon"
+              ],
+              "automationId": "8ae74f7aa1ba11e0_ToggleSwitch"
+            },
+            "sources": [
+              "Process Monitor, build 26100 in Windows Sandbox, which lacks the SecurityHealth startup entry, so the one a normal PC has was added: turning the toggle off makes SystemSettings.exe set HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run SecurityHealth (REG_BINARY, 12 bytes) to 01 00 00 00 and the time, and turning it on sets it to zeros. From other flags, 00 to 07, it changes only bit 0 and the time",
+              "Test entries in HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run, same build: an entry starts when its value is absent or bit 0 is clear, for flags 00 to 09, whatever the time. 00 and 01 were confirmed at a real sign-in after a restart. A value in HKCU has no effect on an HKLM entry, so the setting covers every account",
+              "Policy DisableLocalMachineRun = 1 in HKLM, same build: no HKLM startup entry starts. 0 has no effect",
+              "Not observed, from Microsoft's description of the Hide Windows Security Systray policy: HideSystray = 1 hides the icon. Defender does not run in Windows Sandbox, so the icon never appears there"
+            ]
+          },
+          "description": "Whether the Windows Security icon starts with Windows and appears near the taskbar clock. An icon that is already there stays until you sign out."
+        }
+      },
+      "type": "object",
+      "additionalProperties": false
     }
   },
   "required": [

@@ -5,7 +5,8 @@ using Settle.Settings;
 namespace Settle.State;
 
 /// <summary>
-/// restore and forget, over the state of everything in the scope: each file type, and each browser's last-used profile.
+/// restore and forget, over the state of everything in the run's scope: each file type the run could
+/// apply, and each browser's last-used profile.
 /// </summary>
 internal static class Restorer
 {
@@ -13,17 +14,19 @@ internal static class Restorer
     /// Puts back each tracked key's original if the key still holds what settle wrote, then stops tracking it.
     /// </summary>
     /// <param name="forceKey">The one key to restore even if it changed since settle wrote it, or null for all.</param>
+    /// <param name="scope">The file types this run could apply.</param>
     /// <param name="allowSync">Whether to change settings that sync, instead of reporting them.</param>
-    public static void Restore(string? forceKey, bool allowSync, SettingContext context, StateStore store, Report report)
+    public static void Restore(
+        string? forceKey, IReadOnlyList<FileType> scope, bool allowSync, SettingContext context, StateStore store, Report report)
     {
         if (forceKey is not null)
         {
-            if (Tracked(forceKey, "restore", context, store, report) is { } tracked)
+            if (Tracked(forceKey, "restore", scope, context, store, report) is { } tracked)
                 RestoreKeys([(tracked.State, [tracked.Setting])], force: true, allowSync, context, store, report);
             return;
         }
         var states = new List<(StateFile, IReadOnlyList<Setting>)>();
-        foreach (var target in Targets(context, report).Where(store.Exists))
+        foreach (var target in Targets(scope, context, report).Where(store.Exists))
         {
             if (store.Load(target, report) is { } state)
                 states.Add((state, [.. Catalog.All.Where(state.Applied.ContainsKey)]));
@@ -33,15 +36,16 @@ internal static class Restorer
 
     /// <summary>Stops tracking one key, or every key in the scope; changes no settings.</summary>
     /// <param name="key">The key to forget, or null for all.</param>
-    public static void Forget(string? key, SettingContext context, StateStore store, Report report)
+    /// <param name="scope">The file types this run could apply.</param>
+    public static void Forget(string? key, IReadOnlyList<FileType> scope, SettingContext context, StateStore store, Report report)
     {
         if (key is null)
         {
-            foreach (var target in Targets(context, report).Where(store.Exists))
+            foreach (var target in Targets(scope, context, report).Where(store.Exists))
                 store.Save(new StateFile(target, store.PathFor(target)), report, $"Cannot delete {store.PathFor(target)}");
             return;
         }
-        if (Tracked(key, "forget", context, store, report) is { } tracked)
+        if (Tracked(key, "forget", scope, context, store, report) is { } tracked)
         {
             tracked.State.Drop(tracked.Setting);
             store.Save(tracked.State, report, $"Cannot update {tracked.State.Path}");
@@ -49,10 +53,10 @@ internal static class Restorer
     }
 
     /// <summary>Every state file restore and forget act on, whether or not it exists.</summary>
-    static List<StateTarget> Targets(SettingContext context, Report report)
+    static List<StateTarget> Targets(IReadOnlyList<FileType> scope, SettingContext context, Report report)
     {
         var targets = new List<StateTarget>();
-        foreach (var setting in Catalog.All.Where(s => StateStore.Scope.Contains(s.FileType)))
+        foreach (var setting in Catalog.All.Where(s => scope.Contains(s.FileType)))
         {
             try
             {
@@ -138,9 +142,10 @@ internal static class Restorer
     }
 
     /// <summary>Resolves a key and finds it in its file type's state, reporting why not when it isn't there.</summary>
-    static (StateFile State, Setting Setting)? Tracked(string key, string command, SettingContext context, StateStore store, Report report)
+    static (StateFile State, Setting Setting)? Tracked(
+        string key, string command, IReadOnlyList<FileType> scope, SettingContext context, StateStore store, Report report)
     {
-        if (Resolve(key, report) is not { } setting)
+        if (Resolve(key, scope, context.Env, report) is not { } setting)
             return null;
         StateTarget target;
         try
@@ -166,16 +171,17 @@ internal static class Restorer
     /// Finds the setting a key names: qualified as "windows-user:autoPlay", or unqualified when exactly one file type in
     /// the scope has it.
     /// </summary>
-    static Setting? Resolve(string key, Report report)
+    static Setting? Resolve(string key, IReadOnlyList<FileType> scope, AppEnvironment env, Report report)
     {
-        var inScope = Catalog.All.Where(s => StateStore.Scope.Contains(s.FileType)).ToList();
-        var candidates = key.Contains(':')
-            ? inScope.Where(s => s.QualifiedKey == key).ToList()
-            : inScope.Where(s => s.Key == key).ToList();
+        var named = Catalog.All.Where(s => (key.Contains(':') ? s.QualifiedKey : s.Key) == key).ToList();
+        var candidates = named.Where(s => scope.Contains(s.FileType)).ToList();
         switch (candidates.Count)
         {
             case 1:
                 return candidates[0];
+            case 0 when named.Count > 0:
+                ContextCheck.Verify([named[0].FileType], env, report); // reports what this run lacks
+                return null;
             case 0:
                 report.Add(new Finding(FindingKind.Failure, $"Unknown key '{key}'."));
                 return null;

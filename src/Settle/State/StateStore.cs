@@ -5,7 +5,7 @@ using Settle.Settings;
 
 namespace Settle.State;
 
-/// <summary>Reads and writes the user scope's state files.</summary>
+/// <summary>Reads and writes the state files of the user and machine scopes.</summary>
 internal sealed class StateStore(AppEnvironment env)
 {
     const string OriginalKey = "original";
@@ -13,13 +13,16 @@ internal sealed class StateStore(AppEnvironment env)
 
     static readonly JsonDocumentOptions ParseOptions = new() { AllowDuplicateProperties = false };
 
-    /// <summary>The file types whose state this store keeps: those that configure the signed-in account.</summary>
-    public static IReadOnlyList<FileType> Scope { get; } = [.. FileType.All.Where(t => t.ConfiguresSignedInAccount)];
+    public string PathFor(StateTarget target) => System.IO.Path.Combine(FolderFor(target.Type), target.FileName);
 
-    public string PathFor(StateTarget target) =>
-        Scope.Contains(target.Type)
-            ? System.IO.Path.Combine(env.UserStateFolder, target.FileName)
-            : throw new NotSupportedException($"settle does not keep state for {target.Type.Name} files yet.");
+    string FolderFor(FileType type) => type.ConfiguresSignedInAccount ? env.UserStateFolder : env.MachineStateFolder;
+
+    /// <summary>Makes sure that no one but an administrator decides what restore writes to the PC.</summary>
+    void Secure(FileType type)
+    {
+        if (!type.ConfiguresSignedInAccount)
+            env.SecureFolder(FolderFor(type));
+    }
 
     public bool Exists(StateTarget target) => env.FileExists(PathFor(target));
 
@@ -36,6 +39,7 @@ internal sealed class StateStore(AppEnvironment env)
         string text;
         try
         {
+            Secure(type);
             text = env.ReadAllText(path);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -106,9 +110,12 @@ internal sealed class StateStore(AppEnvironment env)
     {
         try
         {
+            if (state.Applied.Count == 0 && !env.FileExists(state.Path))
+                return true;
+            Secure(state.Target.Type);
             if (state.Applied.Count > 0)
                 env.WriteAllTextAtomically(state.Path, state.ToJson());
-            else if (env.FileExists(state.Path))
+            else
                 env.DeleteFile(state.Path);
             return true;
         }
