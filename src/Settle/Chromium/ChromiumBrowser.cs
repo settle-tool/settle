@@ -12,6 +12,7 @@ namespace Settle.Chromium;
 internal sealed class ChromiumBrowser : WritePrecondition
 {
     const string DefaultProfile = "Default";
+    const string Preferences = "Preferences";
 
     static readonly JsonDocumentOptions ParseOptions = new() { AllowDuplicateProperties = false };
 
@@ -123,7 +124,13 @@ internal sealed class ChromiumBrowser : WritePrecondition
     /// <summary>The last-used profile's preferences file.</summary>
     /// <exception cref="SettingReadException">A policy moved the profiles.</exception>
     /// <exception cref="SettingNotReadyException">The browser has not created the profile yet.</exception>
-    public string PreferencesPath(SettingContext context)
+    public string PreferencesPath(SettingContext context) => Path.Combine(ProfileFolder(context), Preferences);
+
+    /// <summary>The last-used profile's file of preferences that the browser protects with integrity hashes. Only for reading.</summary>
+    /// <inheritdoc cref="PreferencesPath"/>
+    public string SecurePreferencesPath(SettingContext context) => Path.Combine(ProfileFolder(context), "Secure Preferences");
+
+    string ProfileFolder(SettingContext context)
     {
         foreach (var root in (RegistryRoot[])[RegistryRoot.LocalMachine, RegistryRoot.CurrentUser])
         {
@@ -131,9 +138,9 @@ internal sealed class ChromiumBrowser : WritePrecondition
             if (context.Registry.Read(moved) is not null)
                 throw new SettingReadException($"the policy {moved} moves {Name}'s profiles, which settle does not support.");
         }
-        var path = Path.Combine(UserData(context), LastUsedProfile(context), "Preferences");
-        return context.Env.FileExists(path)
-            ? path
+        var folder = Path.Combine(UserData(context), LastUsedProfile(context));
+        return context.Env.FileExists(Path.Combine(folder, Preferences))
+            ? folder
             : throw new SettingNotReadyException(
                 $"{Name} has no profile on this account yet. Open and close {Name} once, then run settle again.");
     }

@@ -333,6 +333,34 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         Assert.Null(StoredDoNotTrack(preferences));
     }
 
+    /// <summary>
+    /// Against what the real Chrome stores: it installs the extension in a new profile when it has a network, and not
+    /// otherwise, so either value may be the current one. settle lists the steps to the other, and changes nothing.
+    /// </summary>
+    [DisposableFact]
+    [Trait("Browser", "Chrome")]
+    public void Chrome_googleDocsOffline()
+    {
+        RefuseUnlessDisposable();
+        var userData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Google\Chrome\User Data");
+        var preferences = Path.Combine(userData, "Default", "Secure Preferences");
+        StartBrowser("chrome", userData);
+        StopBrowser("chrome");
+        var installed = Directory.Exists(Path.Combine(userData, "Default", "Extensions", "ghbmnnjooekpmoecnnnilnnbdlolhkhi"));
+        output.WriteLine($"Installed: {installed}");
+        var before = File.ReadAllText(preferences);
+
+        Assert.Equal(ExitCodes.Success, Run("apply", Asking(installed)));
+        Assert.Equal(ExitCodes.Incomplete, Run("check", Asking(!installed)));
+        Assert.Equal(ExitCodes.Incomplete, Run("apply", Asking(!installed)));
+        Assert.Contains(installed ? "Remove (chrome://extensions)" : "Add to Chrome (https://", lastStderr, StringComparison.Ordinal);
+        Assert.Equal(before, File.ReadAllText(preferences));
+        Assert.False(Directory.Exists(Path.Combine(folder, "state")));
+
+        string Asking(bool value) =>
+            WriteFile($"\"profile\": {{ \"extensions\": {{ \"googleDocsOffline\": {(value ? "true" : "false")} }} }}", "chrome");
+    }
+
     static bool? StoredDoNotTrack(string preferences)
     {
         using var document = JsonDocument.Parse(File.ReadAllText(preferences));

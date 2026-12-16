@@ -152,10 +152,20 @@ internal static class SchemaAssembler
             throw new InvalidDataException($"'{key}' needs a markdownDescription.");
         if (leaf["x-settle"] is not JsonObject settle)
             throw new InvalidDataException($"'{key}' needs x-settle.");
-        if (settle["manual"]?["steps"] is not JsonArray { Count: > 0 })
-            throw new InvalidDataException($"'{key}' needs x-settle manual steps.");
-        if (settle["manual"]!["automationId"] is { } id && string.IsNullOrWhiteSpace((string?)id))
-            throw new InvalidDataException($"'{key}' has a blank automationId.");
+        CheckManual(key, leaf["type"], settle["manual"] as JsonObject);
+    }
+
+    /// <summary>Checks the steps, which a boolean may have for each of its values instead of once.</summary>
+    static void CheckManual(string key, JsonNode? type, JsonObject? manual)
+    {
+        var perValue = (string?)type == "boolean" && manual is not null && (manual.ContainsKey("false") || manual.ContainsKey("true"));
+        foreach (var steps in perValue ? [manual!["false"], manual["true"]] : (JsonNode?[])[manual])
+        {
+            if (steps?["steps"] is not JsonArray { Count: > 0 })
+                throw new InvalidDataException($"'{key}' needs x-settle manual steps.");
+            if (steps["automationId"] is { } id && string.IsNullOrWhiteSpace((string?)id))
+                throw new InvalidDataException($"'{key}' has a blank automationId.");
+        }
     }
 
     public static string Serialize(JsonObject schema) => schema.ToJsonString(WriteOptions) + "\n";

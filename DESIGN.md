@@ -159,6 +159,8 @@ A setting whose current value cannot be read without the UI is not a settle sett
 
 Without `--allow-uia`, apply performs everything else, then exits 1 listing the UIA settings with their manual steps. Manual-only settings are always listed with their steps. Examples include settings behind OS re-authentication (secure-desktop prompts cannot be automated) and Start pins: settle can read the current pins, so check works, but writing them is blocked.
 
+Apply lists a manual setting only when its value differs, names the browser profile the steps are for, and writes no state, because settle changed nothing that restore could put back. The steps come from the schemas in the binary, so they have one source. A boolean may have steps for each value instead of one set: removing a browser extension and adding it again are done in different places.
+
 Manual steps hold the UI path and the `ms-settings:` URI when one exists, are tagged with the builds they were verified on, and are English-only in v1. They enable a possible future walkthrough mode that opens each page and tells the user what to change.
 
 Beside the steps, `automationId` records the UI Automation ID of the control they end at, when it has one that is unique on its page. Only an ID seen working is recorded, while the setting is being researched. Rationale: capturing it then costs about a minute, the UI test tier needs it to find the control and keeps it from going stale, and it lets a walkthrough point at the control in any display language. It does not add a write path; the order of preference above stands.
@@ -319,7 +321,7 @@ Milestones are ordered by risk, not by file type and write path. Edge and Chrome
 4. **`windows-user` `regionalFormat`.** Validates batches, string values, and restoring one key of a batch. Then review the split between code and `x-settle` before adding more settings.
 5. **Edge `profile.doNotTrack`, then Chrome's.** Preferences editing, detecting a running browser (including startup boost), the last-used profile, and the sync flag. Chrome checks that the Chromium code is really shared.
 6. **`windows-machine` `startupApps.windowsSecurityNotificationIcon`.** Elevation, the machine state file, and the first known collection. Then `systemAccounts.regionalFormat`, reusing the formats from step 4, though not as a batch, because no running app is told.
-7. **One manual setting**, wherever the most natural candidate is.
+7. **One manual setting**: Chrome's `extensions.googleDocsOffline`. Adding the extension again stays manual; removing it can move to UIA once that exists, because Chrome's extensions page works with it.
 8. **UIA settings**: one in the Settings app, then one integrity-protected Chromium setting (for example Chrome's `search.defaultEngine`).
 
 ## Distribution and license
@@ -552,5 +554,5 @@ To verify when implementing (current beliefs, not findings):
 - Whether the sign-in screen shows the formats in `HKU\.DEFAULT`. Programs that run as LocalSystem do.
 - Scope: account protection notifications (believed per-user), the lock screen background on the sign-in screen, and Edge's protected content IDs (possibly browser-wide).
 - Overlap: `windowsFeatures.mediaFeatures` and `optionalFeatures.windowsMediaPlayerLegacy` may control the same component.
-- Likely not direct: Defender cloud-delivered protection and sample submission (Tamper Protection; try UIA in Windows Sandbox first, because automating Windows Security may look like malware), `taskbar.widgets`, `lockScreen.background` and `backgroundOnSignInScreen`, and Chrome's default search engine and extension removal. Edge's new tab page settings may be unreadable, which would make them unsupported.
+- Likely not direct: Defender cloud-delivered protection and sample submission (Tamper Protection; try UIA in Windows Sandbox first, because automating Windows Security may look like malware), `taskbar.widgets`, `lockScreen.background` and `backgroundOnSignInScreen`, and Chrome's default search engine. Edge's new tab page settings may be unreadable, which would make them unsupported.
 - Edge's Windows startup entry has a hashed value name, so it must be found by prefix.

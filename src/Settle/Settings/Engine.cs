@@ -87,7 +87,7 @@ internal static class Engine
         IReadOnlyList<SettingsFile> files, SettingContext context, bool skipPolicyControlled, bool allowSync, StateStore store, Report report)
     {
         var unsatisfied = ReadPass(files, context, skipPolicyControlled, report)
-            .Where(a => !a.Satisfied && MayWrite(a.Entry.Setting, context, allowSync, report))
+            .Where(a => !a.Satisfied && MayWrite(a.Entry.Setting, a.Entry.Desired, context, allowSync, report))
             .ToList();
         using var held = WritePrecondition.HoldAll(unsatisfied.Select(a => a.Entry.Setting), context, report);
         if (held is null)
@@ -123,11 +123,24 @@ internal static class Engine
         return true;
     }
 
-    /// <summary>Whether a write would last, and keeps to this device unless the user allowed it to sync; if not, reports why.</summary>
-    internal static bool MayWrite(Setting setting, SettingContext context, bool allowSync, Report report)
+    /// <summary>
+    /// Whether settle can write the value, and the write would last and keep to this device unless the user allowed it to
+    /// sync. If not, reports why, and what the user can do.
+    /// </summary>
+    /// <param name="stored">The stored value to write, or null to remove the storage.</param>
+    internal static bool MayWrite(Setting setting, Value? stored, SettingContext context, bool allowSync, Report report)
     {
         try
         {
+            if (setting.IsManual)
+            {
+                var target = setting.DescribeTarget(context) is { } described ? $", in {described}" : "";
+                report.Add(new Finding(
+                    FindingKind.ActionNeeded,
+                    $"settle cannot change this to {stored}, so do it by hand{target}: {ManualSteps.For(setting, stored!)}.",
+                    setting.QualifiedKey));
+                return false;
+            }
             switch (setting.SyncEffect(context))
             {
                 case SyncEffect.Undone:

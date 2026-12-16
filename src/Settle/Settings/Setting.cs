@@ -48,6 +48,9 @@ internal abstract class Setting
     /// <summary>What the user can do when sync would undo a write. Settings with the same advice show it once.</summary>
     public virtual string? SyncUndoesAdvice => null;
 
+    /// <summary>Whether only the user can change the setting. settle then lists the steps in its schema, and never writes it. Its storage always has a value.</summary>
+    public virtual bool IsManual => false;
+
     /// <summary>The batch that writes this setting together with others, or null if it is written on its own.</summary>
     public virtual SettingBatch? Batch => null;
 

@@ -12,5 +12,7 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Settle.Tests" />
+    <!-- The schemas hold the steps for changes that only the user can make. -->
+    <EmbeddedResource Include="..\..\schemas\**\v1.json" LogicalName="%(RecursiveDir)v1.json" />
   </ItemGroup>
 </Project>

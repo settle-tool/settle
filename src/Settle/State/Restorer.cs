@@ -115,7 +115,7 @@ internal static class Restorer
                     key));
                 continue;
             }
-            if (Engine.MayWrite(setting, context, allowSync, report))
+            if (Engine.MayWrite(setting, original, context, allowSync, report))
                 writes.Add((state, new SettingWrite(setting, original), current));
         }
 

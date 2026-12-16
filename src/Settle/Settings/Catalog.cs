@@ -1,4 +1,5 @@
 using Settle.Chromium;
+using Settle.Features.Chrome;
 using Settle.Features.Chromium;
 using Settle.Features.WindowsMachine;
 using Settle.Features.WindowsUser;
@@ -19,5 +20,6 @@ internal static class Catalog
         .. RegionalFormat.Settings,
         new DoNotTrack(ChromiumBrowser.Edge),
         new DoNotTrack(ChromiumBrowser.Chrome),
+        new GoogleDocsOffline(),
     ];
 }

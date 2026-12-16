@@ -111,6 +111,29 @@ public class SchemaTests
     }
 
     [Fact]
+    public void A_boolean_can_have_steps_for_each_value()
+    {
+        const string fine = """{ "steps": ["a"] }""";
+        Assemble(fine, fine);
+        Assert.Contains("manual steps", Error(fine, null), StringComparison.Ordinal);
+        Assert.Contains("manual steps", Error("""{ "steps": [] }""", fine), StringComparison.Ordinal);
+        Assert.Contains("automationId", Error(fine, """{ "steps": ["a"], "automationId": " " }"""), StringComparison.Ordinal);
+
+        static string Error(string whenFalse, string? whenTrue) =>
+            Assert.Throws<InvalidDataException>(() => Assemble(whenFalse, whenTrue)).Message;
+
+        static void Assemble(string whenFalse, string? whenTrue)
+        {
+            var manual = $"\"false\": {whenFalse}" + (whenTrue is null ? "" : $", \"true\": {whenTrue}");
+            SchemaAssembler.Assemble(
+                FileType.WindowsUser,
+                [Fragment($$"""
+                    { "autoPlay": { "type": "boolean", "markdownDescription": "d", "x-settle": { "manual": { {{manual}} }, "sources": ["s"] } } }
+                    """)]);
+        }
+    }
+
+    [Fact]
     public void A_groups_sources_cover_its_keys()
     {
         var schema = SchemaAssembler.Assemble(FileType.WindowsUser,

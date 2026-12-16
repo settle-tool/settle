@@ -31,6 +31,46 @@
             ]
           },
           "description": "Whether Chrome asks websites not to track you, by sending a \"Do Not Track\" request with your browsing traffic. Websites decide whether to honor it."
+        },
+        "extensions": {
+          "markdownDescription": "Which extensions Chrome has.",
+          "properties": {
+            "googleDocsOffline": {
+              "type": "boolean",
+              "markdownDescription": "Whether Chrome has the Google Docs Offline extension, which it installs in every new profile. An extension that is turned off but not removed counts as `true`. settle checks this setting but cannot change it, so it lists the steps instead. If Chrome syncs your extensions, following them may change your other devices too.",
+              "x-settle": {
+                "manual": {
+                  "false": {
+                    "uri": "chrome://extensions",
+                    "steps": [
+                      "Extensions",
+                      "Manage extensions",
+                      "Google Docs Offline",
+                      "Remove"
+                    ]
+                  },
+                  "true": {
+                    "uri": "https://chromewebstore.google.com/detail/google-docs-offline/ghbmnnjooekpmoecnnnilnnbdlolhkhi",
+                    "steps": [
+                      "Chrome Web Store",
+                      "Google Docs Offline",
+                      "Add to Chrome"
+                    ]
+                  }
+                },
+                "syncs": true,
+                "sources": [
+                  "Chrome 159 in Windows Sandbox, build 26100: a new profile gets the extension within seconds when there is a network, and has no entry for it until then. Its entry is extensions.settings.ghbmnnjooekpmoecnnnilnnbdlolhkhi in the profile's Secure Preferences file, with a hash under protection.macs, so settle does not edit it. Turning it off adds 1 to disable_reasons and leaves the rest",
+                  "Removing it, same setup: Chrome empties the entry to {}, deletes the extension's folder, adds the ID to extensions.external_uninstalls in Preferences, and does not install it again at the next launch. Adding it again from the Chrome Web Store fills the entry",
+                  "Policies, HKLM, same setup: ExtensionInstallForcelist installs it with location 7, whether or not it was there, and deleting the policy removes it, even if the user had installed it. ExtensionInstallBlocklist turns an installed one off but keeps it",
+                  "Not observed, from Google's documentation: the ExtensionSettings policy can install it too, and extensions sync between devices"
+                ]
+              },
+              "description": "Whether Chrome has the Google Docs Offline extension, which it installs in every new profile. An extension that is turned off but not removed counts as `true`. settle checks this setting but cannot change it, so it lists the steps instead. If Chrome syncs your extensions, following them may change your other devices too."
+            }
+          },
+          "type": "object",
+          "additionalProperties": false
         }
       },
       "type": "object",
