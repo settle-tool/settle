@@ -1,0 +1,6 @@
+{
+  "$schema": "https://settle-tool.github.io/schemas/edge/v1.json",
+  "profile": {
+    "doNotTrack": true
+  }
+}

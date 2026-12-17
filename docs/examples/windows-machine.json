@@ -1,0 +1,12 @@
+{
+  "$schema": "https://settle-tool.github.io/schemas/windows-machine/v1.json",
+  "startupApps": { "windowsSecurityNotificationIcon": false },
+  "systemAccounts": {
+    "regionalFormat": {
+      "shortDate": "yyyy-MM-dd",
+      "longDate": "dddd, dd MMMM yyyy",
+      "shortTime": "HH:mm",
+      "longTime": "HH:mm:ss"
+    }
+  }
+}

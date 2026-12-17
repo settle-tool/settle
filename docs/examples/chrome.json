@@ -1,0 +1,7 @@
+{
+  "$schema": "https://settle-tool.github.io/schemas/chrome/v1.json",
+  "profile": {
+    "doNotTrack": true,
+    "extensions": { "googleDocsOffline": false }
+  }
+}
