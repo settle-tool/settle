@@ -443,25 +443,163 @@ public class ChromiumTests
             env.Files[b.Preferences()]);
     }
 
-    /// <summary>Edge takes the server's value at each launch, so an edit would not last. No flag helps.</summary>
+    const string EdgeProgram = @"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe";
+    const string EdgeSteps = "Settings > Privacy, search, and services > Privacy > Send \"Do Not Track\" requests (edge://settings/privacy/privacy).";
+    const string InProfile = "in the profile \"Person 1\" (folder Default)";
+
+    /// <summary>A profile that syncs its settings, so Edge takes the server's value at each launch, and a switch in Edge that works.</summary>
+    static FakeEnvironment SyncingEdge(string value, string preferences)
+    {
+        var env = With(Edge, value, preferences);
+        env.Registry.Set(
+            new(RegistryRoot.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\msedge.exe", ""), new StringData(EdgeProgram));
+        env.ChromiumUi.OnSetSynced = on =>
+        {
+            Assert.Empty(env.Held); // or Edge could not start
+            env.Files[Edge.Preferences()] = on ? SyncedOn : SyncedOff;
+        };
+        return env;
+    }
+
+    const string SyncedOn = "{\"enable_do_not_track\":true," + SignedIn + "}";
+    const string SyncedOff = "{\"enable_do_not_track\":false," + SignedIn + "}";
+
+    static string Switch(string value) => $"{EdgeProgram} [Default] edge://settings/privacy/privacy Send \"Do Not Track\" requests {value}";
+
+    /// <summary>An edit to the file alone would not last, because Edge takes the server's value at each launch.</summary>
     [Theory]
     [InlineData("{{{SignedIn}}}")]
     [InlineData("\"sync\":{\"keep_everything_synced\":true,\"preferences\":true},{{{SignedIn}}}")]
     [InlineData("\"sync\":{\"keep_everything_synced\":false,\"preferences\":true},{{{SignedIn}}}")]
     [InlineData("\"sync\":{\"preferences\":false},{{{SignedIn}}}")]
-    public void Edge_would_undo_a_change_while_it_syncs_settings(string members)
+    public void While_Edge_syncs_settings_it_changes_through_the_UI(string members)
     {
-        var preferences = $"{{{members.Replace("{{{SignedIn}}}", SignedIn, StringComparison.Ordinal)}}}";
-        var env = With(Edge, "true", preferences);
+        var env = SyncingEdge("true", $"{{{members.Replace("{{{SignedIn}}}", SignedIn, StringComparison.Ordinal)}}}");
 
-        Assert.Equal(ExitCodes.Incomplete, env.Run("apply", "--allow-sync", "b.json"));
-        Assert.Equal(
-            "Edge syncs its settings and would undo the changes below. Either make them in Edge, or stop syncing settings "
-            + "(edge://settings/profiles/sync, \"Settings\") and run settle again. If you turn that sync back on, Edge returns "
-            + "to the synced values.\nedge:profile.doNotTrack: not changed, because sync would undo it.",
-            env.Stderr.ToString().ReplaceLineEndings("\n").Trim());
-        Assert.Equal(preferences, env.Files[Edge.Preferences()]);
+        Assert.Equal(ExitCodes.Success, env.Run("apply", "-v", "--allow-uia", "--allow-sync", "b.json"));
+        Assert.Equal([Switch("on")], env.ChromiumUi.Switches);
+        Assert.Contains("edge:profile.doNotTrack: false -> true", env.Stdout.ToString(), StringComparison.Ordinal);
+        Assert.Empty(env.Stderr.ToString());
+        Assert.Equal(ExitCodes.Success, env.Run("check", "b.json"));
+    }
+
+    [Theory]
+    [InlineData("settle can change this to true only through the UI, and it may change on your other devices too, because it syncs. Add --allow-uia and --allow-sync to allow that, or do it by hand, " + InProfile + ": " + EdgeSteps)]
+    [InlineData("settle can change this to true only through the UI. Add --allow-uia to allow that, or do it by hand, " + InProfile + ": " + EdgeSteps, "--allow-sync")]
+    [InlineData("this setting syncs, so changing it may change it on your other devices too. Add --allow-sync to allow that.", "--allow-uia")]
+    public void While_Edge_syncs_settings_both_flags_are_needed(string message, params string[] flags)
+    {
+        var env = SyncingEdge("true", SyncedOff);
+
+        Assert.Equal(ExitCodes.Incomplete, env.Run(["apply", .. flags, "b.json"]));
+        Assert.Equal($"edge:profile.doNotTrack: {message}", env.Stderr.ToString().Trim());
+        Assert.Equal(SyncedOff, env.Files[Edge.Preferences()]);
+        Assert.Empty(env.ChromiumUi.Switches);
         Assert.False(env.Files.ContainsKey(Edge.State()));
+    }
+
+    /// <summary>The edit shows when sync has started, so it is made like any other: only while Edge cannot start.</summary>
+    [Fact]
+    public void The_wanted_value_is_in_the_file_before_Edge_starts()
+    {
+        var env = SyncingEdge("true", SyncedOff);
+        env.OnFileWrite = path =>
+        {
+            if (path == Edge.Preferences())
+                Assert.Contains(Edge.Lockfile, env.Held);
+        };
+        var set = env.ChromiumUi.OnSetSynced!;
+        env.ChromiumUi.OnSetSynced = on =>
+        {
+            Assert.Equal(SyncedOn, env.Files[Edge.Preferences()]);
+            set(on);
+        };
+
+        Assert.Equal(ExitCodes.Success, env.Run("apply", "--allow-uia", "--allow-sync", "b.json"));
+        Assert.Single(env.ChromiumUi.Switches);
+    }
+
+    [Fact]
+    public void An_Edge_that_starts_meanwhile_is_left_alone()
+    {
+        var env = SyncingEdge("true", SyncedOff);
+        env.OnFileWrite = _ => env.HeldElsewhere.Add(Edge.Lockfile); // the state file, after settle made sure that Edge was closed
+
+        Assert.Equal(ExitCodes.Incomplete, env.Run("apply", "--allow-uia", "--allow-sync", "b.json"));
+        Assert.Equal(
+            $"edge:profile.doNotTrack: settle could not change this to true, because Edge started meanwhile. Do it by hand, {InProfile}: {EdgeSteps}",
+            env.Stderr.ToString().Trim());
+        Assert.Equal(SyncedOff, env.Files[Edge.Preferences()]);
+        Assert.Empty(env.ChromiumUi.Switches);
+    }
+
+    [Fact]
+    public void When_Edge_does_not_keep_the_value_apply_says_so_and_lists_the_steps()
+    {
+        var env = SyncingEdge("true", SyncedOff);
+        env.ChromiumUi.OnSetSynced = _ => env.Files[Edge.Preferences()] = SyncedOff;
+
+        Assert.Equal(ExitCodes.Incomplete, env.Run("apply", "--allow-uia", "--allow-sync", "b.json"));
+        Assert.Equal(
+            $"edge:profile.doNotTrack: settle could not change this to true, because Edge did not keep the value. Do it by hand, {InProfile}: {EdgeSteps}",
+            env.Stderr.ToString().Trim());
+    }
+
+    /// <summary>A running Edge saves the file by replacing it, so it can be gone or incomplete for a moment.</summary>
+    [Fact]
+    public void While_Edge_saves_its_file_the_value_is_not_saved_yet()
+    {
+        foreach (var text in new[] { null, "{" })
+        {
+            var env = SyncingEdge("true", SyncedOff);
+            env.ChromiumUi.OnSetSynced = _ =>
+            {
+                env.Files.Remove(Edge.Preferences());
+                if (text is not null)
+                    env.Files[Edge.Preferences()] = text;
+            };
+
+            Assert.Equal(ExitCodes.Incomplete, env.Run("apply", "--allow-uia", "--allow-sync", "b.json"));
+            Assert.Contains("because Edge did not keep the value", env.Stderr.ToString(), StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public void Restore_goes_through_the_UI_while_Edge_syncs_settings()
+    {
+        var env = SyncingEdge("true", SyncedOff);
+        env.Run("apply", "--allow-uia", "--allow-sync", "b.json");
+
+        Assert.Equal(ExitCodes.Incomplete, env.Run("restore"));
+        Assert.Contains("Add --allow-uia and --allow-sync to allow that", env.Stderr.ToString(), StringComparison.Ordinal);
+        Assert.True(env.Files.ContainsKey(Edge.State()));
+
+        Assert.Equal(ExitCodes.Success, env.Run("restore", "--allow-uia", "--allow-sync"));
+        Assert.Equal([Switch("on"), Switch("off")], env.ChromiumUi.Switches);
+        Assert.False(env.Files.ContainsKey(Edge.State()));
+    }
+
+    /// <summary>A switch cannot remove a value, so restore sets what absent means, and accepts that from the user too.</summary>
+    [Fact]
+    public void Restoring_absent_while_Edge_syncs_settings_turns_it_off()
+    {
+        foreach (var byHand in new[] { false, true })
+        {
+            var env = SyncingEdge("true", $"{{{SignedIn}}}");
+            env.Run("apply", "--allow-uia", "--allow-sync", "b.json");
+
+            Assert.Equal(ExitCodes.Incomplete, env.Run("restore"));
+            Assert.Contains($"settle can change this to false only through the UI", env.Stderr.ToString(), StringComparison.Ordinal);
+            if (byHand)
+                env.Files[Edge.Preferences()] = SyncedOff;
+            env.ClearOutput();
+
+            Assert.Equal(ExitCodes.Success, env.Run("restore", "-v", "--allow-uia", "--allow-sync"));
+            Assert.Equal(byHand ? 1 : 2, env.ChromiumUi.Switches.Count);
+            Assert.Equal(SyncedOff, env.Files[Edge.Preferences()]);
+            Assert.False(env.Files.ContainsKey(Edge.State()));
+            Assert.Empty(env.Stderr.ToString());
+        }
     }
 
     [Fact]
@@ -472,19 +610,6 @@ public class ChromiumTests
 
         Assert.Equal(ExitCodes.Success, env.Run("apply", "b.json"));
         Assert.Equal($"{{\"enable_do_not_track\":true,{members}}}", env.Files[Edge.Preferences()]);
-    }
-
-    [Fact]
-    public void Restore_keeps_an_entry_Edge_would_undo()
-    {
-        var env = With(Edge, "true", "{}");
-        env.Run("apply", "b.json");
-        var synced = $"{{\"enable_do_not_track\":true,{SignedIn}}}";
-        env.Files[Edge.Preferences()] = synced;
-
-        Assert.Equal(ExitCodes.Incomplete, env.Run("restore", "--allow-sync"));
-        Assert.Equal(synced, env.Files[Edge.Preferences()]);
-        Assert.True(env.Files.ContainsKey(Edge.State()));
     }
 
     /// <summary>Chrome syncs only account values, so a signed-in profile without one is changed on this device only.</summary>

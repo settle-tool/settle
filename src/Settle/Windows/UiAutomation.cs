@@ -10,8 +10,8 @@ using Windows.Win32.UI.Accessibility;
 namespace Settle.Windows;
 
 /// <summary>
-/// Finds and operates controls through UI Automation. It finds them by UI Automation ID, which, unlike the label, does not
-/// depend on the display language, and operates them through patterns, which need neither the mouse nor the keyboard.
+/// Finds and operates controls through UI Automation. It finds them by UI Automation ID or class where it can, which, unlike the
+/// label, do not depend on the display language, and operates them through patterns, which need neither the mouse nor the keyboard.
 /// </summary>
 [SupportedOSPlatform("windows10.0.22000")]
 internal sealed class UiAutomation
@@ -35,6 +35,11 @@ internal sealed class UiAutomation
     public IUIAutomationElement? Find(IUIAutomationElement window, string automationId) => window.FindFirst(
         TreeScope.TreeScope_Descendants,
         automation.CreatePropertyCondition(UIA_PROPERTY_ID.UIA_AutomationIdPropertyId, ComVariant.Create(automationId)));
+
+    /// <summary>The first control of a class anywhere in a window, or null.</summary>
+    public IUIAutomationElement? FindByClass(IUIAutomationElement window, string className) => window.FindFirst(
+        TreeScope.TreeScope_Descendants,
+        automation.CreatePropertyCondition(UIA_PROPERTY_ID.UIA_ClassNamePropertyId, ComVariant.Create(className)));
 
     /// <summary>The first control of a type anywhere in an element that meets a condition, or null.</summary>
     public IUIAutomationElement? Find(IUIAutomationElement within, UIA_CONTROLTYPE_ID type, Func<IUIAutomationElement, bool> where) =>

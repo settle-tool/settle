@@ -13,4 +13,18 @@ internal interface IChromiumUi
     /// <param name="removed">Whether the browser has saved that the extension is gone.</param>
     /// <exception cref="UiException">The browser did not behave as expected.</exception>
     void RemoveExtension(string program, string profile, string uri, string automationId, Func<bool> removed);
+
+    /// <summary>
+    /// Opens the closed browser at a settings page, waits for sync to put its value back, turns the switch to the wanted one, which
+    /// sync then takes over, and closes the browser. The stored value must be the wanted one already; that is how it can tell
+    /// when sync has started.
+    /// </summary>
+    /// <param name="program">The path of the browser's program.</param>
+    /// <param name="profile">The folder name of the profile to open.</param>
+    /// <param name="uri">The settings page.</param>
+    /// <param name="label">The switch's label in English.</param>
+    /// <param name="on">The wanted value.</param>
+    /// <param name="saved">Whether the browser has saved the wanted value.</param>
+    /// <exception cref="UiException">The browser did not behave as expected.</exception>
+    void SetSynced(string program, string profile, string uri, string label, bool on, Func<bool> saved);
 }

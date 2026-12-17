@@ -43,15 +43,18 @@ internal abstract class Setting
     /// <summary>Whether the setting can sync to the user's other devices. The schema says the same to users.</summary>
     public virtual bool Syncs => false;
 
-    /// <summary>What sync would do with a value written now.</summary>
-    public virtual SyncEffect SyncEffect(SettingContext context) => Settings.SyncEffect.None;
+    /// <summary>Whether a value written now may reach the user's other devices.</summary>
+    public virtual bool WouldSync(SettingContext context) => false;
 
-    /// <summary>What the user can do when sync would undo a write. Settings with the same advice show it once.</summary>
-    public virtual string? SyncUndoesAdvice => null;
-
-    /// <summary>How settle gives the setting a stored value. It can depend on the value, because some changes are easier to make than to undo.</summary>
+    /// <summary>
+    /// How settle gives the setting a stored value. It can depend on the value, because some changes are easier to make than to undo,
+    /// and on the PC, because sync can undo a direct write.
+    /// </summary>
     /// <param name="stored">The stored value, or null to remove the storage.</param>
-    public virtual WritePath WritePathTo(Value? stored) => WritePath.Direct;
+    public virtual WritePath WritePathTo(SettingContext context, Value? stored) => WritePath.Direct;
+
+    /// <summary>The stored value that restoring an original leaves. An original "absent" may have to become the value it means.</summary>
+    public virtual Value? Restorable(SettingContext context, Value? original) => original;
 
     /// <summary>The batch that writes this setting together with others, or null if it is written on its own.</summary>
     public virtual SettingBatch? Batch => null;
@@ -71,18 +74,6 @@ internal enum WritePath
 
     /// <summary>Not at all: settle lists the steps in the setting's schema.</summary>
     Manual,
-}
-
-internal enum SyncEffect
-{
-    /// <summary>The value stays on this device.</summary>
-    None,
-
-    /// <summary>The value may reach the user's other devices.</summary>
-    Spreads,
-
-    /// <summary>The value would not last, because sync would put the server's back.</summary>
-    Undone,
 }
 
 /// <param name="Stored">What the setting's storage holds, or null if the storage is absent.</param>

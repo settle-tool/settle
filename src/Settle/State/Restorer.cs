@@ -80,7 +80,7 @@ internal static class Restorer
         {
             var original = state.Original.GetValueOrDefault(setting);
             var applied = state.Applied[setting];
-            Value? current;
+            Value? current, restored;
             try
             {
                 if (!setting.IsPresent(context))
@@ -92,6 +92,7 @@ internal static class Restorer
                     continue;
                 }
                 current = setting.Read(context).Stored;
+                restored = setting.Restorable(context, original);
             }
             catch (Exception e) when (Engine.IsStorageError(e))
             {
@@ -99,7 +100,7 @@ internal static class Restorer
                 continue;
             }
 
-            if (current == original)
+            if (current == original || current == restored)
             {
                 state.Drop(setting);
                 continue;
@@ -114,8 +115,8 @@ internal static class Restorer
                     key));
                 continue;
             }
-            if (Engine.MayWrite(setting, original, context, allowed, report))
-                writes.Add((state, new SettingWrite(setting, original), current));
+            if (Engine.Plan(setting, restored, context, allowed, report) is { } write)
+                writes.Add((state, write, current));
         }
 
         using (var held = WritePrecondition.HoldAll(writes.Select(w => w.Write.Setting), context, report))

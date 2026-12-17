@@ -35,7 +35,7 @@ internal sealed class Widgets : RegistryBoolSetting
         var other => throw new SettingReadException($"{Policy} holds {other}; expected 0 or 1."),
     };
 
-    public override WritePath WritePathTo(Value? stored) => stored is null ? WritePath.Direct : WritePath.Uia;
+    public override WritePath WritePathTo(SettingContext context, Value? stored) => stored is null ? WritePath.Direct : WritePath.Uia;
 
     public override void Write(SettingContext context, Value? stored)
     {

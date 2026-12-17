@@ -84,7 +84,7 @@
           "type": "string"
         },
         "steps": {
-          "description": "The UI path, one element per step, ending with the control's label.",
+          "description": "The UI path, one element per step, ending with the control's label in English, exactly as the UI shows it. settle finds a switch on Edge's settings pages by it.",
           "type": "array",
           "minItems": 1,
           "items": { "type": "string" }

@@ -6,8 +6,8 @@ using Windows.Win32.UI.Accessibility;
 namespace Settle.Chromium;
 
 /// <summary>
-/// Drives the browser's own pages. The controls have IDs, except in the confirmation dialog, which is the one titled with
-/// the extension's name as the page shows it. Neither depends on the browser's language.
+/// Drives the browser's own pages, whatever its language. What is not on a page is found by class. On Chrome's pages the controls
+/// have IDs. On Edge's they have none, so Edge is opened in English and its switches are found by label.
 /// </summary>
 [SupportedOSPlatform("windows10.0.22000")]
 internal sealed class WindowsChromiumUi : IChromiumUi
@@ -15,8 +15,7 @@ internal sealed class WindowsChromiumUi : IChromiumUi
     /// <summary>The class of the windows of every program built on Chromium.</summary>
     const string WindowClass = "Chrome_WidgetWin_1";
 
-    const string AddressBar = "view_1012";
-    const string FirstSuggestion = "match-0";
+    const string AddressBarClass = "OmniboxViewViews";
     const string ExtensionName = "name";
     const string DialogButtonClass = "MdTextButton";
 
@@ -26,60 +25,34 @@ internal sealed class WindowsChromiumUi : IChromiumUi
     /// <summary>Keeps back what the browser may ask before it shows a page. It asks the next time instead.</summary>
     const string NoQuestions = "--no-first-run --no-default-browser-check";
 
+    /// <summary>Shows the browser in English this time. It does not change the user's choice of language.</summary>
+    const string InEnglish = "--lang=en-US";
+
     /// <summary>How long the browser gets to respond before settle tries again.</summary>
     static readonly TimeSpan Pause = TimeSpan.FromSeconds(3);
+
+    /// <summary>The browser ignores a dialog's button for a moment after showing it, against accidental clicks.</summary>
+    static readonly TimeSpan BeforeConfirming = TimeSpan.FromSeconds(1);
 
     static readonly TimeSpan Short = TimeSpan.FromSeconds(15);
 
     /// <summary>For starting the browser, and for saving its preferences, which takes it up to 10 seconds, and longer on a busy PC.</summary>
     static readonly TimeSpan Long = TimeSpan.FromSeconds(60);
 
-    public void RemoveExtension(string program, string profile, string uri, string automationId, Func<bool> removed) => UiAutomation.Run(() =>
-    {
-        var ui = new UiAutomation();
-        var openBefore = ui.WindowHandles(WindowClass);
-        List<IUIAutomationElement> Opened() => [.. ui.Windows(WindowClass).Where(w => !openBefore.Contains(UiAutomation.Handle(w)) && IsOf(program, w))];
+    /// <summary>
+    /// How long sync gets to put its value back. If it does not, it had the wanted value already, or none, and then it takes
+    /// over the one in the file.
+    /// </summary>
+    static readonly TimeSpan SyncStart = TimeSpan.FromSeconds(60);
 
-        ShellProcess.Start(program, $"--profile-directory=\"{profile}\" {NoQuestions} {StartPage}");
-        try
+    public void RemoveExtension(string program, string profile, string uri, string automationId, Func<bool> removed) =>
+        OnPage(program, profile, uri, "", (ui, window) =>
         {
-            // The browser cannot open its own pages from its command line, so this goes through the address bar.
-            var (window, address) = UiAutomation.WaitFor(
-                () => Opened()
-                    .Select(w => (Window: w, Address: ui.Find(w, AddressBar)))
-                    .Where(o => o.Address is not null && UiAutomation.HasValue(o.Address, StartPage))
-                    .Select(o => Tuple.Create(o.Window, o.Address!))
-                    .FirstOrDefault(),
-                Long,
-                "the browser did not open");
-            // The start page can clear the address as it finishes loading.
-            IUIAutomationElement? Suggestion() =>
-                ui.Find(window, FirstSuggestion) is { } first && UiAutomation.Name(first).Contains(uri, StringComparison.Ordinal) ? first : null;
-            UiAutomation.RepeatUntil(
-                () => Suggestion() is not null,
-                () => Do(() => UiAutomation.SetValue(address, uri)),
-                Pause,
-                Short,
-                "the browser did not offer to open the extension's page");
-            UiAutomation.RepeatUntil(
-                () => ui.FindAll(window, UIA_CONTROLTYPE_ID.UIA_DocumentControlTypeId).Any(d => UiAutomation.HasValue(d, uri)),
-                () => Suggestion() is { } suggestion && Do(() => UiAutomation.Invoke(suggestion)),
-                Pause,
-                Short,
-                "the browser did not open the extension's page");
-
             var name = UiAutomation.WaitFor(
                 () => ui.Find(window, ExtensionName) is { } label && UiAutomation.Name(label) is { Length: > 0 } text ? text : null,
                 Short,
                 "the browser did not show the extension's name");
-
-            // The first button confirms and the second cancels, so a wrong guess here would change nothing.
-            IUIAutomationElement? ConfirmButton() =>
-                ui.Find(window, UIA_CONTROLTYPE_ID.UIA_WindowControlTypeId, w => UiAutomation.Name(w).Contains(name, StringComparison.Ordinal)) is { } dialog
-                && ui.FindAll(dialog, UIA_CONTROLTYPE_ID.UIA_ButtonControlTypeId).Where(b => UiAutomation.ClassName(b) == DialogButtonClass).ToList()
-                    is [var first, _]
-                    ? first
-                    : null;
+            IUIAutomationElement? ConfirmButton() => FindConfirmButton(ui, window, title => title.Contains(name, StringComparison.Ordinal));
             UiAutomation.RepeatUntil(
                 () => ConfirmButton() is not null,
                 () => ui.Find(window, automationId) is { } row && ui.FindInvokable(row) is { } remove && Do(() => UiAutomation.Invoke(remove)),
@@ -89,10 +62,122 @@ internal sealed class WindowsChromiumUi : IChromiumUi
             UiAutomation.RepeatUntil(
                 () => ConfirmButton() is null,
                 () => ConfirmButton() is { } confirm && Do(() => UiAutomation.Invoke(confirm)),
-                TimeSpan.FromSeconds(1), // the browser ignores a button for a moment after showing it, against accidental clicks
+                BeforeConfirming,
                 Short,
                 "the browser did not accept the confirmation");
             UiAutomation.WaitUntil(removed, Long, "the browser did not save the removal");
+        });
+
+    public void SetSynced(string program, string profile, string uri, string label, bool on, Func<bool> saved)
+    {
+        OnPage(program, profile, uri, InEnglish, (ui, window) =>
+        {
+            var wanted = on ? ToggleState.ToggleState_On : ToggleState.ToggleState_Off;
+            IUIAutomationTogglePattern? Switch() =>
+                ui.Find(window, UIA_CONTROLTYPE_ID.UIA_ButtonControlTypeId, b => UiAutomation.Name(b) == label) is { } found
+                    ? UiAutomation.Pattern<IUIAutomationTogglePattern>(found, UIA_PATTERN_ID.UIA_TogglePatternId)
+                    : null;
+            UiAutomation.WaitUntil(() => Switch() is not null, Short, $"the browser did not show \"{label}\"");
+            // The file has the wanted value, so another one comes from sync. A change made before that would be lost. The page can
+            // show a switch before it has read its value, so the other one must last.
+            Stopwatch? other = null;
+            bool PutBack()
+            {
+                if (Switch() is not { } s || s.get_CurrentToggleState() == wanted)
+                    other = null;
+                else
+                    other ??= Stopwatch.StartNew();
+                return other?.Elapsed > Pause;
+            }
+            if (!Happens(PutBack, SyncStart))
+                return;
+            UiAutomation.RepeatUntil(
+                () => Switch() is { } s && s.get_CurrentToggleState() == wanted,
+                () => Switch() is { } s && Do(s.Toggle),
+                Pause,
+                Short,
+                $"\"{label}\" did not change");
+            // Turning a switch on can ask for confirmation, in a dialog titled with a part of the label.
+            IUIAutomationElement? ConfirmButton() =>
+                FindConfirmButton(ui, window, title => title.Length > 0 && label.Contains(title, StringComparison.Ordinal));
+            if (Happens(() => ConfirmButton() is not null, Pause))
+            {
+                UiAutomation.RepeatUntil(
+                    () => ConfirmButton() is null,
+                    () => ConfirmButton() is { } confirm && Do(() => UiAutomation.Invoke(confirm)),
+                    BeforeConfirming,
+                    Short,
+                    "the browser did not accept the confirmation");
+            }
+            UiAutomation.WaitUntil(() => Switch() is { } s && s.get_CurrentToggleState() == wanted, Short, $"\"{label}\" did not stay changed");
+        });
+        // Read once the browser has closed, because until then the file can still hold the value from before sync started.
+        UiAutomation.WaitUntil(saved, Short, "the browser did not keep the value");
+    }
+
+    /// <summary>Whether a condition comes to hold within a time.</summary>
+    static bool Happens(Func<bool> condition, TimeSpan within)
+    {
+        try
+        {
+            UiAutomation.WaitUntil(condition, within, "");
+            return true;
+        }
+        catch (UiException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// The button that confirms in the dialog with a title. Its first button confirms and its second cancels, so a wrong guess here
+    /// would change nothing.
+    /// </summary>
+    static IUIAutomationElement? FindConfirmButton(UiAutomation ui, IUIAutomationElement window, Func<string, bool> title) =>
+        ui.Find(window, UIA_CONTROLTYPE_ID.UIA_WindowControlTypeId, w => title(UiAutomation.Name(w))) is { } dialog
+        && ui.FindAll(dialog, UIA_CONTROLTYPE_ID.UIA_ButtonControlTypeId).Where(b => UiAutomation.ClassName(b) == DialogButtonClass).ToList()
+            is [var first, _]
+            ? first
+            : null;
+
+    /// <summary>Opens the closed browser, shows a page in it, takes steps there, and closes the browser.</summary>
+    /// <param name="flags">Additional flags for the browser's command line.</param>
+    static void OnPage(string program, string profile, string uri, string flags, Action<UiAutomation, IUIAutomationElement> steps) => UiAutomation.Run(() =>
+    {
+        var ui = new UiAutomation();
+        var openBefore = ui.WindowHandles(WindowClass);
+        List<IUIAutomationElement> Opened() => [.. ui.Windows(WindowClass).Where(w => !openBefore.Contains(UiAutomation.Handle(w)) && IsOf(program, w))];
+
+        ShellProcess.Start(program, $"--profile-directory=\"{profile}\" {NoQuestions} {flags} {StartPage}");
+        try
+        {
+            // The browser cannot open its own pages from its command line, so this goes through the address bar.
+            var (window, address) = UiAutomation.WaitFor(
+                () => Opened()
+                    .Select(w => (Window: w, Address: ui.FindByClass(w, AddressBarClass)))
+                    .Where(o => o.Address is not null && UiAutomation.HasValue(o.Address, StartPage))
+                    .Select(o => Tuple.Create(o.Window, o.Address!))
+                    .FirstOrDefault(),
+                Long,
+                "the browser did not open");
+            // The start page can clear the address as it finishes loading.
+            // The first suggestion for an address opens it. Others search for it.
+            IUIAutomationElement? Suggestion() =>
+                ui.Find(window, UIA_CONTROLTYPE_ID.UIA_ListItemControlTypeId, i => UiAutomation.Name(i).StartsWith(uri, StringComparison.Ordinal));
+            UiAutomation.RepeatUntil(
+                () => Suggestion() is not null,
+                () => Do(() => UiAutomation.SetValue(address, uri)),
+                Pause,
+                Short,
+                "the browser did not offer to open the page");
+            UiAutomation.RepeatUntil(
+                () => ui.FindAll(window, UIA_CONTROLTYPE_ID.UIA_DocumentControlTypeId).Any(d => UiAutomation.HasValue(d, uri)),
+                () => Suggestion() is { } suggestion && Do(() => UiAutomation.Invoke(suggestion)),
+                Pause,
+                Short,
+                "the browser did not open the page");
+
+            steps(ui, window);
         }
         finally
         {

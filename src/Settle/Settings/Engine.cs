@@ -91,15 +91,20 @@ internal static class Engine
     public static void Apply(
         IReadOnlyList<SettingsFile> files, SettingContext context, bool skipPolicyControlled, Permissions allowed, StateStore store, Report report)
     {
-        var unsatisfied = ReadPass(files, context, skipPolicyControlled, report)
-            .Where(a => !a.Satisfied && MayWrite(a.Entry.Setting, a.Entry.Desired, context, allowed, report))
-            .ToList();
-        using var held = WritePrecondition.HoldAll(unsatisfied.Select(a => a.Entry.Setting), context, report);
+        var unsatisfied = new List<Assessment>();
+        var writes = new List<SettingWrite>();
+        foreach (var assessment in ReadPass(files, context, skipPolicyControlled, report).Where(a => !a.Satisfied))
+        {
+            if (Plan(assessment.Entry.Setting, assessment.Entry.Desired, context, allowed, report) is not { } write)
+                continue;
+            unsatisfied.Add(assessment);
+            writes.Add(write);
+        }
+        using var held = WritePrecondition.HoldAll(writes.Select(w => w.Setting), context, report);
         if (held is null)
             return;
         if (!Record(unsatisfied, store, report))
             return;
-        var writes = unsatisfied.Select(a => new SettingWrite(a.Entry.Setting, a.Entry.Desired)).ToList();
         ReportTargets(writes.Select(w => w.Setting), context, report);
         SettingWrite.AttemptAll(writes, held, context);
         foreach (var (assessment, write) in unsatisfied.Zip(writes))
@@ -141,45 +146,41 @@ internal static class Engine
     }
 
     /// <summary>
-    /// Whether settle can and may write the value, and the write would last and keep to this device unless the user allowed it to
-    /// sync. If not, reports why, and what the user can do.
+    /// The write that gives a setting a value, if settle can and may make it. Otherwise reports why not, and what the user can
+    /// do, naming every flag the write needs.
     /// </summary>
     /// <param name="stored">The stored value to write, or null to remove the storage.</param>
-    internal static bool MayWrite(Setting setting, Value? stored, SettingContext context, Permissions allowed, Report report)
+    internal static SettingWrite? Plan(Setting setting, Value? stored, SettingContext context, Permissions allowed, Report report)
     {
         try
         {
-            var path = setting.WritePathTo(stored);
-            if (path == WritePath.Manual || (path == WritePath.Uia && !allowed.Uia))
+            var path = setting.WritePathTo(context, stored);
+            var needsUia = path == WritePath.Uia && !allowed.Uia;
+            var needsSync = setting.WouldSync(context) && !allowed.Sync;
+            if (path == WritePath.Manual || needsUia)
             {
-                var why = path == WritePath.Manual
-                    ? $"settle cannot change this to {stored}, so do it by hand"
+                var why = path == WritePath.Manual ? $"settle cannot change this to {stored}, so do it by hand"
+                    : needsSync ? $"settle can change this to {stored} only through the UI, and it may change on your other devices too, because it syncs. "
+                        + "Add --allow-uia and --allow-sync to allow that, or do it by hand"
                     : $"settle can change this to {stored} only through the UI. Add --allow-uia to allow that, or do it by hand";
                 report.Add(new Finding(FindingKind.ActionNeeded, $"{why}{In(setting.DescribeTarget(context))}: {ManualSteps.For(setting, stored!)}.", setting.QualifiedKey));
-                return false;
+                return null;
             }
-            switch (setting.SyncEffect(context))
+            if (needsSync)
             {
-                case SyncEffect.Undone:
-                    if (setting.SyncUndoesAdvice is { } advice)
-                        report.AddOnce(new Finding(FindingKind.ActionNeeded, advice));
-                    report.Add(new Finding(FindingKind.ActionNeeded, "not changed, because sync would undo it.", setting.QualifiedKey));
-                    break;
-                case SyncEffect.Spreads when !allowed.Sync:
-                    report.Add(new Finding(
-                        FindingKind.ActionNeeded,
-                        "this setting syncs, so changing it may change it on your other devices too. Add --allow-sync to allow that.",
-                        setting.QualifiedKey));
-                    break;
-                default:
-                    return true;
+                report.Add(new Finding(
+                    FindingKind.ActionNeeded,
+                    "this setting syncs, so changing it may change it on your other devices too. Add --allow-sync to allow that.",
+                    setting.QualifiedKey));
+                return null;
             }
+            return new SettingWrite(setting, stored, path);
         }
         catch (Exception e) when (IsStorageError(e))
         {
             ReportUnreadable(setting, e, report);
         }
-        return false;
+        return null;
     }
 
     internal static void ReportUnreadable(Setting setting, Exception error, Report report)

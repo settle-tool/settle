@@ -113,5 +113,7 @@ internal sealed record AppEnvironment(
     {
         public void RemoveExtension(string program, string profile, string uri, string automationId, Func<bool> removed) =>
             throw new PlatformNotSupportedException();
+        public void SetSynced(string program, string profile, string uri, string label, bool on, Func<bool> saved) =>
+            throw new PlatformNotSupportedException();
     }
 }

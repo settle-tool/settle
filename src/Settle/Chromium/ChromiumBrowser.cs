@@ -26,9 +26,6 @@ internal sealed class ChromiumBrowser : WritePrecondition
         PolicyKey = @"SOFTWARE\Policies\Microsoft\Edge",
         ClosingHint = "If it keeps running in the background, turn off Startup boost in its settings or end it in Task Manager.",
         KeepsAccountValues = false,
-        SyncUndoesAdvice = "Edge syncs its settings and would undo the changes below. Either make them in Edge, or stop syncing settings "
-            + "(edge://settings/profiles/sync, \"Settings\") and run settle again. If you turn that sync back on, Edge returns "
-            + "to the synced values.",
     };
 
     public static readonly ChromiumBrowser Chrome = new()
@@ -57,12 +54,9 @@ internal sealed class ChromiumBrowser : WritePrecondition
     /// <summary>
     /// Whether the browser keeps synced preferences apart from local ones, as account values. It then sends a changed
     /// account value to the server, and leaves local values alone. Without them, a synced preference is a local one that
-    /// takes the server's value at each launch.
+    /// takes the server's value at each launch, so only a change made while the browser runs lasts.
     /// </summary>
     public required bool KeepsAccountValues { get; init; }
-
-    /// <summary>What to do when sync would undo settle's changes; null if the browser keeps account values.</summary>
-    public string? SyncUndoesAdvice { get; init; }
 
     /// <summary>The folder of the browser's profiles, under the local application data folder.</summary>
     public required string UserDataPath { private get; init; }
@@ -114,6 +108,27 @@ internal sealed class ChromiumBrowser : WritePrecondition
     /// </summary>
     protected override IDisposable? TryHold(SettingContext context) =>
         context.Env.HoldFile(Path.Combine(UserData(context), "lockfile"));
+
+    /// <summary>Makes a change to the closed browser's files.</summary>
+    /// <exception cref="UiException">The browser is running.</exception>
+    public void WhileClosed(SettingContext context, Action change)
+    {
+        using var held = TryHold(context) ?? throw new UiException($"{Name} started meanwhile");
+        change();
+    }
+
+    /// <summary>Whether a running browser has saved a change. It saves a file by replacing it, so reading can fail for a moment.</summary>
+    public static bool HasSaved(Func<bool> changed)
+    {
+        try
+        {
+            return changed();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or SettingReadException)
+        {
+            return false;
+        }
+    }
 
     /// <summary>The folder of the profile the browser last used, chosen as the browser does.</summary>
     /// <exception cref="SettingReadException">The browser's record of it is unusable.</exception>

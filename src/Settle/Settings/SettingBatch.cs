@@ -14,10 +14,12 @@ internal abstract class SettingBatch
 
 /// <summary>A value to write, and how writing it went.</summary>
 /// <param name="stored">The stored value to write, or null to remove the storage.</param>
-internal sealed class SettingWrite(Setting setting, Value? stored)
+/// <param name="path">How to write it: directly or through the UI.</param>
+internal sealed class SettingWrite(Setting setting, Value? stored, WritePath path)
 {
     public Setting Setting { get; } = setting;
     public Value? Stored { get; } = stored;
+    public WritePath Path { get; } = path;
 
     /// <summary>What the setting configures, for output, from before the write. The UI may change how that reads.</summary>
     public string? Target { get; private set; }
@@ -43,7 +45,7 @@ internal sealed class SettingWrite(Setting setting, Value? stored)
     /// <param name="held">What holds the preconditions, such as a closed browser. A browser cannot start while settle holds it closed.</param>
     public static void AttemptAll(IReadOnlyList<SettingWrite> writes, IDisposable held, SettingContext context)
     {
-        var byPath = writes.ToLookup(w => w.Setting.WritePathTo(w.Stored));
+        var byPath = writes.ToLookup(w => w.Path);
         AttemptAll(byPath[WritePath.Direct], context);
         held.Dispose();
         AttemptAll(byPath[WritePath.Uia], context);

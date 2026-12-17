@@ -1,7 +1,9 @@
 using System.Diagnostics;
 using System.Runtime.Versioning;
 using System.Text.Json;
+using Settle.Chromium;
 using Settle.Results;
+using Settle.Settings;
 using Settle.Windows;
 
 namespace Settle.Tests;
@@ -389,6 +391,45 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
     }
 
     /// <summary>
+    /// The change settle makes on Edge's page while a profile syncs its settings. Nobody is signed in here, so instead of sync, the
+    /// test leaves the other value in the file. Edge is set to German, because settle finds the switch by its English label.
+    /// </summary>
+    [DisposableFact]
+    [Trait("Browser", "Edge")]
+    public void Edge_synced_switch()
+    {
+        RefuseUnlessDisposable();
+        var userData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Microsoft\Edge\User Data");
+        var preferences = Path.Combine(userData, "Default", "Preferences");
+        var localState = Path.Combine(userData, "Local State");
+        StartBrowser("msedge", userData);
+        StopBrowser("msedge");
+        var before = File.ReadAllText(preferences);
+        var stateBefore = File.ReadAllText(localState);
+        File.WriteAllText(localState, JsonText.Set(stateBefore, ["intl"], "{\"app_locale\":\"de\"}"));
+        try
+        {
+            foreach (var on in new[] { true, false }) // only turning it on asks for confirmation
+            {
+                var steps = ManualSteps.For(Catalog.All.Single(s => s.QualifiedKey == "edge:profile.doNotTrack"), on ? BoolValue.True : BoolValue.False);
+                Env.ChromiumUi.SetSynced(
+                    BrowserPath("msedge"), "Default", steps.Uri!, steps.Steps[^1], on,
+                    saved: () => ChromiumBrowser.HasSaved(() => StoredDoNotTrack(preferences) == on));
+                StopBrowser("msedge"); // what Startup boost started
+                Assert.Equal(on, StoredDoNotTrack(preferences));
+            }
+            using var state = JsonDocument.Parse(File.ReadAllText(localState));
+            Assert.Equal("de", state.RootElement.GetProperty("intl").GetProperty("app_locale").GetString());
+        }
+        finally
+        {
+            StopBrowser("msedge");
+            File.WriteAllText(preferences, before);
+            File.WriteAllText(localState, stateBefore);
+        }
+    }
+
+    /// <summary>
     /// Against what the real Chrome stores: it installs the extension in a new profile when it has a network, and not
     /// otherwise, so either value may be the current one. Without --allow-uia, settle lists the steps to the other and changes nothing. With it, settle removes an installed extension through Chrome's UI, for good.
     /// </summary>
@@ -443,12 +484,17 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
     /// <summary>Opens the browser and gives it time to write its profile, which it does within about 10 seconds.</summary>
     static void StartBrowser(string process, string userData)
     {
+        using var started = Process.Start(BrowserPath(process), "--no-first-run --no-default-browser-check about:blank");
+        WaitUntil(() => File.Exists(Path.Combine(userData, "lockfile")), "the browser takes its lockfile");
+        Thread.Sleep(TimeSpan.FromSeconds(15));
+    }
+
+    static string BrowserPath(string process)
+    {
         var path = (string?)Microsoft.Win32.Registry.GetValue(
             $@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\{process}.exe", null, null);
         Assert.True(File.Exists(path), $"{process}.exe is not installed.");
-        using var started = Process.Start(path, "--no-first-run --no-default-browser-check about:blank");
-        WaitUntil(() => File.Exists(Path.Combine(userData, "lockfile")), "the browser takes its lockfile");
-        Thread.Sleep(TimeSpan.FromSeconds(15));
+        return path!;
     }
 
     /// <summary>Closes the browser's windows, so that it saves its profile, then ends what stays in the background.</summary>

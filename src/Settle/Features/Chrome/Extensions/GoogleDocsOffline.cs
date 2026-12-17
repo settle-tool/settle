@@ -25,7 +25,7 @@ internal sealed class GoogleDocsOffline : Setting
     public override WritePrecondition WritePrecondition => Browser;
 
     /// <summary>Removing it takes a few controls in Chrome. Adding it means the Chrome Web Store, a website, which is left to the user.</summary>
-    public override WritePath WritePathTo(Value? stored) => stored == BoolValue.False ? WritePath.Uia : WritePath.Manual;
+    public override WritePath WritePathTo(SettingContext context, Value? stored) => stored == BoolValue.False ? WritePath.Uia : WritePath.Manual;
 
     public override bool Syncs => true;
 
@@ -44,10 +44,8 @@ internal sealed class GoogleDocsOffline : Setting
     }
 
     /// <summary>Extensions sync in a signed-in profile. Chrome's finer switches for that are not read, so it may ask for more than it needs to.</summary>
-    public override SyncEffect SyncEffect(SettingContext context) =>
-        ChromiumBrowser.IsSignedIn(ChromiumBrowser.ReadObject(Browser.PreferencesPath(context), context))
-            ? Settings.SyncEffect.Spreads
-            : Settings.SyncEffect.None;
+    public override bool WouldSync(SettingContext context) =>
+        ChromiumBrowser.IsSignedIn(ChromiumBrowser.ReadObject(Browser.PreferencesPath(context), context));
 
     public override void Write(SettingContext context, Value? stored)
     {
@@ -56,19 +54,8 @@ internal sealed class GoogleDocsOffline : Setting
         var steps = ManualSteps.For(this, stored);
         var preferences = Browser.SecurePreferencesPath(context); // found now, because a running Chrome replaces the files that say where it is
         context.Env.ChromiumUi.RemoveExtension(
-            Browser.ProgramPath(context), Browser.LastUsedProfile(context), steps.Uri!, steps.AutomationId!, Removed);
-
-        bool Removed()
-        {
-            try
-            {
-                return ReadLocation(preferences, context) is null;
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException or SettingReadException)
-            {
-                return false; // Chrome is replacing the file.
-            }
-        }
+            Browser.ProgramPath(context), Browser.LastUsedProfile(context), steps.Uri!, steps.AutomationId!,
+            removed: () => ChromiumBrowser.HasSaved(() => ReadLocation(preferences, context) is null));
     }
 
     public override PolicyReading? ReadPolicy(SettingContext context) =>
