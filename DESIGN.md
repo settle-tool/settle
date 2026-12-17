@@ -83,9 +83,11 @@ Names avoid version numbers that change (`netFramework4AdvancedServices`, not 4.
 
 **Special accounts** are named sections in the machine file, because users see them as machine settings and changing them needs elevation. `systemAccounts` holds the values that Control Panel's "Copy settings" writes for the welcome screen and system accounts: LocalSystem (whose hive is `HKU\.DEFAULT`), LocalService, and NetworkService. The file holds explicit values; settle never copies from the account running it, because the result would depend on who ran it and check would have nothing to compare against. One key covers all three accounts, as in Control Panel. If they hold different values, settle reports an error and leaves the setting alone, because state keeps one original and could not restore them; "Copy settings" makes them the same. The API that sets regional formats cannot reach these accounts, so settle writes their hives directly, as "Copy settings" does, with the values Windows derives from each format; the fast tier compares those with what Windows derives.
 
+`newUserAccounts` holds the defaults that new accounts start with, the other half of "Copy settings". Windows creates an account's hive as a copy of the Default profile's, so settle loads that hive and writes only the keys the file names; like `systemAccounts`, it never copies from another account. Existing accounts do not change. It starts with `regionalFormat`. Windows rewrites some user settings at first sign-in, so each key is supported only once a new account is seen to keep it. Rationale: the Default profile's values are state that check can read, so this is a setting, not a one-off action.
+
 **No one-off actions.** Every setting has a state that check can read. Clearing activity history, search history, or File Explorer history is not a setting, so settle does not do it.
 
-**Scope follows storage, not where the notes put it.** Every account, including the system accounts, has its own regional format and input language hotkeys. The user file sets the current user's; the machine file's `systemAccounts` section sets the system accounts'. The original notes set them in the machine pass only because of the "Copy settings" step. Each setting's scope is confirmed with Process Monitor when it is implemented. Moving a setting between file types is free until v1 schemas are published, and breaking afterwards.
+**Scope follows storage, not where the notes put it.** Every account, including the system accounts, has its own regional format and input language hotkeys. The user file sets the current user's; the machine file's `systemAccounts` section sets the system accounts', and its `newUserAccounts` section sets what new accounts start with. The original notes set them in the machine pass only because of the "Copy settings" step. Each setting's scope is confirmed with Process Monitor when it is implemented. Moving a setting between file types is free until v1 schemas are published, and breaking afterwards.
 
 ## Semantics
 
@@ -336,6 +338,23 @@ Milestones are ordered by risk, not by file type and write path. Edge and Chrome
 7. **One manual setting**: Chrome's `extensions.googleDocsOffline`. Adding the extension again stays manual; step 8 moves removing it to UIA.
 8. **UIA settings**: `taskbar.widgets` in the Settings app, then removing Google Docs Offline in Chrome, whose record of extensions is integrity-protected. It comes before `search.defaultEngine`, whose page does not respond to UIA (see the [appendix](#appendix-draft-settings-for-the-original-notes)), and shows a write path that depends on the value.
 
+### From here to the original notes
+
+Steps 1 to 8 are done. They proved each mechanism with 14 of the settings drafted in the [appendix](#appendix-draft-settings-for-the-original-notes); the steps below cover the rest. With the mechanisms known, they are ordered by how soon settle becomes useful, and the settings with the most unknowns come last.
+
+The goal is that every line in `docs/notes/` is one of: applied by settle, listed by settle with manual steps, recorded as unsupported with the reason, or a one-off action. The proof is the maintainer applying their own files on a real PC, with nothing left over except manual settings.
+
+9. **Triage.** One light pass over every drafted key on the current build and browser versions: does the setting still exist, can its value be read without the UI, and which write path looks likely? Keys for settings that are gone or unreadable leave the appendix and join the list of unsupported settings. Full evidence (Process Monitor, policies, `automationId`) waits for the step that implements the setting. Rationale: the notes are older than the current builds, and finding out late that a group is gone wastes its design.
+10. **Usable early.** CI keeps the published binaries as downloadable artifacts and can be started by hand on any branch. `docs/examples/` starts with one file per file type, holding only implemented keys; a test validates them, and every later step adds its keys. From here on, each step leaves something the maintainer can run.
+11. **`windows-user` toggles.** `ads`, `notifications`, `clipboard`, `start`, `taskbar.search` and `taskbar.taskView`, `shareAcrossDevices`, `gameBar`, `feedback`, `activityHistory`, `search`, `appPermissions`, and `fileExplorer`. Most are expected to be plain registry values. The first one that needs it adds the Explorer restart, because `--allow-explorer-restart` is accepted today but does nothing, and the report that a restart or sign-out is needed.
+12. **The rest of `windows-user`.** `inputLanguageHotkeys`, the second batch, together with `systemAccounts.inputLanguageHotkeys`; `startupApps.microsoftEdge`, found by prefix; `windowsSecurity.accountProtectionNotifications`; and `lockScreen`, which is not direct.
+13. **The rest of `windows-machine`.** `optionalFeatures` and `windowsFeatures`, which share one mechanism for adding and removing Windows components and report when a restart is needed; then `windowsSecurity`. Removing a component is direct, but adding it again may need a download, so restore is designed here too. Last, `newUserAccounts.regionalFormat`, which reuses the system accounts' code on the Default profile's hive and is tested by creating an account and signing in to it.
+14. **Chrome.** Browser-wide settings, then the profile's ordinary preferences, then whatever is integrity-protected. Chrome comes before Edge because direct edits work while it syncs.
+15. **Edge.** Decide first how settle changes settings that Edge syncs (see [Browsers](#browsers)), because that sets the write path for most of the file. Then the keys shared with Chrome, then Edge's own. If many settings need Edge's UI, they share one browser session.
+16. **Search engines**, in both browsers. They come last because they live in a SQLite database, which nothing else needs.
+
+Not needed for this goal, so they come after it: the first public release (code signing, winget, a README, publishing the schemas), the UI test tier, and verification records. Until the schemas are published, moving a key between file types stays free.
+
 ## Distribution and license
 
 Releases ship through GitHub Releases and winget. Chocolatey is skipped for now: settle is Windows 11 only, so every user already has winget, and a second package with a moderation queue adds little reach. Revisit if users ask; Scoop would be the next candidate.
@@ -348,7 +367,6 @@ MIT license for the whole repository, including schema fragments, manual steps, 
 |---|---|
 | Code signing | Decide at the first release. Leaning toward a Certum Open Source certificate (cloud key, about €49 for 459 days, renewed only while releasing), signed locally at release time. Azure Artifact Signing signs in CI but needs a paid personal Azure subscription at about $10 a month. Unsigned binaries meet SmartScreen and Defender friction, and either certificate builds SmartScreen reputation only gradually |
 | Artifact attestations | Cheap, and they prove a release binary was built by this repository's workflow, but only if signing happens in CI; local signing changes the file after it is attested. Decide with code signing |
-| New-user defaults | Whether to support the Default user profile (the original notes' "copy settings to new user accounts" step). If supported, it is a named section in the machine file. The Default profile is a full user hive, but Windows rewrites some user settings at first sign-in, so each setting would need verifying |
 | Browser channels | Beta, Dev, and Canary have separate profile folders; v1 is Stable only. A `channel` key can be added later without breaking files |
 | Browser-closing flag | Startup boost keeps Edge running, but settle needs it closed. An opt-in flag, `--allow-browser-close`, would close it |
 | Browser sign-out | Chrome `signIn: false` signs out a signed-in user; it may need its own opt-in, like sync |
@@ -380,6 +398,7 @@ Draft key names covering every setting in `docs/notes/`, following [Settings fil
   "windowsFeatures": {
     "netFramework4AdvancedServices": false,
     "mediaFeatures": false,
+    "internetPrintingClient": false,
     "windowsPowerShell2": false,
     "workFoldersClient": false
   },
@@ -399,6 +418,14 @@ Draft key names covering every setting in `docs/notes/`, following [Settings fil
     "inputLanguageHotkeys": {
       "switchInputLanguage": false,
       "switchKeyboardLayout": false
+    }
+  },
+  "newUserAccounts": {
+    "regionalFormat": {
+      "shortDate": "yyyy-MM-dd",
+      "longDate": "dddd, dd MMMM yyyy",
+      "shortTime": "HH:mm",
+      "longTime": "HH:mm:ss"
     }
   }
 }
@@ -557,7 +584,7 @@ Draft key names covering every setting in `docs/notes/`, following [Settings fil
 
 Notes on the drafts:
 
-- "Print and Document Services" is omitted until the maintainer checks which items were removed.
+- The notes don't say which items under "Print and Document Services" were removed. On a PC set up from them, all three are off; on a build 26300 PC where Media Features and Work Folders Client are still on, only Internet Printing Client is on. So the draft names that one, and triage confirms it against a clean install.
 - Edge's new tab page "Layout: Custom" follows from changing its options, so it is not a setting.
 - Chrome's ad privacy settings control how websites target ads, not ads from Google, so they are `adPrivacy`, not `ads`.
 
@@ -574,4 +601,5 @@ Findings for settings not implemented yet:
 - Defender's cloud-delivered protection and sample submission look direct, though Microsoft's documentation says Tamper Protection blocks changes to the first. In Windows Sandbox (build 26100) with Defender enabled, up to date, and tamper-protected, an elevated `Set-MpPreference` changed both, while event 5013 recorded Tamper Protection blocking the same call for real-time protection. Their values are `SpyNetReporting` and `SubmitSamplesConsent` under `HKLM\SOFTWARE\Microsoft\Windows Defender\Spynet`, which any account can read; writing the first there directly was denied, even to LocalSystem. The policy `SpynetReporting` took effect despite Tamper Protection.
 - `lockScreen.backgroundOnSignInScreen` is not direct. In Windows Sandbox (build 26100), the toggle's value is `HideLogonBackgroundImage` in the account's `AnyoneRead\LockScreen` key under `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\SystemProtectedUserData`, and an elevated write there was denied. The toggle's ID is `SystemSettings_Personalize_LogonScreenBackgroundUseColor_ToggleSwitch`; the sandbox greys it out, so flipping it is untested.
 - Chrome's `search.defaultEngine` looks manual. Chrome 159 stores a choice other than the default in `default_search_provider_data.template_url_data` in `Secure Preferences`, which is integrity-protected, and stores nothing for the default, so check can read it. In its dialog, the radio buttons have no names, and selecting or invoking them through UI Automation does nothing; only a real mouse click did, which settle does not send.
+- Build 26300 no longer lists Windows PowerShell 2.0 among its features, so `windowsFeatures.windowsPowerShell2` may have nothing left to turn off on current builds.
 - Windows Security's informational notifications: administrators can write `HKLM\SOFTWARE\Microsoft\Windows Defender Security Center\Notifications`, so this looks direct too. The effect of `DisableEnhancedNotifications` there is not observed.
