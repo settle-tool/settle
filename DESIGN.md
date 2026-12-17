@@ -347,8 +347,8 @@ The goal is that every line in `docs/notes/` is one of: applied by settle, liste
 9. **Triage.** One light pass over every drafted key on the current build and browser versions: does the setting still exist, can its value be read without the UI, and which write path looks likely? Keys for settings that are gone or unreadable leave the appendix and join the list of unsupported settings. Full evidence (Process Monitor, policies, `automationId`) waits for the step that implements the setting. Rationale: the notes are older than the current builds, and finding out late that a group is gone wastes its design. Results: [Triage results](#triage-results) and [Unsupported settings](#unsupported-settings).
 10. **Usable early.** CI keeps the published binaries as downloadable artifacts and can be started by hand on any branch. `docs/examples/` starts with one file per file type, holding only implemented keys; a test validates them, and every later step adds its keys. From here on, each step leaves something the maintainer can run.
 11. **`windows-user` toggles.** `ads`, `notifications`, `clipboard`, `start`, `taskbar.search` and `taskbar.taskView`, `shareAcrossDevices`, `gameBar`, `feedback`, `activityHistory`, `search`, `appPermissions`, and `fileExplorer`. Triage found most of them to be plain registry values. Windows Sandbox hides the controls for `ads` (except `ads.start`), `clipboard`, `gameBar`, `activityHistory`, and `appPermissions`, so finding where those are stored comes first, in a VM with a Pro install; any that turns out unreadable joins the unsupported settings. The first one that needs it adds the Explorer restart, because `--allow-explorer-restart` is accepted today but does nothing, and the report that a restart or sign-out is needed.
-12. **The rest of `windows-user`.** `inputLanguageHotkeys`, the second batch, together with `systemAccounts.inputLanguageHotkeys`; `startupApps.microsoftEdge`, found by prefix, whose startup entry Edge's own startup boost switch also adds and removes; and `lockScreen`, which is not direct, and whose background choice Windows Sandbox greys out because Windows there is not activated.
-13. **The rest of `windows-machine`.** `optionalFeatures` and `windowsFeatures`, which share one mechanism for adding and removing Windows components and report when a restart is needed; then `windowsSecurity`, which now includes account protection notifications, because triage found them stored for the whole machine. Windows Sandbox has no Windows Security app, so its notification switches need a VM. Removing a component is direct, but adding it again may need a download, so restore is designed here too. Last, `newUserAccounts.regionalFormat`, which reuses the system accounts' code on the Default profile's hive and is tested by creating an account and signing in to it.
+12. **The rest of `windows-user`.** `inputLanguageHotkeys`, the second batch, together with `systemAccounts.inputLanguageHotkeys`; `startupApps.microsoftEdge`, found by prefix, whose startup entry Edge's own startup boost switch also adds and removes; `windowsSecurity.accountProtectionNotifications`, kept per-user until a VM shows where it is stored; and `lockScreen`, which is not direct, and whose background choice Windows Sandbox greys out because Windows there is not activated.
+13. **The rest of `windows-machine`.** `optionalFeatures` and `windowsFeatures`, which share one mechanism for adding and removing Windows components and report when a restart is needed; then `windowsSecurity`. Windows Sandbox has no Windows Security app, so its notification switches need a VM. Removing a component is direct, but adding it again may need a download, so restore is designed here too. Last, `newUserAccounts.regionalFormat`, which reuses the system accounts' code on the Default profile's hive and is tested by creating an account and signing in to it.
 14. **Chrome.** Browser-wide settings, then the profile's ordinary preferences, then whatever is integrity-protected. Chrome comes before Edge because direct edits work while it syncs.
 15. **Edge.** First, check signed in the Wallet settings that a signed-out profile does not show (see [Triage results](#triage-results)); any still missing becomes unsupported. Then the keys shared with Chrome, then Edge's own. While Edge syncs settings, most of them go through its page (see [Browsers](#browsers)), so before the second such setting they share one browser session instead of a launch each.
 16. **Search engines**, in both browsers. They come last because they live in a SQLite database, which nothing else needs.
@@ -403,8 +403,7 @@ Draft key names covering every setting in `docs/notes/`, following [Settings fil
   "windowsSecurity": {
     "informationalNotifications": false,
     "cloudDeliveredProtection": false,
-    "automaticSampleSubmission": false,
-    "accountProtectionNotifications": false
+    "automaticSampleSubmission": false
   },
   "systemAccounts": {
     "regionalFormat": {
@@ -458,6 +457,7 @@ Draft key names covering every setting in `docs/notes/`, following [Settings fil
   "shareAcrossDevices": false,
   "startupApps": { "microsoftEdge": false },
   "gameBar": { "openWithController": false },
+  "windowsSecurity": { "accountProtectionNotifications": false },
   "feedback": { "frequency": "never" },
   "activityHistory": { "storeOnDevice": false },
   "search": {
@@ -591,7 +591,6 @@ Step 9, December 2026, kept light: where a setting is stored was seen by turning
 | `optionalFeatures.*` | Yes: capabilities `Microsoft.Wallpapers.Extended`, `Hello.Face`, `Browser.InternetExplorer`, `MathRecognizer`, `Print.Management.Console`, `App.StepsRecorder` (deprecated), `Media.WindowsMediaPlayer`, and `Microsoft.Windows.PowerShell.ISE` are in build 26300's feature-on-demand catalog | Capability state, through the DISM API (elevated) | Direct; adding one back downloads it |
 | `windowsFeatures.*` | Yes: `NetFx4-AdvSrvs`, `MediaPlayback`, `Printing-Foundation-InternetPrinting-Client`, `WorkFolders-Client` | Feature state, readable unelevated through `Win32_OptionalFeature` | Direct |
 | `windowsSecurity.informationalNotifications` | Not checked: the sandbox has no Windows Security app | See the findings above | Direct |
-| `windowsSecurity.accountProtectionNotifications` | Build 26300: `SecurityHealthAgent.dll` reads `DisableNotifications`, `DisableWindowsHelloNotifications`, and `DisableDynamiclockNotifications` under `HKLM\SOFTWARE\Microsoft\Windows Defender Security Center\Account protection` | That key, for the whole machine, so the key moved here from `windows-user`, tentatively: on the build 26300 PC the key exists but holds no values, though its other Windows Security notifications are off | Likely direct |
 | `systemAccounts.inputLanguageHotkeys` | Yes | `HKU\.DEFAULT\Keyboard Layout\Toggle`: `Hotkey`, `Language Hotkey`, `Layout Hotkey` (3 = not assigned); absent | Direct |
 | `newUserAccounts.regionalFormat` | Yes | The Default profile's hive, `C:\Users\Default\NTUSER.DAT`, loaded with `RegLoadKey` (`reg load`) as an administrator; a clean install's hive has no `Control Panel\International` | Direct |
 
@@ -613,6 +612,7 @@ Feature defaults, from build 26100's package manifests: Print and Document Servi
 | `shareAcrossDevices` | Yes, now under Apps, Advanced app settings | `CDP` `RomeSdkChannelUserAuthzPolicy` and `CdpSessionUserAuthzPolicy`: 0 off, 1 my devices (stock), 2 everyone nearby | Direct |
 | `startupApps.microsoftEdge` | Yes | A `Run` value `MicrosoftEdgeAutoLaunch_` plus a hash, which Edge's startup boost switch adds and removes | Direct |
 | `gameBar.openWithController` | Build 26300 registers it; the sandbox has no Game Bar | Not observed; likely `GameBar` `UseNexusForGameBarEnabled` | Likely direct |
+| `windowsSecurity.accountProtectionNotifications` | Build 26300: `SecurityHealthAgent.dll` reads `DisableNotifications`, `DisableWindowsHelloNotifications`, and `DisableDynamiclockNotifications` under `HKLM\SOFTWARE\Microsoft\Windows Defender Security Center\Account protection` | Unconfirmed. That key would make it machine-wide, but on the build 26300 PC it holds no values, though its other Windows Security notifications are off. It stays per-user until a VM shows otherwise | Likely direct |
 | `feedback.frequency` | Yes | `Siuf\Rules` `NumberOfSIUFInPeriod` and `PeriodInNanoSeconds`; never is 0 without a period, automatic is both absent | Direct |
 | `activityHistory.storeOnDevice` | Build 26300 registers it, in `Windows.Data.Activities.dll`; the sandbox has no Activity history page | Not found: the handler names no registry value | Unknown |
 | `search.*` | Yes | `SearchSettings` `IsMSACloudSearchEnabled`, `IsAADCloudSearchEnabled`, `IsDeviceSearchHistoryEnabled`; absent | Direct |
