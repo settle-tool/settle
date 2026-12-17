@@ -55,7 +55,7 @@ Machine and user scopes stay separate because the main use case is several Windo
 
 Schema URLs carry a version (for example `.../schemas/windows-user/v1.json`). Schemas live under `/schemas/` so the rest of the site stays free, for example for a documentation page per file type at `/windows-user/`. Versions are numbers, not dates: a version already guarantees a URL is never reused, and adding keys keeps `v1` current for years, so a year would read as stale. Adding keys is a non-breaking change. Renaming or removing keys is breaking. Because unknown keys are errors, an older settle will reject a file that uses a newer key, so that error message must say a newer version of settle may support the key.
 
-Example user file (drafts covering every setting in the original notes are in the [appendix](#appendix-draft-settings-for-the-original-notes)):
+Example user file (`docs/examples/` has a file of each type with every key settle implements, and the [appendix](#appendix-draft-settings-for-the-original-notes) drafts the rest of the original notes):
 
 ```json
 {
@@ -340,12 +340,12 @@ Milestones are ordered by risk, not by file type and write path. Edge and Chrome
 
 ### From here to the original notes
 
-Steps 1 to 9 are done. Steps 1 to 8 proved each mechanism with 14 of the settings drafted in the [appendix](#appendix-draft-settings-for-the-original-notes); the steps below cover the rest. With the mechanisms known, they are ordered by how soon settle becomes useful, and the settings with the most unknowns come last.
+Steps 1 to 10 are done. Steps 1 to 8 proved each mechanism with 14 of the settings in the original notes, now in `docs/examples/`; the steps below cover the rest, drafted in the [appendix](#appendix-draft-settings-for-the-original-notes). With the mechanisms known, they are ordered by how soon settle becomes useful, and the settings with the most unknowns come last.
 
 The goal is that every line in `docs/notes/` is one of: applied by settle, listed by settle with manual steps, recorded as unsupported with the reason, or a one-off action. The proof is the maintainer applying their own files on a real PC, with nothing left over except manual settings.
 
 9. **Triage.** One light pass over every drafted key on the current build and browser versions: does the setting still exist, can its value be read without the UI, and which write path looks likely? Keys for settings that are gone or unreadable leave the appendix and join the list of unsupported settings. Full evidence (Process Monitor, policies, `automationId`) waits for the step that implements the setting. Rationale: the notes are older than the current builds, and finding out late that a group is gone wastes its design. Results: [Triage results](#triage-results) and [Unsupported settings](#unsupported-settings).
-10. **Usable early.** CI keeps the published binaries as downloadable artifacts and can be started by hand on any branch. `docs/examples/` starts with one file per file type, holding only implemented keys; a test validates them, and every later step adds its keys. From here on, each step leaves something the maintainer can run.
+10. **Usable early.** CI keeps the published binaries as downloadable artifacts and can be started by hand on any branch. `docs/examples/` starts with one file per file type, holding only implemented keys; a test validates them, and every later step adds its keys, moving them out of the appendix's drafts. From here on, each step leaves something the maintainer can run.
 11. **`windows-user` toggles.** `ads`, `notifications`, `clipboard`, `start`, `taskbar.search` and `taskbar.taskView`, `shareAcrossDevices`, `gameBar`, `feedback`, `activityHistory`, `search`, `appPermissions`, and `fileExplorer`. Triage found most of them to be plain registry values. Windows Sandbox hides the controls for `ads` (except `ads.start`), `clipboard`, `gameBar`, `activityHistory`, and `appPermissions`, so finding where those are stored comes first, in a VM with a Pro install; any that turns out unreadable joins the unsupported settings. The first one that needs it adds the Explorer restart, because `--allow-explorer-restart` is accepted today but does nothing, and the report that a restart or sign-out is needed.
 12. **The rest of `windows-user`.** `inputLanguageHotkeys`, the second batch, together with `systemAccounts.inputLanguageHotkeys`; `startupApps.microsoftEdge`, found by prefix, whose startup entry Edge's own startup boost switch also adds and removes; `windowsSecurity.accountProtectionNotifications`, kept per-user until a VM shows where it is stored; and `lockScreen`, which is not direct, and whose background choice Windows Sandbox greys out because Windows there is not activated.
 13. **The rest of `windows-machine`.** `optionalFeatures` and `windowsFeatures`, which share one mechanism for adding and removing Windows components and report when a restart is needed; then `windowsSecurity`. Windows Sandbox has no Windows Security app, so its notification switches need a VM. Removing a component is direct, but adding it again may need a download, so restore is designed here too. Last, `newUserAccounts.regionalFormat`, which reuses the system accounts' code on the Default profile's hive and is tested by creating an account and signing in to it.
@@ -376,7 +376,7 @@ MIT license for the whole repository, including schema fragments, manual steps, 
 
 ## Appendix: draft settings for the original notes
 
-Draft key names covering every setting in `docs/notes/`, following [Settings file shape](#settings-file-shape). They move to `docs/examples/` once schemas exist.
+Draft key names for the settings in `docs/notes/` that settle does not implement yet, following [Settings file shape](#settings-file-shape). Each step moves the keys it implements from here to `docs/examples/`, so the drafts and the examples together cover the notes. Rationale: each key's value has one home, and the examples' home is tested.
 
 **windows-machine**
 
@@ -399,19 +399,12 @@ Draft key names covering every setting in `docs/notes/`, following [Settings fil
     "internetPrintingClient": false,
     "workFoldersClient": false
   },
-  "startupApps": { "windowsSecurityNotificationIcon": false },
   "windowsSecurity": {
     "informationalNotifications": false,
     "cloudDeliveredProtection": false,
     "automaticSampleSubmission": false
   },
   "systemAccounts": {
-    "regionalFormat": {
-      "shortDate": "yyyy-MM-dd",
-      "longDate": "dddd, dd MMMM yyyy",
-      "shortTime": "HH:mm",
-      "longTime": "HH:mm:ss"
-    },
     "inputLanguageHotkeys": {
       "switchInputLanguage": false,
       "switchKeyboardLayout": false
@@ -447,13 +440,12 @@ Draft key names covering every setting in `docs/notes/`, following [Settings fil
     "remindersAndVoipCallsOnLockScreen": false
   },
   "clipboard": { "suggestedActions": false },
-  "autoPlay": false,
   "lockScreen": {
     "background": "picture",
     "backgroundOnSignInScreen": false
   },
   "start": { "recentlyAddedApps": false },
-  "taskbar": { "search": "hide", "taskView": false, "widgets": false },
+  "taskbar": { "search": "hide", "taskView": false },
   "shareAcrossDevices": false,
   "startupApps": { "microsoftEdge": false },
   "gameBar": { "openWithController": false },
@@ -471,12 +463,6 @@ Draft key names covering every setting in `docs/notes/`, following [Settings fil
     "recentFiles": false,
     "frequentFolders": false,
     "accountFiles": false
-  },
-  "regionalFormat": {
-    "shortDate": "yyyy-MM-dd",
-    "longDate": "dddd, dd MMMM yyyy",
-    "shortTime": "HH:mm",
-    "longTime": "HH:mm:ss"
   },
   "inputLanguageHotkeys": {
     "switchInputLanguage": false,
@@ -513,7 +499,6 @@ Draft key names covering every setting in `docs/notes/`, following [Settings fil
     },
     "addresses": { "saveAndFill": false, "fillSignUpForms": false },
     "memberships": { "saveAndFill": false },
-    "doNotTrack": true,
     "navigationErrors": { "useWebService": false, "suggestSimilarSites": false },
     "tabOrganization": false,
     "search": { "engines": { "google": false, "yahoo": false, "duckDuckGo": false } },
@@ -545,14 +530,12 @@ Draft key names covering every setting in `docs/notes/`, following [Settings fil
     "passwords": { "offerToSave": false, "signInAutomatically": false, "breachWarnings": false },
     "payments": { "saveAndFill": false, "allowSitesToCheck": false },
     "addresses": { "saveAndFill": false },
-    "doNotTrack": true,
     "siteSettings": { "location": "block" },
     "preloadPages": false,
     "search": {
       "defaultEngine": "bing",
       "engines": { "google": false, "yahoo": false, "duckDuckGo": false, "yandex": false }
-    },
-    "extensions": { "googleDocsOffline": false }
+    }
   }
 }
 ```
@@ -567,7 +550,6 @@ Notes on the drafts:
 
 To verify when implementing (current beliefs, not findings):
 
-- Whether the sign-in screen shows the formats in `HKU\.DEFAULT`. Programs that run as LocalSystem do.
 - Scope: the lock screen background on the sign-in screen.
 - Overlap: `windowsFeatures.mediaFeatures` and `optionalFeatures.windowsMediaPlayerLegacy` may control the same component. Turning off Edge's startup boost also removed Edge's startup entry, which `windows-user` `startupApps.microsoftEdge` turns off.
 - Likely not direct: `lockScreen.background`.
