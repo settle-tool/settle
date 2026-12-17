@@ -4,6 +4,8 @@ on:
   push:
     branches: [master]
   pull_request:
+  # Started by hand on any branch, so work gets CI and its binaries without a pull request.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -37,7 +39,8 @@ jobs:
           SETTLE_DISPOSABLE_ENVIRONMENT: '1'
 
   # Publishes the binary that users run, with Native AOT, then runs the fast tier against it: trimming can break what works
-  # on regular .NET, such as reading the manual steps from the embedded schemas.
+  # on regular .NET, such as reading the manual steps from the embedded schemas. The binary is kept as a downloadable
+  # artifact, so every run leaves something to try.
   publish:
     strategy:
       fail-fast: false
@@ -57,3 +60,8 @@ jobs:
         env:
           SETTLE_DISPOSABLE_ENVIRONMENT: '1'
           SETTLE_BINARY: ${{ github.workspace }}/publish/settle.exe
+      - uses: actions/upload-artifact@v7
+        with:
+          name: settle-${{ matrix.rid }}
+          path: publish/settle.exe
+          if-no-files-found: error
