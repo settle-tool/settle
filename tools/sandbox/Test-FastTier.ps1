@@ -13,13 +13,21 @@ installed there by copying them, so the sandbox tests this PC's version. Otherwi
 
 Nothing runs on this PC except the build. Safe to rerun: each run starts from an empty work folder.
 
+.PARAMETER Method
+Runs only the tests with these method names, which may start or end with a wildcard (*). The whole fast tier takes
+minutes in the sandbox, so run what a change needs.
+
 .PARAMETER Property
 MSBuild properties for dotnet publish, for example WarningsNotAsErrors=NU1903.
+
+.EXAMPLE
+tools\sandbox\Test-FastTier.ps1 -Method Chrome_*, Edge_doNotTrack
 
 .EXAMPLE
 tools\sandbox\Test-FastTier.ps1 -Property WarningsNotAsErrors=NU1903
 #>
 param(
+    [string[]] $Method = @(),
     [string[]] $Property = @()
 )
 $ErrorActionPreference = 'Stop'
@@ -63,6 +71,7 @@ reg add "HKLM\SOFTWARE\WOW6432Node\Google\Update\Clients\{8A69D345-D564-463c-AFF
     $installChrome = $chromeFolder = ''
     $filter = '-trait- "Browser=Chrome"'
 }
+foreach ($name in $Method) { $filter += " -method `"*.$name`"" }
 
 # The marker is set only inside the sandbox. The sandbox shuts itself down when the tests finish.
 Set-Content -Encoding ascii (Join-Path $results 'run.cmd') @"
