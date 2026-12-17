@@ -199,7 +199,7 @@ Removing an extension counts as a change that syncs in any signed-in profile, so
 {
   "$schema": "https://settle-tool.github.io/schemas/edge/v1.json",
   "browser": { "startupBoost": false, "backgroundApps": false },
-  "profile": { "doNotTrack": true, "smartScreen": false }
+  "profile": { "doNotTrack": true, "tabOrganization": false }
 }
 ```
 
@@ -340,17 +340,17 @@ Milestones are ordered by risk, not by file type and write path. Edge and Chrome
 
 ### From here to the original notes
 
-Steps 1 to 8 are done. They proved each mechanism with 14 of the settings drafted in the [appendix](#appendix-draft-settings-for-the-original-notes); the steps below cover the rest. With the mechanisms known, they are ordered by how soon settle becomes useful, and the settings with the most unknowns come last.
+Steps 1 to 9 are done. Steps 1 to 8 proved each mechanism with 14 of the settings drafted in the [appendix](#appendix-draft-settings-for-the-original-notes); the steps below cover the rest. With the mechanisms known, they are ordered by how soon settle becomes useful, and the settings with the most unknowns come last.
 
 The goal is that every line in `docs/notes/` is one of: applied by settle, listed by settle with manual steps, recorded as unsupported with the reason, or a one-off action. The proof is the maintainer applying their own files on a real PC, with nothing left over except manual settings.
 
-9. **Triage.** One light pass over every drafted key on the current build and browser versions: does the setting still exist, can its value be read without the UI, and which write path looks likely? Keys for settings that are gone or unreadable leave the appendix and join the list of unsupported settings. Full evidence (Process Monitor, policies, `automationId`) waits for the step that implements the setting. Rationale: the notes are older than the current builds, and finding out late that a group is gone wastes its design.
+9. **Triage.** One light pass over every drafted key on the current build and browser versions: does the setting still exist, can its value be read without the UI, and which write path looks likely? Keys for settings that are gone or unreadable leave the appendix and join the list of unsupported settings. Full evidence (Process Monitor, policies, `automationId`) waits for the step that implements the setting. Rationale: the notes are older than the current builds, and finding out late that a group is gone wastes its design. Results: [Triage results](#triage-results) and [Unsupported settings](#unsupported-settings).
 10. **Usable early.** CI keeps the published binaries as downloadable artifacts and can be started by hand on any branch. `docs/examples/` starts with one file per file type, holding only implemented keys; a test validates them, and every later step adds its keys. From here on, each step leaves something the maintainer can run.
-11. **`windows-user` toggles.** `ads`, `notifications`, `clipboard`, `start`, `taskbar.search` and `taskbar.taskView`, `shareAcrossDevices`, `gameBar`, `feedback`, `activityHistory`, `search`, `appPermissions`, and `fileExplorer`. Most are expected to be plain registry values. The first one that needs it adds the Explorer restart, because `--allow-explorer-restart` is accepted today but does nothing, and the report that a restart or sign-out is needed.
-12. **The rest of `windows-user`.** `inputLanguageHotkeys`, the second batch, together with `systemAccounts.inputLanguageHotkeys`; `startupApps.microsoftEdge`, found by prefix; `windowsSecurity.accountProtectionNotifications`; and `lockScreen`, which is not direct.
-13. **The rest of `windows-machine`.** `optionalFeatures` and `windowsFeatures`, which share one mechanism for adding and removing Windows components and report when a restart is needed; then `windowsSecurity`. Removing a component is direct, but adding it again may need a download, so restore is designed here too. Last, `newUserAccounts.regionalFormat`, which reuses the system accounts' code on the Default profile's hive and is tested by creating an account and signing in to it.
+11. **`windows-user` toggles.** `ads`, `notifications`, `clipboard`, `start`, `taskbar.search` and `taskbar.taskView`, `shareAcrossDevices`, `gameBar`, `feedback`, `activityHistory`, `search`, `appPermissions`, and `fileExplorer`. Triage found most of them to be plain registry values. Windows Sandbox hides the controls for `ads` (except `ads.start`), `clipboard`, `gameBar`, `activityHistory`, and `appPermissions`, so finding where those are stored comes first, in a VM with a Pro install; any that turns out unreadable joins the unsupported settings. The first one that needs it adds the Explorer restart, because `--allow-explorer-restart` is accepted today but does nothing, and the report that a restart or sign-out is needed.
+12. **The rest of `windows-user`.** `inputLanguageHotkeys`, the second batch, together with `systemAccounts.inputLanguageHotkeys`; `startupApps.microsoftEdge`, found by prefix, whose startup entry Edge's own startup boost switch also adds and removes; and `lockScreen`, which is not direct, and whose background choice Windows Sandbox greys out because Windows there is not activated.
+13. **The rest of `windows-machine`.** `optionalFeatures` and `windowsFeatures`, which share one mechanism for adding and removing Windows components and report when a restart is needed; then `windowsSecurity`, which now includes account protection notifications, because triage found them stored for the whole machine. Windows Sandbox has no Windows Security app, so its notification switches need a VM. Removing a component is direct, but adding it again may need a download, so restore is designed here too. Last, `newUserAccounts.regionalFormat`, which reuses the system accounts' code on the Default profile's hive and is tested by creating an account and signing in to it.
 14. **Chrome.** Browser-wide settings, then the profile's ordinary preferences, then whatever is integrity-protected. Chrome comes before Edge because direct edits work while it syncs.
-15. **Edge.** The keys shared with Chrome, then Edge's own. While Edge syncs settings, most of them go through its page (see [Browsers](#browsers)), so before the second such setting they share one browser session instead of a launch each.
+15. **Edge.** First, check signed in the Wallet settings that a signed-out profile does not show (see [Triage results](#triage-results)); any still missing becomes unsupported. Then the keys shared with Chrome, then Edge's own. While Edge syncs settings, most of them go through its page (see [Browsers](#browsers)), so before the second such setting they share one browser session instead of a launch each.
 16. **Search engines**, in both browsers. They come last because they live in a SQLite database, which nothing else needs.
 
 Not needed for this goal, so they come after it: the first public release (code signing, winget, a README, publishing the schemas), the UI test tier, and verification records. Until the schemas are published, moving a key between file types stays free.
@@ -390,23 +390,21 @@ Draft key names covering every setting in `docs/notes/`, following [Settings fil
     "mathRecognizer": false,
     "printManagement": false,
     "stepsRecorder": false,
-    "wmic": false,
     "windowsMediaPlayerLegacy": false,
-    "windowsPowerShellIse": false,
-    "wordPad": false
+    "windowsPowerShellIse": false
   },
   "windowsFeatures": {
     "netFramework4AdvancedServices": false,
     "mediaFeatures": false,
     "internetPrintingClient": false,
-    "windowsPowerShell2": false,
     "workFoldersClient": false
   },
   "startupApps": { "windowsSecurityNotificationIcon": false },
   "windowsSecurity": {
     "informationalNotifications": false,
     "cloudDeliveredProtection": false,
-    "automaticSampleSubmission": false
+    "automaticSampleSubmission": false,
+    "accountProtectionNotifications": false
   },
   "systemAccounts": {
     "regionalFormat": {
@@ -455,15 +453,11 @@ Draft key names covering every setting in `docs/notes/`, following [Settings fil
     "background": "picture",
     "backgroundOnSignInScreen": false
   },
-  "start": {
-    "layout": "morePins",
-    "recentlyAddedApps": false
-  },
-  "taskbar": { "search": false, "taskView": false, "widgets": false },
+  "start": { "recentlyAddedApps": false },
+  "taskbar": { "search": "hide", "taskView": false, "widgets": false },
   "shareAcrossDevices": false,
   "startupApps": { "microsoftEdge": false },
   "gameBar": { "openWithController": false },
-  "windowsSecurity": { "accountProtectionNotifications": false },
   "feedback": { "frequency": "never" },
   "activityHistory": { "storeOnDevice": false },
   "search": {
@@ -476,7 +470,7 @@ Draft key names covering every setting in `docs/notes/`, following [Settings fil
     "openTo": "thisPc",
     "recentFiles": false,
     "frequentFolders": false,
-    "officeComFiles": false
+    "accountFiles": false
   },
   "regionalFormat": {
     "shortDate": "yyyy-MM-dd",
@@ -498,20 +492,19 @@ Draft key names covering every setting in `docs/notes/`, following [Settings fil
   "$schema": "https://settle-tool.github.io/schemas/edge/v1.json",
   "browser": {
     "startupBoost": false,
-    "backgroundApps": false
+    "backgroundApps": false,
+    "smartScreen": false,
+    "typoProtection": false
   },
   "profile": {
     "ads": {
       "newTabPage": false,
       "shopping": false,
-      "copilotShopping": false,
-      "discover": false,
-      "nonprofitCauses": false,
       "rewards": false,
       "buyNowPayLater": false
     },
     "windowsIntegration": { "shareBrowsingData": false },
-    "passwords": { "offerToSave": false, "saveAutomatically": false, "autofill": false },
+    "passwords": { "offerToSave": false, "autofill": false },
     "payments": {
       "saveAndFill": false,
       "saveAutomatically": false,
@@ -521,10 +514,7 @@ Draft key names covering every setting in `docs/notes/`, following [Settings fil
     "addresses": { "saveAndFill": false, "fillSignUpForms": false },
     "memberships": { "saveAndFill": false },
     "doNotTrack": true,
-    "smartScreen": false,
-    "typoProtection": false,
     "navigationErrors": { "useWebService": false, "suggestSimilarSites": false },
-    "findOnPage": { "relatedMatches": false },
     "tabOrganization": false,
     "search": { "engines": { "google": false, "yahoo": false, "duckDuckGo": false } },
     "addressBar": {
@@ -532,23 +522,9 @@ Draft key names covering every setting in `docs/notes/`, following [Settings fil
       "localSuggestions": true,
       "searchFilters": false
     },
-    "sidebar": {
-      "alwaysShow": false,
-      "personalizeTopSites": false,
-      "appNotifications": false,
-      "copilot": {
-        "showButton": false,
-        "openAutomatically": false,
-        "pageContentAccess": false
-      },
-      "search": { "openAutomatically": false },
-      "games": { "openAutomatically": false, "pageUrlAccess": false },
-      "microsoft365": { "openAutomatically": false },
-      "outlook": { "openAutomatically": false }
-    },
+    "copilot": { "showButton": false, "pageContentAccess": false },
     "newTabPage": {
       "quickLinks": false,
-      "weather": false,
       "content": false,
       "preload": false
     },
@@ -570,7 +546,6 @@ Draft key names covering every setting in `docs/notes/`, following [Settings fil
     "payments": { "saveAndFill": false, "allowSitesToCheck": false },
     "addresses": { "saveAndFill": false },
     "doNotTrack": true,
-    "adPrivacy": { "adTopics": false, "siteSuggestedAds": false, "adMeasurement": false },
     "siteSettings": { "location": "block" },
     "preloadPages": false,
     "search": {
@@ -584,16 +559,18 @@ Draft key names covering every setting in `docs/notes/`, following [Settings fil
 
 Notes on the drafts:
 
-- The notes don't say which items under "Print and Document Services" were removed. On a PC set up from them, all three are off; on a build 26300 PC where Media Features and Work Folders Client are still on, only Internet Printing Client is on. So the draft names that one, and triage confirms it against a clean install.
+- Of "Print and Document Services", only Internet Printing Client is on by default (see [Triage results](#triage-results)), so the draft names that one.
 - Edge's new tab page "Layout: Custom" follows from changing its options, so it is not a setting.
-- Chrome's ad privacy settings control how websites target ads, not ads from Google, so they are `adPrivacy`, not `ads`.
+- `taskbar.search` offers four choices (Hide, Search icon only, Search icon and label, Search box), so its value is a string, not a boolean.
+- `fileExplorer.accountFiles` was `officeComFiles`; the option now reads "Include account-based insights, recent, favorite, and recommended files".
+- Edge's Copilot switches moved from the sidebar to their own page, `edge://settings/ai`, so `copilot` is a group of its own. Edge keeps SmartScreen and typo protection in `Local State`, so they are browser-wide.
 
 To verify when implementing (current beliefs, not findings):
 
 - Whether the sign-in screen shows the formats in `HKU\.DEFAULT`. Programs that run as LocalSystem do.
-- Scope: account protection notifications (believed per-user), the lock screen background on the sign-in screen, and Edge's protected content IDs (possibly browser-wide).
-- Overlap: `windowsFeatures.mediaFeatures` and `optionalFeatures.windowsMediaPlayerLegacy` may control the same component.
-- Likely not direct: `lockScreen.background`. Edge's new tab page settings may be unreadable, which would make them unsupported.
+- Scope: the lock screen background on the sign-in screen.
+- Overlap: `windowsFeatures.mediaFeatures` and `optionalFeatures.windowsMediaPlayerLegacy` may control the same component. Turning off Edge's startup boost also removed Edge's startup entry, which `windows-user` `startupApps.microsoftEdge` turns off.
+- Likely not direct: `lockScreen.background`.
 - Edge's Windows startup entry has a hashed value name, so it must be found by prefix.
 
 Findings for settings not implemented yet:
@@ -601,5 +578,108 @@ Findings for settings not implemented yet:
 - Defender's cloud-delivered protection and sample submission look direct, though Microsoft's documentation says Tamper Protection blocks changes to the first. In Windows Sandbox (build 26100) with Defender enabled, up to date, and tamper-protected, an elevated `Set-MpPreference` changed both, while event 5013 recorded Tamper Protection blocking the same call for real-time protection. Their values are `SpyNetReporting` and `SubmitSamplesConsent` under `HKLM\SOFTWARE\Microsoft\Windows Defender\Spynet`, which any account can read; writing the first there directly was denied, even to LocalSystem. The policy `SpynetReporting` took effect despite Tamper Protection.
 - `lockScreen.backgroundOnSignInScreen` is not direct. In Windows Sandbox (build 26100), the toggle's value is `HideLogonBackgroundImage` in the account's `AnyoneRead\LockScreen` key under `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\SystemProtectedUserData`, and an elevated write there was denied. The toggle's ID is `SystemSettings_Personalize_LogonScreenBackgroundUseColor_ToggleSwitch`; the sandbox greys it out, so flipping it is untested.
 - Chrome's `search.defaultEngine` looks manual. Chrome 159 stores a choice other than the default in `default_search_provider_data.template_url_data` in `Secure Preferences`, which is integrity-protected, and stores nothing for the default, so check can read it. In its dialog, the radio buttons have no names, and selecting or invoking them through UI Automation does nothing; only a real mouse click did, which settle does not send.
-- Build 26300 no longer lists Windows PowerShell 2.0 among its features, so `windowsFeatures.windowsPowerShell2` may have nothing left to turn off on current builds.
-- Windows Security's informational notifications: administrators can write `HKLM\SOFTWARE\Microsoft\Windows Defender Security Center\Notifications`, so this looks direct too. The effect of `DisableEnhancedNotifications` there is not observed.
+- Windows Security's informational notifications: administrators can write `HKLM\SOFTWARE\Microsoft\Windows Defender Security Center\Notifications`, so this looks direct too. On the build 26300 PC, where the machine notes were applied, that key holds `DisableEnhancedNotifications = 1`, and its sibling `Virus and threat protection` holds `SummaryNotificationDisabled`, `NoActionNotificationDisabled`, and `FilesBlockedNotificationDisabled`, all 1. Which switch writes which is not observed.
+
+### Triage results
+
+Step 9, December 2026, kept light: where a setting is stored was seen by turning its control through UI Automation and diffing the registry or the browser's preference files, without Process Monitor. Windows rows come from Windows Sandbox, build 26100.10251 (24H2, Enterprise), unless they say build 26300: that is a PC on build 26300.10251 (26H2, Pro), queried read-only, whose Settings app registers each setting under `HKLM\SOFTWARE\Microsoft\SystemSettings\SettingId`. Browser rows come from Edge 159.0.4402.55 and Chrome 159.0.8154.107 in the sandbox, signed out. "Absent" means a clean install stores nothing until the setting is changed. "Direct" means writing the stored value looks enough; whether a running program notices is for the step that implements it.
+
+**windows-machine**
+
+| Key | Exists | Stored | Path |
+|---|---|---|---|
+| `optionalFeatures.*` | Yes: capabilities `Microsoft.Wallpapers.Extended`, `Hello.Face`, `Browser.InternetExplorer`, `MathRecognizer`, `Print.Management.Console`, `App.StepsRecorder` (deprecated), `Media.WindowsMediaPlayer`, and `Microsoft.Windows.PowerShell.ISE` are in build 26300's feature-on-demand catalog | Capability state, through the DISM API (elevated) | Direct; adding one back downloads it |
+| `windowsFeatures.*` | Yes: `NetFx4-AdvSrvs`, `MediaPlayback`, `Printing-Foundation-InternetPrinting-Client`, `WorkFolders-Client` | Feature state, readable unelevated through `Win32_OptionalFeature` | Direct |
+| `windowsSecurity.informationalNotifications` | Not checked: the sandbox has no Windows Security app | See the findings above | Direct |
+| `windowsSecurity.accountProtectionNotifications` | Build 26300: `SecurityHealthAgent.dll` reads `DisableNotifications`, `DisableWindowsHelloNotifications`, and `DisableDynamiclockNotifications` under `HKLM\SOFTWARE\Microsoft\Windows Defender Security Center\Account protection` | That key, for the whole machine, so the key moved here from `windows-user`, tentatively: on the build 26300 PC the key exists but holds no values, though its other Windows Security notifications are off | Likely direct |
+| `systemAccounts.inputLanguageHotkeys` | Yes | `HKU\.DEFAULT\Keyboard Layout\Toggle`: `Hotkey`, `Language Hotkey`, `Layout Hotkey` (3 = not assigned); absent | Direct |
+| `newUserAccounts.regionalFormat` | Yes | The Default profile's hive, `C:\Users\Default\NTUSER.DAT`, loaded with `RegLoadKey` (`reg load`) as an administrator; a clean install's hive has no `Control Panel\International` | Direct |
+
+Feature defaults, from build 26100's package manifests: Print and Document Services, Internet Printing Client, Microsoft Print to PDF, Media Features, and Work Folders Client are on; LPD Print Service, LPR Port Monitor, and XPS Services are off. The default of .NET Framework 4.8 Advanced Services was not found.
+
+**windows-user**
+
+| Key | Exists | Stored | Path |
+|---|---|---|---|
+| `ads.start` | Yes | `Explorer\Advanced` `Start_IrisRecommendations`; absent | Direct |
+| `ads.lockScreen`, `ads.search`, `ads.settingsApp`, `ads.tips`, `ads.finishSetup`, `ads.welcomeExperience` | Build 26300 registers them (`LockScreenOverlayEnabled`, `Search_DynamicSearchBox`, `EnableSuggestionsInSettings`, `WindowsTipEnabled`, `SoftLandingEnabled`, `ScoobeEnabled`); the sandbox hides them, also with its region set to the United States | Not observed. The handlers' strings point at `ContentDeliveryManager` values, `UserProfileEngagement\ScoobeSystemSettingEnabled`, and `SearchSettings` | Likely direct |
+| `notifications.onLockScreen` | Yes | `Notifications\Settings` `NOC_GLOBAL_SETTING_ALLOW_TOASTS_ABOVE_LOCK` and `PushNotifications` `LockScreenToastEnabled`; absent | Direct |
+| `notifications.remindersAndVoipCallsOnLockScreen` | Yes | `Notifications\Settings` `NOC_GLOBAL_SETTING_ALLOW_CRITICAL_TOASTS_ABOVE_LOCK`; absent | Direct |
+| `clipboard.suggestedActions` | Build 26300 registers it; the sandbox hides it; Microsoft deprecated suggested actions in December 2024 | Not observed; likely `SmartActionPlatform\SmartClipboard` `Disabled` | Likely direct |
+| `lockScreen.background` | Yes, but greyed out: Windows in the sandbox is not activated | Not observed | Unknown |
+| `start.recentlyAddedApps` | Yes | `Start` `ShowRecentList`; absent | Direct |
+| `taskbar.search` | Yes | `Search` `SearchboxTaskbarMode`: 0 hide, 1 icon, 3 icon and label, 2 box (stock) | Direct |
+| `taskbar.taskView` | Yes | `Explorer\Advanced` `ShowTaskViewButton`; absent | Direct |
+| `shareAcrossDevices` | Yes, now under Apps, Advanced app settings | `CDP` `RomeSdkChannelUserAuthzPolicy` and `CdpSessionUserAuthzPolicy`: 0 off, 1 my devices (stock), 2 everyone nearby | Direct |
+| `startupApps.microsoftEdge` | Yes | A `Run` value `MicrosoftEdgeAutoLaunch_` plus a hash, which Edge's startup boost switch adds and removes | Direct |
+| `gameBar.openWithController` | Build 26300 registers it; the sandbox has no Game Bar | Not observed; likely `GameBar` `UseNexusForGameBarEnabled` | Likely direct |
+| `feedback.frequency` | Yes | `Siuf\Rules` `NumberOfSIUFInPeriod` and `PeriodInNanoSeconds`; never is 0 without a period, automatic is both absent | Direct |
+| `activityHistory.storeOnDevice` | Build 26300 registers it, in `Windows.Data.Activities.dll`; the sandbox has no Activity history page | Not found: the handler names no registry value | Unknown |
+| `search.*` | Yes | `SearchSettings` `IsMSACloudSearchEnabled`, `IsAADCloudSearchEnabled`, `IsDeviceSearchHistoryEnabled`; absent | Direct |
+| `appPermissions.unpairedDevices` | Build 26300 registers it; the sandbox has no Other devices page | Not observed; likely `CapabilityAccessManager\ConsentStore\bluetoothSync` `Value` (`Allow` on build 26300) | Likely direct |
+| `fileExplorer.*` | Yes | `Explorer\Advanced` `LaunchTo` (1 This PC, absent Home); `Explorer` `ShowRecent`, `ShowFrequent`, `ShowCloudFilesInQuickAccess`; absent | Direct |
+| `inputLanguageHotkeys` | Yes | `Keyboard Layout\Toggle`, as for the system accounts; absent | Direct |
+
+Registry paths above are under `HKCU\Software\Microsoft\Windows\CurrentVersion` unless they start with `Siuf` or `GameBar` (under `HKCU\Software\Microsoft`) or `Keyboard Layout` (under `HKCU`).
+
+**edge**
+
+| Key | Stored | File |
+|---|---|---|
+| `browser.startupBoost` | `startup_boost.enabled` | Local State |
+| `browser.backgroundApps` | `background_mode.enabled` | Local State |
+| `browser.smartScreen` | `smartscreen.enabled`, mirrored in `HKCU\Software\Microsoft\Edge\SmartScreenEnabled` | Local State |
+| `browser.typoProtection` | `typosquatting.enabled` | Local State |
+| `ads.newTabPage` | "Show sponsored links" on the new tab page, a web page whose settings write `ntp.*` preferences; which ones mean this switch is unclear | Preferences |
+| `ads.shopping` | `edge_shopping_assistant_enabled` | Preferences |
+| `ads.rewards` | `edge_rewards.show` | Preferences |
+| `windowsIntegration.shareBrowsingData` | `local_browser_data_share.enabled` | Preferences |
+| `passwords.offerToSave` | `credentials_enable_service` ("Ask to save passwords and passkeys") | Preferences |
+| `passwords.autofill` | `credentials_enable_autofill_passwords`; turning it off also turned off `credentials_enable_autosignin` | Preferences |
+| `payments.saveAndFill` | `autofill.credit_card_enabled` | Preferences |
+| `addresses.saveAndFill` | `autofill.profile_enabled` ("Save and autofill addresses") | Preferences |
+| `navigationErrors.useWebService` | `resolve_navigation_errors_use_web_service.enabled` | Preferences |
+| `navigationErrors.suggestSimilarSites` | `alternate_error_pages.enabled` | Preferences |
+| `tabOrganization` | `edge_tab_services_enabled` | Preferences |
+| `addressBar.searchAndSiteSuggestions` | Not found: the switch exists, but no profile preference changed; the one `Local State` value that did, `user_experience_metrics.reporting_keystrokes_omnibox_telemetry_enabled`, may be unrelated | Unknown |
+| `addressBar.localSuggestions` | `localsuggest.enabled` | Preferences |
+| `addressBar.searchFilters` | `omnibox.scope_search_enabled` | Preferences |
+| `copilot.showButton` | `browser.show_discover_toolbar_button` and `browser.show_toolbar_edge_generic_sidebar_button` ("Show Copilot button in toolbar") | Preferences |
+| `copilot.pageContentAccess` | Not observed: "Allow Copilot to read context clues on the web" is greyed out until sign-in | Unknown |
+| `newTabPage.quickLinks` | `ntp.quick_links_options` | Preferences |
+| `newTabPage.content` | Not observed; likely `ntp.news_feed_display`, under "Feed layout" | Preferences |
+| `newTabPage.preload` | `ntp.enable_prerender` | Preferences |
+| `siteSettings.protectedContentIds` | `profile.default_content_setting_values.protected_media_identifier`, so it is per profile | Preferences |
+
+A signed-out profile does not show `payments.saveAutomatically`, `payments.expressCheckout`, `payments.allowSitesToCheck`, `addresses.fillSignUpForms`, or `memberships.saveAndFill`, and greys out `ads.buyNowPayLater`. `msedge.dll` still names their likely preferences (`edge_wallet.wallet_checkout_enabled`, `payments.can_make_payment_enabled`, `autofill.autostuff_enabled`, `autofill.memberships_enabled`, `autofill.bnpl_enabled`). Step 15 checks them signed in. None of Edge's drafted keys is integrity-protected. All look direct while settings sync is off.
+
+**chrome**
+
+| Key | Stored | File |
+|---|---|---|
+| `browser.backgroundApps` | `background_mode.enabled` | Local State |
+| `signIn` | `signin.allowed_on_next_startup`, applied at the next start | Preferences |
+| `addressBar.improveSearchSuggestions` | `search.suggest_enabled` | Preferences |
+| `passwords.offerToSave` | `credentials_enable_service` | Preferences |
+| `passwords.signInAutomatically` | `credentials_enable_autosignin` | Preferences |
+| `passwords.breachWarnings` | `profile.password_manager_leak_detection` | Preferences |
+| `payments.saveAndFill` | `autofill.credit_card_enabled` | Preferences |
+| `payments.allowSitesToCheck` | `payments.can_make_payment_enabled` | Preferences |
+| `addresses.saveAndFill` | `autofill.profile_enabled` | Preferences |
+| `siteSettings.location` | Not observed; likely `profile.default_content_setting_values.geolocation` | Preferences |
+| `preloadPages` | `net.network_prediction_options`: 2 off, 0 standard (stock) | Preferences |
+
+None of Chrome's drafted keys is integrity-protected except `search.defaultEngine` and `extensions.googleDocsOffline`. All look direct.
+
+### Unsupported settings
+
+Gone from the current builds, so settle does not offer them; the notes' lines for them are recorded here instead. None of the drafted settings turned out unreadable, though `activityHistory.storeOnDevice` and Edge's `addressBar.searchAndSiteSuggestions` may yet.
+
+- `windows-machine` `optionalFeatures.wmic` and `optionalFeatures.wordPad`: Microsoft lists both as removed from Windows 11 24H2 and later. Build 26300's feature-on-demand catalog has no WordPad, and its conditions remove WMIC.
+- `windows-machine` `windowsFeatures.windowsPowerShell2`: removed from Windows 11 24H2 in August 2025 (Microsoft's list of removed features). Build 26300 no longer lists it among its features.
+- `windows-user` `start.layout`: the current Start menu, on both builds, has no layout choice. "Layout options" switches (Pinned, Recent, All) and "Start menu size" replaced it.
+- `edge` `ads.discover`, `ads.nonprofitCauses`, and `findOnPage.relatedMatches`: Edge 159 has no label for them and shows them on no page.
+- `edge` `passwords.saveAutomatically`: Edge 159's password settings have only "Ask to save passwords and passkeys" and "Autofill passwords and passkeys".
+- `edge` `sidebar.*`, except the Copilot button and page access, which moved to `copilot`, and `ads.copilotShopping`, which was on the sidebar's Copilot page: Edge retired the sidebar's apps in version 149, as Edge 159's own notice says. Its sidebar page is empty, and searching Edge's settings for "sidebar" finds nothing.
+- `edge` `newTabPage.weather`: the new tab page's settings have no weather switch.
+- `chrome` `adPrivacy.*`: Chrome 159's ad privacy pages open the main settings page instead, and its resources have no "Ad topics", "Site-suggested ads", or "Ad measurement" label.
