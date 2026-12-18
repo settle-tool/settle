@@ -9,6 +9,7 @@
   "autoPlay": false,
   "taskbar": { "search": false, "taskView": false, "widgets": false },
   "shareAcrossDevices": false,
+  "feedback": { "frequency": "never" },
   "search": {
     "microsoftAccountContent": false,
     "workOrSchoolContent": false,

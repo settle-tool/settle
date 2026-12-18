@@ -13,6 +13,7 @@ public class RegistrySettingTests
     const string Toasts = @"Notifications\Settings NOC_GLOBAL_SETTING_ALLOW_TOASTS_ABOVE_LOCK";
     const string CriticalToasts = @"Notifications\Settings NOC_GLOBAL_SETTING_ALLOW_CRITICAL_TOASTS_ABOVE_LOCK";
     const string LockScreenToasts = "PushNotifications LockScreenToastEnabled";
+    const string Siuf = @"HKCU\Software\Microsoft\Siuf\Rules ";
 
     /// <summary>Each value, and what Windows stores for it, which is what settle writes.</summary>
     public static TheoryData<string, string, string> Written => new()
@@ -40,6 +41,11 @@ public class RegistrySettingTests
         { "shareAcrossDevices", "false", "CDP RomeSdkChannelUserAuthzPolicy=0, CDP CdpSessionUserAuthzPolicy=0" },
         { "shareAcrossDevices", "\"myDevicesOnly\"", "CDP RomeSdkChannelUserAuthzPolicy=1, CDP CdpSessionUserAuthzPolicy=1" },
         { "shareAcrossDevices", "\"everyoneNearby\"", "CDP RomeSdkChannelUserAuthzPolicy=2, CDP CdpSessionUserAuthzPolicy=2" },
+        { "feedback.frequency", "\"automatically\"", $"{Siuf}NumberOfSIUFInPeriod=-, {Siuf}PeriodInNanoSeconds=-" },
+        { "feedback.frequency", "\"always\"", $"{Siuf}NumberOfSIUFInPeriod=-, {Siuf}PeriodInNanoSeconds=q100000000" },
+        { "feedback.frequency", "\"onceADay\"", $"{Siuf}NumberOfSIUFInPeriod=1, {Siuf}PeriodInNanoSeconds=q864000000000" },
+        { "feedback.frequency", "\"onceAWeek\"", $"{Siuf}NumberOfSIUFInPeriod=1, {Siuf}PeriodInNanoSeconds=q6048000000000" },
+        { "feedback.frequency", "\"never\"", $"{Siuf}NumberOfSIUFInPeriod=0, {Siuf}PeriodInNanoSeconds=-" },
     };
 
     /// <summary>What applies where Windows stores nothing, as on a new account.</summary>
@@ -54,6 +60,7 @@ public class RegistrySettingTests
         { "search.workOrSchoolContent", "true" },
         { "search.deviceHistory", "true" },
         { "shareAcrossDevices", "false" },
+        { "feedback.frequency", "\"automatically\"" },
     };
 
     /// <summary>Other states Windows leaves, and the value Settings shows for them.</summary>
@@ -78,6 +85,11 @@ public class RegistrySettingTests
         { "shareAcrossDevices", "CDP RomeSdkChannelUserAuthzPolicy=0, CDP CdpSessionUserAuthzPolicy=2" },
         { "shareAcrossDevices", "CDP CdpSessionUserAuthzPolicy=0" },
         { "shareAcrossDevices", "CDP RomeSdkChannelUserAuthzPolicy=3" },
+        { "feedback.frequency", $"{Siuf}NumberOfSIUFInPeriod=1" },
+        { "feedback.frequency", $"{Siuf}PeriodInNanoSeconds=q864000000000" },
+        { "feedback.frequency", $"{Siuf}NumberOfSIUFInPeriod=2, {Siuf}PeriodInNanoSeconds=q864000000000" },
+        { "feedback.frequency", $"{Siuf}NumberOfSIUFInPeriod=1, {Siuf}PeriodInNanoSeconds=q100000000" },
+        { "feedback.frequency", $"{Siuf}PeriodInNanoSeconds=1" },
     };
 
     const string ExplorerPolicy = @"Software\Policies\Microsoft\Windows\Explorer ";
@@ -97,6 +109,7 @@ public class RegistrySettingTests
         { "start.recentlyAddedApps", $"HKLM\\{ExplorerPolicy}HideRecentlyAddedApps=1", "false" },
         { "start.recentlyAddedApps", $"HKCU\\{ExplorerPolicy}HideRecentlyAddedApps=1", "false" },
         { "shareAcrossDevices", @"HKLM\SOFTWARE\Policies\Microsoft\Windows\System EnableCdp=0", "false" },
+        { "feedback.frequency", @"HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection DoNotShowFeedbackNotifications=1", "\"never\"" },
         { "search.microsoftAccountContent", $"{SearchPolicy}AllowCloudSearch=0", "false" },
         { "search.workOrSchoolContent", $"{SearchPolicy}AllowCloudSearch=0", "false" },
         { "search.workOrSchoolContent", $"{SearchPolicy}AllowCloudSearch=1", "true" },
@@ -114,6 +127,8 @@ public class RegistrySettingTests
         { "taskbar.search", $"{SearchPolicy}DisableSearch=0" },
         { "start.recentlyAddedApps", $"HKLM\\{ExplorerPolicy}HideRecentlyAddedApps=0" },
         { "shareAcrossDevices", @"HKLM\SOFTWARE\Policies\Microsoft\Windows\System EnableCdp=1" },
+        { "feedback.frequency", @"HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection DoNotShowFeedbackNotifications=0" },
+        { "feedback.frequency", @"HKCU\Software\Policies\Microsoft\Windows\DataCollection DoNotShowFeedbackNotifications=1" },
         { "search.microsoftAccountContent", $"{SearchPolicy}AllowCloudSearch=1" },
         { "notifications.onLockScreen", $"HKLM\\{PushPolicy}NoToastApplicationNotificationOnLockScreen=0" },
         { "notifications.remindersAndVoipCallsOnLockScreen", $"HKLM\\{PushPolicy}NoToastApplicationNotificationOnLockScreen=1" },

@@ -459,7 +459,6 @@ Draft key names for the settings in `docs/notes/` that settle does not implement
   "startupApps": { "microsoftEdge": false },
   "gameBar": { "openWithController": false },
   "windowsSecurity": { "accountProtectionNotifications": false },
-  "feedback": { "frequency": "never" },
   "activityHistory": { "storeOnDevice": false },
   "appPermissions": { "unpairedDevices": false },
   "fileExplorer": {

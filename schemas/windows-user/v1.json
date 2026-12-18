@@ -58,6 +58,43 @@
       },
       "description": "Whether AutoPlay runs when you insert media or connect a device."
     },
+    "feedback": {
+      "markdownDescription": "When Windows asks for your feedback.",
+      "properties": {
+        "frequency": {
+          "type": "string",
+          "enum": [
+            "automatically",
+            "always",
+            "onceADay",
+            "onceAWeek",
+            "never"
+          ],
+          "markdownDescription": "How often Windows asks for your feedback.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:privacy-feedback",
+              "steps": [
+                "Settings",
+                "Privacy & security",
+                "Diagnostics & feedback",
+                "Feedback",
+                "Feedback frequency"
+              ],
+              "automationId": "SystemSettings_Privacy_Change_Feedback_Frequency_ComboBox"
+            },
+            "sources": [
+              "Windows Sandbox, build 26100: the options set two values under HKCU\\Software\\Microsoft\\Siuf\\Rules, NumberOfSIUFInPeriod (REG_DWORD) and PeriodInNanoSeconds (REG_QWORD, in units of 100 nanoseconds). Automatically (Recommended) deletes both, as on a clean install. Always deletes the first and sets the period to 100000000 (10 seconds). Once a day and Once a week set the first to 1 and the period to a day or a week. Never sets the first to 0 and deletes the period",
+              "Same setup: Settings shows Automatically (Recommended) for any other combination; settle reports those as unreadable rather than guess what Windows does with them. No process reads the values again when another program writes them",
+              "Same setup: HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection DoNotShowFeedbackNotifications = 1 hides the box, so no feedback request appears; settle counts that as never. 0, the same value in HKCU, and AllowTelemetry = 0 have no effect"
+            ]
+          },
+          "description": "How often Windows asks for your feedback."
+        }
+      },
+      "type": "object",
+      "additionalProperties": false
+    },
     "notifications": {
       "markdownDescription": "Notifications from apps and other senders.",
       "x-settle": {
