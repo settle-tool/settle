@@ -12,6 +12,7 @@
     "passwords": { "offerToSave": false },
     "payments": { "saveAndFill": false },
     "addresses": { "saveAndFill": false },
+    "search": { "engines": { "google": false, "yahoo": false, "bing": true, "duckDuckGo": false, "yandex": false } },
     "navigationErrors": { "useWebService": false, "suggestSimilarSites": false },
     "tabOrganization": false,
     "copilot": { "showButton": false },

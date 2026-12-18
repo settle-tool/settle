@@ -13,6 +13,7 @@ internal sealed class FakeEnvironment
     public FakeRegionalFormats RegionalFormats { get; }
     public FakeSettingsApp SettingsApp { get; } = new();
     public FakeChromiumUi ChromiumUi { get; } = new();
+    public FakeSearchEngines SearchEngines { get; } = new();
     public FakeComponents Components { get; } = new();
     public FakeRunningPrograms Programs { get; } = new();
 
@@ -58,6 +59,7 @@ internal sealed class FakeEnvironment
         RegionalFormats,
         SettingsApp,
         ChromiumUi,
+        SearchEngines,
         Components,
         Programs,
         Packages.Contains,

@@ -61,6 +61,11 @@ internal static class Engine
                         : new Finding(FindingKind.ActionNeeded, conflict, setting.QualifiedKey));
                     continue;
                 }
+                if (!assessment.Satisfied && setting.Unsatisfiable(context, entry.Desired) is { } why)
+                {
+                    report.Add(new Finding(FindingKind.ActionNeeded, why, setting.QualifiedKey));
+                    continue;
+                }
                 if (assessment.Satisfied && assessment.Reading.RestartPending)
                     report.AddOnce(RestartNeeded(setting, entry.Desired));
                 assessments.Add(assessment);

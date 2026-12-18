@@ -23,6 +23,12 @@ internal abstract class Setting
     /// <summary>The values a PC without the feature satisfies. Usually only "off"; by default, none.</summary>
     public virtual IReadOnlyCollection<Value> AbsenceSatisfies => [];
 
+    /// <summary>
+    /// Why the file's value cannot take effect now though the feature is present, as a sentence, or null if it can. Asked only when
+    /// the value is not already in effect. Like a feature this PC lacks, it needs the user to act, and settle writes nothing.
+    /// </summary>
+    public virtual string? Unsatisfiable(SettingContext context, Value desired) => null;
+
     /// <summary>Reads the setting's stored and effective value, ignoring policy.</summary>
     /// <exception cref="SettingReadException">The storage holds something settle does not understand.</exception>
     public abstract Reading Read(SettingContext context);

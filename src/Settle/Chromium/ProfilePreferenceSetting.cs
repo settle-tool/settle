@@ -112,7 +112,7 @@ internal abstract class ProfilePreferenceSetting(ChromiumBrowser browser) : Sett
 
     /// <summary>Whether the browser would replace an edited value with the server's at its next launch.</summary>
     bool SyncUndoesEdits(JsonElement preferences, string path) =>
-        Syncs && !Browser.KeepsAccountValues && !HasAccountValue(preferences, path) && SyncsSettings(preferences);
+        Syncs && !Browser.KeepsAccountValues && !HasAccountValue(preferences, path) && ChromiumBrowser.SyncsSettings(preferences);
 
     /// <summary>
     /// Whether an account value is in effect. The browsers ignore one left over from before a sign-out, and keep none for a preference
@@ -122,13 +122,6 @@ internal abstract class ProfilePreferenceSetting(ChromiumBrowser browser) : Sett
         Syncs && ChromiumBrowser.IsSignedIn(preferences)
         && preferences.TryGetProperty(AccountValues, out var values) && values.ValueKind == JsonValueKind.Object
         && Preference.TryGet(values, $"{AccountValues} in {path}", out _);
-
-    /// <summary>Whether the profile syncs its settings: any signed-in one does, unless it clearly says otherwise.</summary>
-    static bool SyncsSettings(JsonElement preferences) =>
-        ChromiumBrowser.IsSignedIn(preferences)
-        && !(preferences.TryGetProperty("sync", out var sync) && sync.ValueKind == JsonValueKind.Object
-            && sync.TryGetProperty("keep_everything_synced", out var everything) && everything.ValueKind == JsonValueKind.False
-            && sync.TryGetProperty("preferences", out var settings) && settings.ValueKind == JsonValueKind.False);
 }
 
 /// <summary>

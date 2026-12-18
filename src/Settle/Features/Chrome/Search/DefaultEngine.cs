@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Settle.Chromium;
 using Settle.Files;
 using Settle.Settings;
@@ -18,9 +17,6 @@ internal sealed class DefaultEngine : Setting
     static readonly (int PrepopulateId, string Name)[] Engines =
         [(1, "google"), (2, "yahoo"), (3, "bing"), (15, "yandex"), (92, "duckDuckGo")];
 
-    /// <summary>China, as Chrome encodes a country from its two letters.</summary>
-    const int China = ('C' << 8) | 'N';
-
     public override FileType FileType => Browser.FileType;
     public override string Key => "profile.search.defaultEngine";
     public override SettingType Type { get; } = SettingType.Choice("a search engine", orFalse: false, [.. Engines.Select(e => e.Name)]);
@@ -35,37 +31,10 @@ internal sealed class DefaultEngine : Setting
 
     public override Reading Read(SettingContext context)
     {
-        var path = Browser.SecurePreferencesPath(context);
-        var value = Chosen(path, context) ?? Fallback(context);
+        var (prepopulateId, name) = Browser.DefaultSearchEngine(context);
+        // An engine settle does not know is never one of the file's values, so check reports it by name.
+        var value = new TextValue(Engines.FirstOrDefault(e => e.PrepopulateId == prepopulateId).Name ?? name);
         return new Reading(value, value);
-    }
-
-    /// <summary>The engine Chrome records as chosen, or null if it records none.</summary>
-    static TextValue? Chosen(string path, SettingContext context)
-    {
-        if (!context.Env.FileExists(path)
-            || !new Preference("default_search_provider_data.template_url_data").TryGet(ChromiumBrowser.ReadObject(path, context), path, out var engine))
-            return null;
-        if (engine.ValueKind == JsonValueKind.Object)
-        {
-            if (engine.TryGetProperty("prepopulate_id", out var id) && id.ValueKind == JsonValueKind.Number && id.TryGetInt32(out var number)
-                && Engines.FirstOrDefault(e => e.PrepopulateId == number).Name is { } name)
-                return new TextValue(name);
-            if ((!engine.TryGetProperty("prepopulate_id", out id) || id.ValueKind == JsonValueKind.Number)
-                && engine.TryGetProperty("short_name", out var shortName) && shortName.ValueKind == JsonValueKind.String)
-                return new TextValue(shortName.GetString()!); // never one of the file's values, so check reports it by name
-        }
-        throw new SettingReadException($"default_search_provider_data.template_url_data in {path} is not an engine settle understands.");
-    }
-
-    /// <summary>Without a choice, Chrome uses Google wherever its list of engines for the country has it, which is everywhere but China.</summary>
-    static TextValue Fallback(SettingContext context)
-    {
-        var path = Browser.PreferencesPath(context);
-        return ChromiumBrowser.ReadObject(path, context).TryGetProperty("countryid_at_install", out var country)
-            && country.ValueKind == JsonValueKind.Number && country.TryGetInt32(out var id) && id == China
-                ? new TextValue("Baidu")
-                : new TextValue("google");
     }
 
     /// <summary>

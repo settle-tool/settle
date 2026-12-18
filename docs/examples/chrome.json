@@ -11,7 +11,10 @@
     "addresses": { "saveAndFill": false },
     "siteSettings": { "location": "block" },
     "preloadPages": false,
-    "search": { "defaultEngine": "bing" },
+    "search": {
+      "defaultEngine": "bing",
+      "engines": { "google": false, "yahoo": false, "bing": true, "duckDuckGo": false, "yandex": false }
+    },
     "doNotTrack": true,
     "extensions": { "googleDocsOffline": false }
   }

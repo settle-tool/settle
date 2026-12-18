@@ -203,6 +203,68 @@ internal sealed class ChromiumBrowser : WritePrecondition
     /// <inheritdoc cref="PreferencesPath"/>
     public string SecurePreferencesPath(SettingContext context) => Path.Combine(ProfileFolder(context), "Secure Preferences");
 
+    /// <summary>The last-used profile's database of web data, which holds its search engines.</summary>
+    /// <inheritdoc cref="PreferencesPath"/>
+    public string WebDataPath(SettingContext context)
+    {
+        var path = Path.Combine(ProfileFolder(context), "Web Data");
+        return context.Env.FileExists(path) ? path : throw NoProfileYet();
+    }
+
+    /// <summary>
+    /// The engine the profile searches with from the address bar, as its ID in the browser's built-in list (null for an engine
+    /// the user added) and its name. The browser records a choice in Secure Preferences; without one, it uses its fallback.
+    /// </summary>
+    /// <exception cref="SettingReadException">The record is not one settle understands.</exception>
+    public (int? PrepopulateId, string Name) DefaultSearchEngine(SettingContext context)
+    {
+        var path = SecurePreferencesPath(context);
+        if (!context.Env.FileExists(path)
+            || !new Preference("default_search_provider_data.template_url_data").TryGet(ReadObject(path, context), path, out var engine))
+            return FallbackSearchEngine(context);
+        if (engine.ValueKind == JsonValueKind.Object)
+        {
+            var name = engine.TryGetProperty("short_name", out var shortName) && shortName.ValueKind == JsonValueKind.String ? shortName.GetString() : null;
+            if (!engine.TryGetProperty("prepopulate_id", out var id))
+            {
+                if (name is not null)
+                    return (null, name);
+            }
+            else if (id.ValueKind == JsonValueKind.Number && id.TryGetInt32(out var number))
+            {
+                if (number > 0)
+                    return (number, name ?? $"the engine with ID {number}");
+                if (name is not null)
+                    return (null, name);
+            }
+        }
+        throw new SettingReadException($"default_search_provider_data.template_url_data in {path} is not an engine settle understands.");
+    }
+
+    /// <summary>China, as Chromium encodes a country from its two letters.</summary>
+    const int China = ('C' << 8) | 'N';
+
+    /// <summary>
+    /// Without a choice, Chrome uses Google wherever its list of engines for the country has it, which is everywhere but China,
+    /// where it uses Baidu. Edge uses Bing.
+    /// </summary>
+    (int? PrepopulateId, string Name) FallbackSearchEngine(SettingContext context)
+    {
+        if (this == Edge)
+            return (1, "Bing");
+        return ReadObject(PreferencesPath(context), context).TryGetProperty("countryid_at_install", out var country)
+            && country.ValueKind == JsonValueKind.Number && country.TryGetInt32(out var id) && id == China
+                ? (null, "Baidu")
+                : (1, "Google");
+    }
+
+    /// <summary>Whether the profile syncs its settings: any signed-in one does, unless it clearly says otherwise.</summary>
+    public static bool SyncsSettings(JsonElement preferences) =>
+        IsSignedIn(preferences)
+        && !(preferences.TryGetProperty("sync", out var sync) && sync.ValueKind == JsonValueKind.Object
+            && sync.TryGetProperty("keep_everything_synced", out var everything) && everything.ValueKind == JsonValueKind.False
+            && sync.TryGetProperty("preferences", out var settings) && settings.ValueKind == JsonValueKind.False);
+
     /// <summary>The browser's file of browser-wide preferences.</summary>
     /// <exception cref="SettingReadException">A policy moved the profiles.</exception>
     /// <exception cref="SettingNotReadyException">The browser has not run on this account yet.</exception>

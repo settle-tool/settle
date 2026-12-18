@@ -93,7 +93,7 @@ Names avoid version numbers that change (`netFramework4AdvancedServices`, not 4.
 
 **Validation.** Every file in a run is validated before anything changes. Files are strict JSON: comments, trailing commas, and duplicate keys are errors, so every editor and tool reads a file the same way. Unknown keys are errors. The code validates at runtime: each setting declares its value type, and settle walks the document itself, with no JSON Schema library in the binary. The schema exists for editors, and tests keep the two in sync. Rationale: good error messages matter, generic schema errors ("does not match oneOf") are poor for the scalar-or-object shorthand, and rules that span keys need code anyway. Schemas use draft-07 for the widest editor support; revisit if it gets in the way. A text value declares its pattern and maximum length in the code and in the schema, and a test keeps them equal. settle checks the text itself because Windows may not: it accepts `banana` as a time format.
 
-**Feature absence.** Each setting has an explicit presence probe; absence is never inferred from missing storage. Each setting declares which of its values absence satisfies, usually only the "off" value. The default is that absence satisfies nothing. A satisfied value on a machine without the feature is a silent success (for example `widgets: off` where there are no widgets). An unsatisfiable value is reported and exits 1, like a policy conflict: the file is valid, but this PC cannot take the value. If the feature exists but its storage moved, that is an "unsupported on this build" error, not absence. A feature that moves elsewhere in a future build gets a new setting at its new location.
+**Feature absence.** Each setting has an explicit presence probe; absence is never inferred from missing storage. Each setting declares which of its values absence satisfies, usually only the "off" value. The default is that absence satisfies nothing. A satisfied value on a machine without the feature is a silent success (for example `widgets: off` where there are no widgets). An unsatisfiable value is reported and exits 1, like a policy conflict: the file is valid, but this PC cannot take the value. A value can also be unsatisfiable on a PC that has the feature, such as removing a browser's default search engine; settle then says what the user must change first. If the feature exists but its storage moved, that is an "unsupported on this build" error, not absence. A feature that moves elsewhere in a future build gets a new setting at its new location.
 
 **No `default` value.** Files use explicit values only. Defaults vary by edition, build, OEM image, region, and upgrade path, and cannot be verified comprehensively. Instead, the docs show the stock values recorded from verification runs on clean installs, so users who want stock behavior can copy the value.
 
@@ -223,6 +223,8 @@ Edge has no account values (observed in version 159). While an Edge profile sync
 
 **Signing out.** Chrome's `signIn` takes effect at the browser's next start, and turning it off then signs out whoever is signed in. While nobody is signed in, both values are direct: settle writes `signin.allowed_on_next_startup` and its cache `signin.allowed_on_next_startup_cache`, because Chrome goes by a cache that differs for one more start. While someone is signed in, `false` is manual and `true` stays direct, since it signs nobody in or out. Rationale: settle never signs anyone out (see Principles), so there is no flag for it, and Chrome's own page shows what signing out costs better than settle can.
 
+**Search engines.** `profile.search.engines` holds one boolean per built-in engine (shape rule 6), in both browsers. Each engine is a row of the `keywords` table in the profile's `Web Data` database, which settle reads through the SQLite that Windows includes (`winsqlite3.dll`), so the binary carries no database code. An engine is `true` while a row has its ID in the browser's built-in list (`prepopulate_id`). `false` deletes its rows while the browser is closed, and the deletion lasts. Each row holds a hash of its other columns that settle cannot compute, and the browser drops a row whose hashed columns changed, so settle never edits or adds a row. For `true`, settle lowers `Builtin Keyword Version` in the database's `meta` table by one, and at its next launch the browser adds every built-in engine that is missing, as it does after an update that changes its list. This has two side effects, which the schemas document: `true`, restore included, brings back every missing built-in engine, including any that the same file sets to `false`, which the next run removes again; and until the browser starts, check reports the engine as missing. The browser adds its default engine back at once, so for it `false` cannot take effect, like a value that needs a feature the PC lacks, and the message says to choose another default first. An engine the browser does not offer in the user's country never comes back. Check reads `Web Data` while the browser runs too, as the browser last saved it. Search engines sync with the browser's settings, so the keys count as syncing. In a signed-in Edge 159 profile that synced settings, an engine deleted while Edge was closed did not come back from sync within 90 seconds of a launch, and lowering the version brought it back; whether either change reaches the account's other devices was not observed, so the keys still count as syncing. Chrome was not checked signed in. Rationale: the browser re-adds its own engines with the hashes it computes, and restore needs no new kind of original, as putting back the deleted rows would. The alternative was to make restoring an engine impossible, as for `ads.startPins`.
+
 ## Original values and restore
 
 settle keeps one state file per file type, `<fileType>.state.json`, in its scope's folder: user scope under `%LOCALAPPDATA%\settle\`, machine scope under `%ProgramData%\settle\` (writable by admins only). For each key settle has changed, it records the original stored value (including "absent") at the first change, and the last value settle wrote. Later applies never overwrite an existing original. State is on by default, because it is the only way back once `default` is gone; an opt-out flag is planned.
@@ -252,7 +254,7 @@ Rationale: reusing the settings file format reuses its validation and keeps one 
 | Equals the original | Already restored; entry dropped silently |
 | Anything else | Conflict reported with all values. Resolve by setting either value by hand, `restore --force <key>`, or `forget <key>` |
 
-Check is required for every setting; restore is not. When settle cannot put a value back itself (for example, a removed browser extension), the setting's `x-settle` carries restore steps or says restore is impossible. `settle restore` lists it with those steps (exit 1) and keeps its entry. Once the user has followed the steps, the next restore finds the original value and drops the entry, as in the table above; `settle forget <key>` drops it without restoring. Restore compares only the key's value, so anything the value does not capture (for example, a reinstalled extension's data, or when a startup app was turned off) is outside what restore promises.
+Check is required for every setting; restore is not. When settle cannot put a value back itself (for example, a removed browser extension), the setting's `x-settle` carries restore steps or says restore is impossible. `settle restore` lists it with those steps (exit 1) and keeps its entry. Once the user has followed the steps, the next restore finds the original value and drops the entry, as in the table above; `settle forget <key>` drops it without restoring. An original that cannot take effect now, such as a search engine that has since become the default, is reported with the same message as in apply, and restore keeps its entry until the next run can write it. Restore compares only the key's value, so anything the value does not capture (for example, a reinstalled extension's data, or when a startup app was turned off) is outside what restore promises.
 
 Apply is unconditional, because it acts on explicit current intent. Restore is conditional, because it acts on recorded state that may be stale. The asymmetry is intentional. Restore shares the engine with apply (a write with a per-key precondition), including partial-result reporting and exit codes.
 
@@ -454,7 +456,6 @@ Draft key names for the settings in `docs/notes/` that settle does not implement
     },
     "addresses": { "fillSignUpForms": false },
     "memberships": { "saveAndFill": false },
-    "search": { "engines": { "google": false, "yahoo": false, "duckDuckGo": false } },
     "addressBar": {
       "searchAndSiteSuggestions": false,
       "localSuggestions": true,
@@ -462,19 +463,6 @@ Draft key names for the settings in `docs/notes/` that settle does not implement
     },
     "copilot": { "pageContentAccess": false },
     "newTabPage": { "quickLinks": false, "content": false }
-  }
-}
-```
-
-**chrome**
-
-```json
-{
-  "$schema": "https://settle-tool.github.io/schemas/chrome/v1.json",
-  "profile": {
-    "search": {
-      "engines": { "google": false, "yahoo": false, "duckDuckGo": false, "yandex": false }
-    }
   }
 }
 ```

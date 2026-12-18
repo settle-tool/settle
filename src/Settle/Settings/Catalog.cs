@@ -49,6 +49,7 @@ internal static class Catalog
         new CopilotButton(),
         new PreloadNewTabPage(),
         new ProtectedContentIds(),
+        .. SearchEngines.For(ChromiumBrowser.Edge),
         new DoNotTrack(ChromiumBrowser.Chrome),
         new BackgroundApps(ChromiumBrowser.Chrome),
         new ImproveSearchSuggestions(),
@@ -62,6 +63,7 @@ internal static class Catalog
         new PreloadPages(),
         new SignIn(),
         new DefaultEngine(),
+        .. SearchEngines.For(ChromiumBrowser.Chrome),
         new GoogleDocsOffline(),
     ];
 }

@@ -1,0 +1,82 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "chrome",
+  "properties": {
+    "profile": {
+      "properties": {
+        "search": {
+          "properties": {
+            "engines": {
+              "markdownDescription": "The search engines that come with Chrome, which you can search from the address bar by their keywords. `false` removes one, which settle does directly. Chrome adds the default engine back at once, so settle never removes it; choose another default first. `true` has Chrome add back, at its next start, every one of its own engines that is missing, including any a file sets to `false`, which the next run removes again. Until Chrome starts, check reports the engine as missing. Which engines Chrome offers depends on your country, and one it does not offer cannot become `true`.",
+              "x-settle": {
+                "sources": [
+                  "Chrome 159 in Windows Sandbox, build 26100: each engine is a row of the keywords table in the profile's Web Data database (SQLite), and prepopulate_id names one from Chrome's built-in list (Chromium 159 source: 1 Google, 2 Yahoo, 3 Bing, 15 Yandex, 92 DuckDuckGo). Each row also holds url_hash, an encrypted hash of its other columns; a row whose url was edited was dropped at the next launch, so settle never edits or adds rows",
+                  "Same setup: rows deleted while Chrome was closed stayed deleted through later launches, while the default engine's row came back at once. With Builtin Keyword Version in the meta table lowered by one, Chrome added every missing engine from its list at its next launch and set the version back, as it does after an update that changes its list",
+                  "Same setup: the sandbox's country is unknown, and Chrome listed Google, Bing, and Yahoo; for the United States it lists Google, Bing, DuckDuckGo, Ecosia, and Brave, and no Yahoo",
+                  "Chromium 159 source: search engines sync with the browser's settings (SEARCH_ENGINES). Not observed whether an engine deleted while Chrome was closed comes back from sync, so settle counts them as syncing"
+                ]
+              },
+              "properties": {
+                "google": {
+                  "type": "boolean",
+                  "markdownDescription": "Whether Chrome lists Google among its search engines.",
+                  "x-settle": {
+                    "manual": {
+                      "uri": "chrome://settings/searchEngines",
+                      "steps": ["Settings", "Search engine", "Manage search engines and site search", "Google", "More actions", "Delete"]
+                    },
+                    "syncs": true
+                  }
+                },
+                "yahoo": {
+                  "type": "boolean",
+                  "markdownDescription": "Whether Chrome lists Yahoo! among its search engines.",
+                  "x-settle": {
+                    "manual": {
+                      "uri": "chrome://settings/searchEngines",
+                      "steps": ["Settings", "Search engine", "Manage search engines and site search", "Yahoo!", "More actions", "Delete"]
+                    },
+                    "syncs": true
+                  }
+                },
+                "bing": {
+                  "type": "boolean",
+                  "markdownDescription": "Whether Chrome lists Microsoft Bing among its search engines.",
+                  "x-settle": {
+                    "manual": {
+                      "uri": "chrome://settings/searchEngines",
+                      "steps": ["Settings", "Search engine", "Manage search engines and site search", "Microsoft Bing", "More actions", "Delete"]
+                    },
+                    "syncs": true
+                  }
+                },
+                "yandex": {
+                  "type": "boolean",
+                  "markdownDescription": "Whether Chrome lists Yandex among its search engines.",
+                  "x-settle": {
+                    "manual": {
+                      "uri": "chrome://settings/searchEngines",
+                      "steps": ["Settings", "Search engine", "Manage search engines and site search", "Yandex", "More actions", "Delete"]
+                    },
+                    "syncs": true
+                  }
+                },
+                "duckDuckGo": {
+                  "type": "boolean",
+                  "markdownDescription": "Whether Chrome lists DuckDuckGo among its search engines.",
+                  "x-settle": {
+                    "manual": {
+                      "uri": "chrome://settings/searchEngines",
+                      "steps": ["Settings", "Search engine", "Manage search engines and site search", "DuckDuckGo", "More actions", "Delete"]
+                    },
+                    "syncs": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

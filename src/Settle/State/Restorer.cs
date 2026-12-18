@@ -109,6 +109,11 @@ internal static class Restorer
                 state.Drop(setting);
                 continue;
             }
+            if (restored is { } wanted && setting.Unsatisfiable(context, wanted) is { } why)
+            {
+                report.Add(new Finding(FindingKind.ActionNeeded, why, setting.QualifiedKey));
+                continue;
+            }
             if (current != applied && !force)
             {
                 var key = setting.QualifiedKey;
