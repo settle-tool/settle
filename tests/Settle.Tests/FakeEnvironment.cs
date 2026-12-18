@@ -14,6 +14,7 @@ internal sealed class FakeEnvironment
     public FakeSettingsApp SettingsApp { get; } = new();
     public FakeChromiumUi ChromiumUi { get; } = new();
     public FakeComponents Components { get; } = new();
+    public FakeRunningPrograms Programs { get; } = new();
 
     /// <summary>The package families the account has.</summary>
     public HashSet<string> Packages { get; } = [];
@@ -58,6 +59,7 @@ internal sealed class FakeEnvironment
         SettingsApp,
         ChromiumUi,
         Components,
+        Programs,
         Packages.Contains,
         () => new Accounts(ProcessAccount, SessionAccount, Elevated),
         Stdout,

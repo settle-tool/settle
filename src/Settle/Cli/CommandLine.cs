@@ -12,6 +12,7 @@ internal static class CommandLine
     const string AllowUia = "--allow-uia";
     const string AllowSync = "--allow-sync";
     const string AllowExplorerRestart = "--allow-explorer-restart";
+    const string AllowBrowserClose = "--allow-browser-close";
     const string SkipPolicyControlled = "--skip-policy-controlled";
     const string Verbose = "-v";
     const string Force = "--force";
@@ -21,9 +22,9 @@ internal static class CommandLine
 
     static readonly Dictionary<string, string[]> FlagsByCommand = new()
     {
-        ["apply"] = [AllowUia, AllowSync, AllowExplorerRestart, SkipPolicyControlled, Verbose],
+        ["apply"] = [AllowUia, AllowSync, AllowExplorerRestart, AllowBrowserClose, SkipPolicyControlled, Verbose],
         ["check"] = [SkipPolicyControlled, Verbose],
-        ["restore"] = [AllowUia, AllowSync, AllowExplorerRestart, Force, Verbose],
+        ["restore"] = [AllowUia, AllowSync, AllowExplorerRestart, AllowBrowserClose, Force, Verbose],
         ["forget"] = [All, Verbose],
     };
 
@@ -93,6 +94,7 @@ internal static class CommandLine
             AllowUia = flags.Contains(AllowUia),
             AllowSync = flags.Contains(AllowSync),
             AllowExplorerRestart = flags.Contains(AllowExplorerRestart),
+            AllowBrowserClose = flags.Contains(AllowBrowserClose),
             SkipPolicyControlled = flags.Contains(SkipPolicyControlled),
             Verbose = flags.Contains(Verbose),
         };

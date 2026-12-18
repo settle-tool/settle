@@ -123,7 +123,7 @@ internal static class Restorer
                 writes.Add((state, write, current));
         }
 
-        using (var held = WritePrecondition.HoldAll(writes.Select(w => w.Write.Setting), context, report))
+        using (var held = WritePrecondition.HoldAll(writes.Select(w => w.Write.Setting), context, allowed, report))
         {
             if (held is null)
                 writes.Clear();

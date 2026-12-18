@@ -73,7 +73,7 @@ internal static class App
         return report.ExitCode;
     }
 
-    static Permissions Allowed(Options options) => new(options.AllowUia, options.AllowSync);
+    static Permissions Allowed(Options options) => new(options.AllowUia, options.AllowSync, options.AllowBrowserClose);
 
     static string Version =>
         typeof(App).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion

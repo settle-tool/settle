@@ -23,7 +23,8 @@ internal sealed record Assessment(SettingEntry Entry, Reading Reading, StateTarg
 /// <summary>The changes with side effects that the user allowed.</summary>
 /// <param name="Uia">Changes through the UI.</param>
 /// <param name="Sync">Changes to settings that sync to other devices.</param>
-internal sealed record Permissions(bool Uia, bool Sync);
+/// <param name="BrowserClose">Ending a browser that runs in the background, so that its files can be changed.</param>
+internal sealed record Permissions(bool Uia, bool Sync, bool BrowserClose);
 
 /// <summary>The read and write passes shared by check and apply.</summary>
 internal static class Engine
@@ -102,7 +103,7 @@ internal static class Engine
             unsatisfied.Add(assessment);
             writes.Add(write);
         }
-        using var held = WritePrecondition.HoldAll(writes.Select(w => w.Setting), context, report);
+        using var held = WritePrecondition.HoldAll(writes.Select(w => w.Setting), context, allowed, report);
         if (held is null)
             return;
         if (!Record(unsatisfied, store, report))

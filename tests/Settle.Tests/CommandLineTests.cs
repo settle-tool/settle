@@ -78,13 +78,22 @@ public class CommandLineTests
         Assert.True(apply.Options.AllowSync);
         Assert.True(apply.Options.Verbose);
         Assert.False(apply.Options.AllowExplorerRestart);
+        Assert.False(apply.Options.AllowBrowserClose);
         Assert.False(apply.Options.SkipPolicyControlled);
+    }
+
+    [Fact]
+    public void Apply_and_restore_accept_allow_browser_close()
+    {
+        Assert.True(Assert.IsType<ApplyCommand>(Ok("user.json", "--allow-browser-close")).Options.AllowBrowserClose);
+        Assert.True(Assert.IsType<RestoreCommand>(Ok("restore", "--allow-browser-close")).Options.AllowBrowserClose);
     }
 
     [Theory]
     [InlineData("--allow-uia")]
     [InlineData("--allow-sync")]
     [InlineData("--allow-explorer-restart")]
+    [InlineData("--allow-browser-close")]
     public void Check_rejects_flags_that_allow_changes(string flag)
     {
         Assert.Equal($"{flag} does not apply to 'settle check'.", Fail("check", "user.json", flag));

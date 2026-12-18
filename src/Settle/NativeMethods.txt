@@ -16,3 +16,6 @@ OpenProcessToken
 UIA_CONTROLTYPE_ID
 UIA_PATTERN_ID
 UIA_PROPERTY_ID
+FindWindowEx
+IsWindowVisible
+QueryFullProcessImageName

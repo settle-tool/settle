@@ -779,6 +779,37 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         new Stored("browser.startupBoost", "false", "Local State", "startup_boost.enabled"),
         new Stored("browser.backgroundApps", "false", "Local State", "background_mode.enabled"));
 
+    /// <summary>
+    /// --allow-browser-close against real Edge: settle never ends it while it shows a window, and ends it when it runs only in
+    /// the background, started as Startup boost starts it at sign-in.
+    /// </summary>
+    [DisposableFact]
+    [Trait("Browser", "Edge")]
+    public void Edge_allow_browser_close()
+    {
+        RefuseUnlessDisposable();
+        var userData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Microsoft\Edge\User Data");
+        var file = WriteFile("\"profile\": { \"doNotTrack\": true }", "edge");
+        StartBrowser("msedge", userData);
+        StopBrowser("msedge");
+
+        StartBrowser("msedge", userData);
+        Assert.Equal(ExitCodes.Incomplete, Run("apply", "--allow-browser-close", file));
+        Assert.Contains("Edge is running, so settle changed nothing. Close it", lastStderr, StringComparison.Ordinal);
+        Assert.NotEmpty(Process.GetProcessesByName("msedge"));
+        StopBrowser("msedge");
+
+        using (Process.Start(BrowserPath("msedge"), "--no-startup-window --win-session-start"))
+            WaitUntil(() => File.Exists(Path.Combine(userData, "lockfile")), "Edge takes its lockfile");
+        Thread.Sleep(TimeSpan.FromSeconds(15));
+        Assert.Equal(ExitCodes.Incomplete, Run("apply", file));
+        Assert.Contains("Edge is running in the background, so settle changed nothing. Add --allow-browser-close", lastStderr, StringComparison.Ordinal);
+        Assert.Equal(ExitCodes.Success, Run("apply", "--allow-browser-close", file));
+        Assert.Equal(ExitCodes.Success, Run("check", file));
+        Assert.Equal(ExitCodes.Success, Run("restore", "--allow-browser-close"));
+        StopBrowser("msedge");
+    }
+
     /// <param name="Key">The setting's key.</param>
     /// <param name="Value">The value to apply, as JSON, which must differ from the stock one.</param>
     /// <param name="File">The browser's file that holds it: Local State, or one in the profile's folder.</param>

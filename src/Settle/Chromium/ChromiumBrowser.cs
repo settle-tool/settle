@@ -24,7 +24,7 @@ internal sealed class ChromiumBrowser : WritePrecondition
         UserDataPath = @"Microsoft\Edge\User Data",
         ClientKey = @"Microsoft\EdgeUpdate\Clients\{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}",
         PolicyKey = @"SOFTWARE\Policies\Microsoft\Edge",
-        ClosingHint = "If it keeps running in the background, turn off Startup boost in its settings or end it in Task Manager.",
+        ClosingHint = "Turn off Startup boost in its settings, or end it in Task Manager.",
         KeepsAccountValues = false,
     };
 
@@ -36,7 +36,7 @@ internal sealed class ChromiumBrowser : WritePrecondition
         UserDataPath = @"Google\Chrome\User Data",
         ClientKey = @"Google\Update\Clients\{8A69D345-D564-463c-AFF1-A69D9E530F96}",
         PolicyKey = @"SOFTWARE\Policies\Google\Chrome",
-        ClosingHint = "If it keeps running in the background, exit it from its icon in the taskbar's notification area.",
+        ClosingHint = "Turn off background apps in its settings, or end it in Task Manager.",
         KeepsAccountValues = true,
     };
 
@@ -64,7 +64,7 @@ internal sealed class ChromiumBrowser : WritePrecondition
     /// <summary>Where the browser's updater records the installed version. The GUID is the Stable channel's.</summary>
     public required string ClientKey { private get; init; }
 
-    /// <summary>How to close the browser when closing its windows is not enough.</summary>
+    /// <summary>How to keep the browser from starting again in the background.</summary>
     public required string ClosingHint { private get; init; }
 
     /// <summary>
@@ -99,21 +99,53 @@ internal sealed class ChromiumBrowser : WritePrecondition
         preferences.TryGetProperty("account_info", out var accounts)
         && accounts.ValueKind == JsonValueKind.Array && accounts.GetArrayLength() > 0;
 
-    protected override string Unmet =>
-        $"{Name} is running, so settle changed nothing. Close it, then run settle again. {ClosingHint}";
+    /// <summary>
+    /// Takes the browser's lockfile. With --allow-browser-close, a browser that runs only in the background is ended first, and
+    /// its lockfile taken at once, so that it cannot start again in between. One with a window may hold unsaved work, and one
+    /// settle cannot see in its session may be anything, so settle never ends those.
+    /// </summary>
+    protected override IDisposable? TryHold(SettingContext context, Permissions allowed, out string unmet)
+    {
+        unmet = $"{Name} is running, so settle changed nothing. Close it, then run settle again.";
+        if (HoldLockfile(context) is { } held)
+            return held;
+        if (Program(context) is not { } program || context.Env.Programs.State(program) != ProgramState.InBackground)
+            return null;
+        if (!allowed.BrowserClose)
+        {
+            unmet = $"{Name} is running in the background, so settle changed nothing. Add --allow-browser-close to let settle end it, or end it in Task Manager.";
+            return null;
+        }
+        context.Env.Programs.End(program);
+        unmet = $"{Name} kept running after settle ended it, so settle changed nothing. {ClosingHint}";
+        return HoldLockfile(context);
+    }
+
+    /// <summary>The browser's program, or null if Windows does not know where it is.</summary>
+    string? Program(SettingContext context)
+    {
+        try
+        {
+            return ProgramPath(context);
+        }
+        catch (UiException)
+        {
+            return null;
+        }
+    }
 
     /// <summary>
     /// Takes the lockfile that a running browser holds, in the background too. A browser started meanwhile waits for it,
     /// so it never reads half of settle's changes, or overwrites them.
     /// </summary>
-    protected override IDisposable? TryHold(SettingContext context) =>
+    IDisposable? HoldLockfile(SettingContext context) =>
         context.Env.HoldFile(Path.Combine(UserData(context), "lockfile"));
 
     /// <summary>Makes a change to the closed browser's files.</summary>
     /// <exception cref="UiException">The browser is running.</exception>
     public void WhileClosed(SettingContext context, Action change)
     {
-        using var held = TryHold(context) ?? throw new UiException($"{Name} started meanwhile");
+        using var held = HoldLockfile(context) ?? throw new UiException($"{Name} started meanwhile");
         change();
     }
 
