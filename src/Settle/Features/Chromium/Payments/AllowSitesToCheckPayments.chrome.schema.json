@@ -1,0 +1,29 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "chrome",
+  "properties": {
+    "profile": {
+      "properties": {
+        "payments": {
+          "properties": {
+            "allowSitesToCheck": {
+              "type": "boolean",
+              "markdownDescription": "Whether websites may check whether you have payment methods saved.",
+              "x-settle": {
+                "manual": {
+                  "uri": "chrome://settings/payments",
+                  "steps": ["Settings", "Autofill and passwords", "Payment methods", "Allow sites to check if you have payment methods saved"]
+                },
+                "syncs": true,
+                "sources": [
+                  "Chrome 159 in Windows Sandbox, build 26100, signed out: the switch writes payments.can_make_payment_enabled in the profile's Preferences file; a new profile has none, which means on",
+                  "Chromium 159 source: payments.can_make_payment_enabled is a syncable boolean, true by default, and not among the preferences protected by a hash. The PaymentMethodQueryEnabled policy sets it"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

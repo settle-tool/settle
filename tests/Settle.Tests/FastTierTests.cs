@@ -758,7 +758,14 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
     [Trait("Browser", "Chrome")]
     public void Chrome_preferences() => PreferencesRoundTrip(
         "chrome", "chrome", @"Google\Chrome\User Data",
-        new Stored("browser.backgroundApps", "false", "Local State", "background_mode.enabled"));
+        new Stored("browser.backgroundApps", "false", "Local State", "background_mode.enabled"),
+        new Stored("profile.addressBar.improveSearchSuggestions", "false", "Preferences", "search.suggest_enabled"),
+        new Stored("profile.passwords.offerToSave", "false", "Preferences", "credentials_enable_service"),
+        new Stored("profile.passwords.signInAutomatically", "false", "Preferences", "credentials_enable_autosignin"),
+        new Stored("profile.passwords.breachWarnings", "false", "Preferences", "profile.password_manager_leak_detection"),
+        new Stored("profile.payments.saveAndFill", "false", "Preferences", "autofill.credit_card_enabled"),
+        new Stored("profile.payments.allowSitesToCheck", "false", "Preferences", "payments.can_make_payment_enabled"),
+        new Stored("profile.addresses.saveAndFill", "false", "Preferences", "autofill.profile_enabled"));
 
     /// <param name="Key">The setting's key.</param>
     /// <param name="Value">The value to apply, as JSON, which must differ from the stock one.</param>

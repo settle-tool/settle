@@ -4,6 +4,10 @@
     "backgroundApps": false
   },
   "profile": {
+    "addressBar": { "improveSearchSuggestions": false },
+    "passwords": { "offerToSave": false, "signInAutomatically": false, "breachWarnings": false },
+    "payments": { "saveAndFill": false, "allowSitesToCheck": false },
+    "addresses": { "saveAndFill": false },
     "doNotTrack": true,
     "extensions": { "googleDocsOffline": false }
   }

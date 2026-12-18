@@ -489,10 +489,6 @@ Draft key names for the settings in `docs/notes/` that settle does not implement
   "$schema": "https://settle-tool.github.io/schemas/chrome/v1.json",
   "profile": {
     "signIn": false,
-    "addressBar": { "improveSearchSuggestions": false },
-    "passwords": { "offerToSave": false, "signInAutomatically": false, "breachWarnings": false },
-    "payments": { "saveAndFill": false, "allowSitesToCheck": false },
-    "addresses": { "saveAndFill": false },
     "siteSettings": { "location": "block" },
     "preloadPages": false,
     "search": {

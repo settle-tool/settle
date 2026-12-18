@@ -1,0 +1,29 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "chrome",
+  "properties": {
+    "profile": {
+      "properties": {
+        "addresses": {
+          "properties": {
+            "saveAndFill": {
+              "type": "boolean",
+              "markdownDescription": "Whether Chrome saves addresses and fills them in on forms.",
+              "x-settle": {
+                "manual": {
+                  "uri": "chrome://settings/addresses",
+                  "steps": ["Settings", "Autofill and passwords", "Contact info", "Save and fill addresses"]
+                },
+                "syncs": true,
+                "sources": [
+                  "Chrome 159 in Windows Sandbox, build 26100, signed out: the switch writes autofill.profile_enabled in the profile's Preferences file; a new profile has none, which means on",
+                  "Chromium 159 source: autofill.profile_enabled is a syncable boolean, true by default, and not among the preferences protected by a hash. The AutofillAddressEnabled policy only ever turns it off; the older AutoFillEnabled turns it off where neither AutofillAddressEnabled nor AutofillCreditCardEnabled is set"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

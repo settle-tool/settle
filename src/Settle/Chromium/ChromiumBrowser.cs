@@ -198,10 +198,15 @@ internal sealed class ChromiumBrowser : WritePrecondition
     SettingNotReadyException NoProfileYet() =>
         new($"{Name} has no profile on this account yet. Open and close {Name} once, then run settle again.");
 
+    /// <summary>Whether the machine or the user has one of this browser's policies, with any value.</summary>
+    public bool HasPolicy(SettingContext context, string name) =>
+        ((RegistryRoot[])[RegistryRoot.LocalMachine, RegistryRoot.CurrentUser]).Any(root => context.Registry.Read(new(root, PolicyKey, name)) is not null);
+
     /// <summary>Reads one of this browser's boolean policies, a DWORD that is 0 or 1. The machine's wins over the user's.</summary>
     /// <param name="on">The setting's value that the policy's 1 forces; its 0 forces the other.</param>
+    /// <param name="onlyForcesOff">Whether the policy's 1 forces nothing, as some policies only ever turn a feature off.</param>
     /// <exception cref="SettingReadException">The policy holds something else.</exception>
-    public PolicyReading? ReadBoolPolicy(SettingContext context, string name, bool on = true)
+    public PolicyReading? ReadBoolPolicy(SettingContext context, string name, bool on = true, bool onlyForcesOff = false)
     {
         foreach (var root in (RegistryRoot[])[RegistryRoot.LocalMachine, RegistryRoot.CurrentUser])
         {
@@ -210,6 +215,8 @@ internal sealed class ChromiumBrowser : WritePrecondition
             {
                 case null:
                     continue;
+                case DwordData { Value: 1 } when onlyForcesOff:
+                    return null;
                 case DwordData { Value: 0 or 1 } dword:
                     return new PolicyReading((dword.Value == 1) == on ? BoolValue.True : BoolValue.False, [], $"{value} is {dword}");
                 case var other:

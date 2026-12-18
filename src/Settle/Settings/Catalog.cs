@@ -35,6 +35,13 @@ internal static class Catalog
         new DoNotTrack(ChromiumBrowser.Edge),
         new DoNotTrack(ChromiumBrowser.Chrome),
         new BackgroundApps(ChromiumBrowser.Chrome),
+        new ImproveSearchSuggestions(),
+        new OfferToSavePasswords(ChromiumBrowser.Chrome),
+        new SignInAutomatically(),
+        new BreachWarnings(),
+        new SaveAndFillPayments(ChromiumBrowser.Chrome),
+        new AllowSitesToCheckPayments(ChromiumBrowser.Chrome),
+        new SaveAndFillAddresses(ChromiumBrowser.Chrome),
         new GoogleDocsOffline(),
     ];
 }

@@ -34,6 +34,60 @@
     },
     "profile": {
       "properties": {
+        "addressBar": {
+          "properties": {
+            "improveSearchSuggestions": {
+              "type": "boolean",
+              "markdownDescription": "Whether Chrome sends what you type in the address bar to your search engine, to suggest searches and sites.",
+              "x-settle": {
+                "manual": {
+                  "uri": "chrome://settings/googleServices",
+                  "steps": [
+                    "Settings",
+                    "You and Google",
+                    "Google services",
+                    "Improve search suggestions"
+                  ]
+                },
+                "syncs": true,
+                "sources": [
+                  "Chrome 159 in Windows Sandbox, build 26100, signed out: the switch writes search.suggest_enabled in the profile's Preferences file; a new profile has none, which means on",
+                  "Chromium 159 source: search.suggest_enabled is a syncable boolean, true by default, and not among the preferences protected by a hash. The SearchSuggestEnabled policy sets it"
+                ]
+              },
+              "description": "Whether Chrome sends what you type in the address bar to your search engine, to suggest searches and sites."
+            }
+          },
+          "type": "object",
+          "additionalProperties": false
+        },
+        "addresses": {
+          "properties": {
+            "saveAndFill": {
+              "type": "boolean",
+              "markdownDescription": "Whether Chrome saves addresses and fills them in on forms.",
+              "x-settle": {
+                "manual": {
+                  "uri": "chrome://settings/addresses",
+                  "steps": [
+                    "Settings",
+                    "Autofill and passwords",
+                    "Contact info",
+                    "Save and fill addresses"
+                  ]
+                },
+                "syncs": true,
+                "sources": [
+                  "Chrome 159 in Windows Sandbox, build 26100, signed out: the switch writes autofill.profile_enabled in the profile's Preferences file; a new profile has none, which means on",
+                  "Chromium 159 source: autofill.profile_enabled is a syncable boolean, true by default, and not among the preferences protected by a hash. The AutofillAddressEnabled policy only ever turns it off; the older AutoFillEnabled turns it off where neither AutofillAddressEnabled nor AutofillCreditCardEnabled is set"
+                ]
+              },
+              "description": "Whether Chrome saves addresses and fills them in on forms."
+            }
+          },
+          "type": "object",
+          "additionalProperties": false
+        },
         "doNotTrack": {
           "type": "boolean",
           "markdownDescription": "Whether Chrome asks websites not to track you, by sending a \"Do Not Track\" request with your browsing traffic. Websites decide whether to honor it.",
@@ -95,6 +149,125 @@
                 ]
               },
               "description": "Whether Chrome has the Google Docs Offline extension, which it installs in every new profile. An extension that is turned off but not removed counts as `true`. settle removes it through Chrome's own page, which needs `--allow-uia`, and, where you are signed in to Chrome, `--allow-sync`, because extensions sync to your other devices. settle cannot add it, so for `true`, and to restore it after a removal, it lists the steps instead."
+            }
+          },
+          "type": "object",
+          "additionalProperties": false
+        },
+        "passwords": {
+          "properties": {
+            "breachWarnings": {
+              "type": "boolean",
+              "markdownDescription": "Whether Chrome warns you when a password you use has been exposed in a data breach.",
+              "x-settle": {
+                "manual": {
+                  "uri": "chrome://settings/security",
+                  "steps": [
+                    "Settings",
+                    "Privacy and security",
+                    "Security",
+                    "Warn you if a password was compromised in a data breach"
+                  ]
+                },
+                "syncs": true,
+                "sources": [
+                  "Chrome 159 in Windows Sandbox, build 26100, signed out: the switch writes profile.password_manager_leak_detection in the profile's Preferences file; a new profile has none, which means on",
+                  "Chromium 159 source: profile.password_manager_leak_detection is a syncable boolean, true by default, and not among the preferences protected by a hash. The PasswordLeakDetectionEnabled policy sets it"
+                ]
+              },
+              "description": "Whether Chrome warns you when a password you use has been exposed in a data breach."
+            },
+            "offerToSave": {
+              "type": "boolean",
+              "markdownDescription": "Whether Chrome offers to save the passwords you enter on websites.",
+              "x-settle": {
+                "manual": {
+                  "uri": "chrome://password-manager/settings",
+                  "steps": [
+                    "Settings",
+                    "Autofill and passwords",
+                    "Google Password Manager",
+                    "Settings",
+                    "Offer to save passwords and passkeys"
+                  ]
+                },
+                "syncs": true,
+                "sources": [
+                  "Chrome 159 in Windows Sandbox, build 26100, signed out: the switch writes credentials_enable_service in the profile's Preferences file; a new profile has none, which means on",
+                  "Chromium 159 source: credentials_enable_service is a syncable boolean, true by default, and not among the preferences protected by a hash. The PasswordManagerEnabled policy sets it"
+                ]
+              },
+              "description": "Whether Chrome offers to save the passwords you enter on websites."
+            },
+            "signInAutomatically": {
+              "type": "boolean",
+              "markdownDescription": "Whether Chrome signs you in to websites automatically with the passwords it saved. When off, it asks first.",
+              "x-settle": {
+                "manual": {
+                  "uri": "chrome://password-manager/settings",
+                  "steps": [
+                    "Settings",
+                    "Autofill and passwords",
+                    "Google Password Manager",
+                    "Settings",
+                    "Sign in automatically"
+                  ]
+                },
+                "syncs": true,
+                "sources": [
+                  "Chrome 159 in Windows Sandbox, build 26100, signed out: the switch writes credentials_enable_autosignin in the profile's Preferences file; a new profile has none, which means on",
+                  "Chromium 159 source: credentials_enable_autosignin is a syncable boolean, true by default, and not among the preferences protected by a hash. No policy sets it"
+                ]
+              },
+              "description": "Whether Chrome signs you in to websites automatically with the passwords it saved. When off, it asks first."
+            }
+          },
+          "type": "object",
+          "additionalProperties": false
+        },
+        "payments": {
+          "properties": {
+            "allowSitesToCheck": {
+              "type": "boolean",
+              "markdownDescription": "Whether websites may check whether you have payment methods saved.",
+              "x-settle": {
+                "manual": {
+                  "uri": "chrome://settings/payments",
+                  "steps": [
+                    "Settings",
+                    "Autofill and passwords",
+                    "Payment methods",
+                    "Allow sites to check if you have payment methods saved"
+                  ]
+                },
+                "syncs": true,
+                "sources": [
+                  "Chrome 159 in Windows Sandbox, build 26100, signed out: the switch writes payments.can_make_payment_enabled in the profile's Preferences file; a new profile has none, which means on",
+                  "Chromium 159 source: payments.can_make_payment_enabled is a syncable boolean, true by default, and not among the preferences protected by a hash. The PaymentMethodQueryEnabled policy sets it"
+                ]
+              },
+              "description": "Whether websites may check whether you have payment methods saved."
+            },
+            "saveAndFill": {
+              "type": "boolean",
+              "markdownDescription": "Whether Chrome saves payment methods and fills them in on forms.",
+              "x-settle": {
+                "manual": {
+                  "uri": "chrome://settings/payments",
+                  "steps": [
+                    "Settings",
+                    "Autofill and passwords",
+                    "Payment methods",
+                    "Save and fill payment methods"
+                  ]
+                },
+                "syncs": true,
+                "sources": [
+                  "Chrome 159 in Windows Sandbox, build 26100, signed out: the switch writes autofill.credit_card_enabled in the profile's Preferences file; a new profile has none, which means on",
+                  "Chromium 159 source: autofill.credit_card_enabled is a syncable boolean, true by default, and not among the preferences protected by a hash. The AutofillCreditCardEnabled policy only ever turns it off; the older AutoFillEnabled turns it off where neither AutofillCreditCardEnabled nor AutofillAddressEnabled is set"
+                ]
+              },
+              "description": "Whether Chrome saves payment methods and fills them in on forms."
             }
           },
           "type": "object",

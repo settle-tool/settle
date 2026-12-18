@@ -7,7 +7,7 @@ internal sealed class DoNotTrack(ChromiumBrowser browser) : ProfileBoolSetting(b
 {
     public override string Key => "profile.doNotTrack";
 
-    protected override string Preference => "enable_do_not_track";
+    protected override Preference Preference { get; } = new("enable_do_not_track");
 
     protected override bool WhenMissing => false;
 
