@@ -8,6 +8,8 @@
     "passwords": { "offerToSave": false, "signInAutomatically": false, "breachWarnings": false },
     "payments": { "saveAndFill": false, "allowSitesToCheck": false },
     "addresses": { "saveAndFill": false },
+    "siteSettings": { "location": "block" },
+    "preloadPages": false,
     "doNotTrack": true,
     "extensions": { "googleDocsOffline": false }
   }

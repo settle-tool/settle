@@ -765,13 +765,16 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         new Stored("profile.passwords.breachWarnings", "false", "Preferences", "profile.password_manager_leak_detection"),
         new Stored("profile.payments.saveAndFill", "false", "Preferences", "autofill.credit_card_enabled"),
         new Stored("profile.payments.allowSitesToCheck", "false", "Preferences", "payments.can_make_payment_enabled"),
-        new Stored("profile.addresses.saveAndFill", "false", "Preferences", "autofill.profile_enabled"));
+        new Stored("profile.addresses.saveAndFill", "false", "Preferences", "autofill.profile_enabled"),
+        new Stored("profile.siteSettings.location", "\"block\"", "Preferences", "profile.default_content_setting_values.geolocation", "2"),
+        new Stored("profile.preloadPages", "false", "Preferences", "net.network_prediction_options", "2"));
 
     /// <param name="Key">The setting's key.</param>
     /// <param name="Value">The value to apply, as JSON, which must differ from the stock one.</param>
     /// <param name="File">The browser's file that holds it: Local State, or one in the profile's folder.</param>
     /// <param name="Name">The preference's dotted name in that file.</param>
-    internal sealed record Stored(string Key, string Value, string File, string Name);
+    /// <param name="Written">What the file then holds, as JSON, where that is not <paramref name="Value"/>.</param>
+    internal sealed record Stored(string Key, string Value, string File, string Name, string? Written = null);
 
     /// <summary>
     /// Round-trips several preferences against the real browser: settle refuses while it runs, and the browser keeps settle's
@@ -806,7 +809,7 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         Assert.Equal(ExitCodes.Success, Run("apply", file));
         StartBrowser(process, userData);
         StopBrowser(process);
-        Assert.Equal(preferences.Select(p => p.Value), Values());
+        Assert.Equal(preferences.Select(p => p.Written ?? p.Value), Values());
         Assert.Equal(ExitCodes.Success, Run("check", file));
         Assert.Equal(ExitCodes.Success, Run("restore"));
         Assert.All(Values(), Assert.Null);

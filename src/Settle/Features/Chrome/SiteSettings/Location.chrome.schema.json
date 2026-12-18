@@ -1,0 +1,30 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "chrome",
+  "properties": {
+    "profile": {
+      "properties": {
+        "siteSettings": {
+          "markdownDescription": "What websites may do by default, unless you allow or block one of them.",
+          "properties": {
+            "location": {
+              "type": "string",
+              "enum": ["ask", "block"],
+              "markdownDescription": "Whether websites may ask to see your location (`ask`), or are never allowed to (`block`). Sites you allowed or blocked one by one keep their own setting.",
+              "x-settle": {
+                "manual": {
+                  "uri": "chrome://settings/content/location",
+                  "steps": ["Settings", "Privacy and security", "Site settings", "Location", "Default behavior"]
+                },
+                "sources": [
+                  "Chrome 159 in Windows Sandbox, signed out: choosing \"Don't allow sites to see your location\" writes 2, and choosing \"Sites can ask for your location\" removes it",
+                  "Chromium 159 source: profile.default_content_setting_values.geolocation holds 1 (allow), 2 (block), or 3 (ask), and asking applies when it is missing. It does not sync and is not among the preferences protected by a hash. The DefaultGeolocationSetting policy, 1 to 3, keeps its own preference, which wins"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

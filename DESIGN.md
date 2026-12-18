@@ -489,8 +489,6 @@ Draft key names for the settings in `docs/notes/` that settle does not implement
   "$schema": "https://settle-tool.github.io/schemas/chrome/v1.json",
   "profile": {
     "signIn": false,
-    "siteSettings": { "location": "block" },
-    "preloadPages": false,
     "search": {
       "defaultEngine": "bing",
       "engines": { "google": false, "yahoo": false, "duckDuckGo": false, "yandex": false }

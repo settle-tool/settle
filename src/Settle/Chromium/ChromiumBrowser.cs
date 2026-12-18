@@ -202,6 +202,28 @@ internal sealed class ChromiumBrowser : WritePrecondition
     public bool HasPolicy(SettingContext context, string name) =>
         ((RegistryRoot[])[RegistryRoot.LocalMachine, RegistryRoot.CurrentUser]).Any(root => context.Registry.Read(new(root, PolicyKey, name)) is not null);
 
+    /// <summary>Reads one of this browser's policies that is a DWORD standing for a value. The machine's wins over the user's.</summary>
+    /// <param name="numbers">The numbers the policy takes, and the value each forces.</param>
+    /// <exception cref="SettingReadException">The policy holds something else.</exception>
+    public PolicyReading? ReadNumberPolicy(SettingContext context, string name, IReadOnlyList<(uint Number, Value Forces)> numbers)
+    {
+        foreach (var root in (RegistryRoot[])[RegistryRoot.LocalMachine, RegistryRoot.CurrentUser])
+        {
+            var value = new RegistryValueName(root, PolicyKey, name);
+            var data = context.Registry.Read(value);
+            if (data is null)
+                continue;
+            foreach (var (number, forces) in numbers)
+            {
+                if (data is DwordData dword && dword.Value == number)
+                    return new PolicyReading(forces, [], $"{value} is {dword}");
+            }
+            var known = numbers.Select(n => n.Number.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToList();
+            throw new SettingReadException($"{value} holds {data}; expected {string.Join(", ", known[..^1])}, or {known[^1]}.");
+        }
+        return null;
+    }
+
     /// <summary>Reads one of this browser's boolean policies, a DWORD that is 0 or 1. The machine's wins over the user's.</summary>
     /// <param name="on">The setting's value that the policy's 1 forces; its 0 forces the other.</param>
     /// <param name="onlyForcesOff">Whether the policy's 1 forces nothing, as some policies only ever turn a feature off.</param>

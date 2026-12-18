@@ -42,6 +42,8 @@ internal static class Catalog
         new SaveAndFillPayments(ChromiumBrowser.Chrome),
         new AllowSitesToCheckPayments(ChromiumBrowser.Chrome),
         new SaveAndFillAddresses(ChromiumBrowser.Chrome),
+        new Location(),
+        new PreloadPages(),
         new GoogleDocsOffline(),
     ];
 }

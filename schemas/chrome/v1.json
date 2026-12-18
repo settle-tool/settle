@@ -272,6 +272,63 @@
           },
           "type": "object",
           "additionalProperties": false
+        },
+        "preloadPages": {
+          "enum": [
+            false,
+            "standard",
+            "extended"
+          ],
+          "markdownDescription": "Whether Chrome loads pages it thinks you will open before you open them: `false` for never, `standard` for some of the pages you visit, or `extended` for more of them, which sends more to Google.",
+          "x-settle": {
+            "manual": {
+              "uri": "chrome://settings/performance",
+              "steps": [
+                "Settings",
+                "Performance",
+                "Speed",
+                "Preload pages"
+              ]
+            },
+            "syncs": true,
+            "sources": [
+              "Chrome 159 in Windows Sandbox, signed out: the switch writes 2 when turned off and 0 when turned on, \"Extended preloading\" writes 3 and \"Standard preloading\" 0, and opening the page writes 0 where nothing was stored",
+              "Chromium 159 source: net.network_prediction_options holds 0 (standard), 1 (once Wi-Fi only, now standard, and the default), 2 (off), or 3 (extended). It is syncable and not among the preferences protected by a hash. Chrome's page writes 0 when the switch is turned on, 2 when it is off, and 3 or 0 from its two choices, and replaces a stored 1 with 0. The NetworkPredictionOptions policy, 0 to 2, sets it"
+            ]
+          },
+          "description": "Whether Chrome loads pages it thinks you will open before you open them: `false` for never, `standard` for some of the pages you visit, or `extended` for more of them, which sends more to Google."
+        },
+        "siteSettings": {
+          "markdownDescription": "What websites may do by default, unless you allow or block one of them.",
+          "properties": {
+            "location": {
+              "type": "string",
+              "enum": [
+                "ask",
+                "block"
+              ],
+              "markdownDescription": "Whether websites may ask to see your location (`ask`), or are never allowed to (`block`). Sites you allowed or blocked one by one keep their own setting.",
+              "x-settle": {
+                "manual": {
+                  "uri": "chrome://settings/content/location",
+                  "steps": [
+                    "Settings",
+                    "Privacy and security",
+                    "Site settings",
+                    "Location",
+                    "Default behavior"
+                  ]
+                },
+                "sources": [
+                  "Chrome 159 in Windows Sandbox, signed out: choosing \"Don't allow sites to see your location\" writes 2, and choosing \"Sites can ask for your location\" removes it",
+                  "Chromium 159 source: profile.default_content_setting_values.geolocation holds 1 (allow), 2 (block), or 3 (ask), and asking applies when it is missing. It does not sync and is not among the preferences protected by a hash. The DefaultGeolocationSetting policy, 1 to 3, keeps its own preference, which wins"
+                ]
+              },
+              "description": "Whether websites may ask to see your location (`ask`), or are never allowed to (`block`). Sites you allowed or blocked one by one keep their own setting."
+            }
+          },
+          "type": "object",
+          "additionalProperties": false
         }
       },
       "type": "object",
