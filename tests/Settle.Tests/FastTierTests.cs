@@ -262,6 +262,52 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
     }
 
     /// <summary>
+    /// Edge's startup entry, found by its prefix. Windows Sandbox has none until Edge turns on startup boost, so the test
+    /// adds one with Edge's command line where there is none.
+    /// </summary>
+    [DisposableFact]
+    public void Edge_startup_entry()
+    {
+        RefuseUnlessDisposable();
+        using var run = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", writable: true)!;
+        var name = run.GetValueNames().FirstOrDefault(n => n.StartsWith("MicrosoftEdgeAutoLaunch_", StringComparison.OrdinalIgnoreCase));
+        var added = name is null;
+        name ??= "MicrosoftEdgeAutoLaunch_0123456789ABCDEF0123456789ABCDEF";
+        if (added)
+            run.SetValue(name, @"""C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"" --no-startup-window --win-session-start");
+        var approved = new RegistryValueName(RegistryRoot.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run", name);
+        var stock = registry.Read(approved);
+        output.WriteLine($"Stock startup entry: {(added ? "absent" : "present")}; {approved}: {stock?.ToString() ?? "absent"}");
+        try
+        {
+            foreach (var flags in (byte?[])[null, 0, 1, 2, 3])
+            {
+                RegistryData? original = flags is { } f ? new BinaryData([f, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]) : null;
+                if (original is null)
+                    registry.Delete(approved);
+                else
+                    registry.Write(approved, original);
+                var on = flags is null || flags % 2 == 0;
+                RoundTrip(WriteFile($"\"startupApps\": {{ \"microsoftEdge\": {(on ? "false" : "true")} }}"));
+                var restored = registry.Read(approved);
+                if (on)
+                    Assert.Equal(original, restored);
+                else
+                    Assert.Equal([flags!.Value, 0, 0, 0], Assert.IsType<BinaryData>(restored).Value[..4]); // the time is new
+            }
+        }
+        finally
+        {
+            if (added)
+                run.DeleteValue(name);
+            if (stock is null)
+                registry.Delete(approved);
+            else
+                registry.Write(approved, stock);
+        }
+    }
+
+    /// <summary>
     /// Flips the toggle in the real Settings app, both ways. Windows 11 denies writing the value, so settle itself makes
     /// the stored 0 that the second round starts from.
     /// </summary>

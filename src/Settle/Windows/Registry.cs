@@ -57,6 +57,9 @@ internal interface IRegistry
 {
     bool KeyExists(RegistryRoot root, string key);
 
+    /// <returns>The names of the key's values, or none if the key does not exist.</returns>
+    IReadOnlyList<string> ValueNames(RegistryRoot root, string key);
+
     /// <returns>The value's data, or null if the value does not exist.</returns>
     RegistryData? Read(RegistryValueName value);
 

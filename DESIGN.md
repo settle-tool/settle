@@ -434,7 +434,6 @@ Draft key names for the settings in `docs/notes/` that settle does not implement
       "snippingTool": false
     }
   },
-  "startupApps": { "microsoftEdge": false },
   "gameBar": { "openWithController": false },
   "windowsSecurity": { "accountProtectionNotifications": false },
   "activityHistory": { "storeOnDevice": false },

@@ -93,6 +93,7 @@ internal sealed record AppEnvironment(
     sealed class NoRegistry : IRegistry
     {
         public bool KeyExists(RegistryRoot root, string key) => throw new PlatformNotSupportedException();
+        public IReadOnlyList<string> ValueNames(RegistryRoot root, string key) => throw new PlatformNotSupportedException();
         public RegistryData? Read(RegistryValueName value) => throw new PlatformNotSupportedException();
         public void Write(RegistryValueName value, RegistryData data) => throw new PlatformNotSupportedException();
         public void Delete(RegistryValueName value) => throw new PlatformNotSupportedException();

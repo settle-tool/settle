@@ -33,6 +33,9 @@ internal sealed class FakeRegistry : IRegistry
 
     public bool KeyExists(RegistryRoot root, string key) => keys.ContainsKey(Resolve(root, key));
 
+    public IReadOnlyList<string> ValueNames(RegistryRoot root, string key) =>
+        keys.TryGetValue((root, key), out var values) ? [.. values.Keys] : [];
+
     public RegistryData? Read(RegistryValueName value) =>
         keys.TryGetValue(Resolve(value.Root, value.Key), out var values) && values.TryGetValue(value.Name, out var data) ? data : null;
 

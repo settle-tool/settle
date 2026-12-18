@@ -1,0 +1,25 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "windows-user",
+  "properties": {
+    "startupApps": {
+      "markdownDescription": "Which apps start when you sign in.",
+      "properties": {
+        "microsoftEdge": {
+          "type": "boolean",
+          "markdownDescription": "Whether Microsoft Edge starts in the background when you sign in. Edge's own startup boost switch adds and removes this startup entry; without the entry, only `false` is satisfied.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:startupapps",
+              "steps": ["Settings", "Apps", "Startup", "Microsoft Edge"]
+            },
+            "sources": [
+              "Windows Sandbox, build 26100, which lacks Edge's startup entry until Edge turns on startup boost, so a test entry MicrosoftEdgeAutoLaunch_ and a hash was added under HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run with Edge's command line: Settings shows it as Microsoft Edge, and turning it off sets the value of the same name under HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run (REG_BINARY, 12 bytes) to 01 00 00 00 and the time; turning it on sets it to zeros. Settings shows it off for flags 01 and 03 and on for 00, 02, and 06. The toggle's AutomationId depends on the entry's name, which differs between PCs",
+              "Not observed, from Microsoft's documentation of the Do not process the legacy run list policy: DisableCurrentUserRun = 1, in HKLM or HKCU, ignores the account's startup entries"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -9,6 +9,7 @@
   "autoPlay": false,
   "taskbar": { "search": false, "taskView": false, "widgets": false },
   "shareAcrossDevices": false,
+  "startupApps": { "microsoftEdge": false },
   "feedback": { "frequency": "never" },
   "search": {
     "microsoftAccountContent": false,

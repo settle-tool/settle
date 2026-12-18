@@ -29,6 +29,7 @@ internal static class Catalog
         new ShareAcrossDevices(),
         new FeedbackFrequency(),
         .. FileExplorer.Settings,
+        new EdgeStartup(),
         new DoNotTrack(ChromiumBrowser.Edge),
         new DoNotTrack(ChromiumBrowser.Chrome),
         new GoogleDocsOffline(),

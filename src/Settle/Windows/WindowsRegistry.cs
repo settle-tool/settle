@@ -14,6 +14,12 @@ internal sealed partial class WindowsRegistry : IRegistry
         return opened is not null;
     }
 
+    public IReadOnlyList<string> ValueNames(RegistryRoot root, string key)
+    {
+        using var opened = Open(root).OpenSubKey(key);
+        return opened?.GetValueNames() ?? [];
+    }
+
     public RegistryData? Read(RegistryValueName value)
     {
         using var key = Open(value.Root).OpenSubKey(value.Key);
