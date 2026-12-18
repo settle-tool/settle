@@ -1,5 +1,8 @@
 {
   "$schema": "https://settle-tool.github.io/schemas/chrome/v1.json",
+  "browser": {
+    "backgroundApps": false
+  },
   "profile": {
     "doNotTrack": true,
     "extensions": { "googleDocsOffline": false }

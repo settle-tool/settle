@@ -34,6 +34,7 @@ internal static class Catalog
         new EdgeStartup(),
         new DoNotTrack(ChromiumBrowser.Edge),
         new DoNotTrack(ChromiumBrowser.Chrome),
+        new BackgroundApps(ChromiumBrowser.Chrome),
         new GoogleDocsOffline(),
     ];
 }

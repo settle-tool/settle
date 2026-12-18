@@ -1,0 +1,24 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "chrome",
+  "properties": {
+    "browser": {
+      "properties": {
+        "backgroundApps": {
+          "type": "boolean",
+          "markdownDescription": "Whether Chrome keeps running in the background after its last window closes, so that apps and extensions can keep working.",
+          "x-settle": {
+            "manual": {
+              "uri": "chrome://settings/system",
+              "steps": ["Settings", "System", "Continue running background apps when Google Chrome is closed"]
+            },
+            "sources": [
+              "Chrome 159 in Windows Sandbox, build 26100: the switch writes background_mode.enabled in Local State; a new profile has none, which means on",
+              "Chromium 159 source: background_mode.enabled is a Local State boolean, true by default, which does not sync and has no hash. The BackgroundModeEnabled policy sets it"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -168,7 +168,24 @@ internal sealed class ChromiumBrowser : WritePrecondition
     /// <inheritdoc cref="PreferencesPath"/>
     public string SecurePreferencesPath(SettingContext context) => Path.Combine(ProfileFolder(context), "Secure Preferences");
 
+    /// <summary>The browser's file of browser-wide preferences.</summary>
+    /// <exception cref="SettingReadException">A policy moved the profiles.</exception>
+    /// <exception cref="SettingNotReadyException">The browser has not run on this account yet.</exception>
+    public string LocalStatePath(SettingContext context)
+    {
+        RefuseMovedProfiles(context);
+        var path = LocalState(context);
+        return context.Env.FileExists(path) ? path : throw NoProfileYet();
+    }
+
     string ProfileFolder(SettingContext context)
+    {
+        RefuseMovedProfiles(context);
+        var folder = Path.Combine(UserData(context), LastUsedProfile(context));
+        return context.Env.FileExists(Path.Combine(folder, Preferences)) ? folder : throw NoProfileYet();
+    }
+
+    void RefuseMovedProfiles(SettingContext context)
     {
         foreach (var root in (RegistryRoot[])[RegistryRoot.LocalMachine, RegistryRoot.CurrentUser])
         {
@@ -176,11 +193,30 @@ internal sealed class ChromiumBrowser : WritePrecondition
             if (context.Registry.Read(moved) is not null)
                 throw new SettingReadException($"the policy {moved} moves {Name}'s profiles, which settle does not support.");
         }
-        var folder = Path.Combine(UserData(context), LastUsedProfile(context));
-        return context.Env.FileExists(Path.Combine(folder, Preferences))
-            ? folder
-            : throw new SettingNotReadyException(
-                $"{Name} has no profile on this account yet. Open and close {Name} once, then run settle again.");
+    }
+
+    SettingNotReadyException NoProfileYet() =>
+        new($"{Name} has no profile on this account yet. Open and close {Name} once, then run settle again.");
+
+    /// <summary>Reads one of this browser's boolean policies, a DWORD that is 0 or 1. The machine's wins over the user's.</summary>
+    /// <param name="on">The setting's value that the policy's 1 forces; its 0 forces the other.</param>
+    /// <exception cref="SettingReadException">The policy holds something else.</exception>
+    public PolicyReading? ReadBoolPolicy(SettingContext context, string name, bool on = true)
+    {
+        foreach (var root in (RegistryRoot[])[RegistryRoot.LocalMachine, RegistryRoot.CurrentUser])
+        {
+            var value = new RegistryValueName(root, PolicyKey, name);
+            switch (context.Registry.Read(value))
+            {
+                case null:
+                    continue;
+                case DwordData { Value: 0 or 1 } dword:
+                    return new PolicyReading((dword.Value == 1) == on ? BoolValue.True : BoolValue.False, [], $"{value} is {dword}");
+                case var other:
+                    throw new SettingReadException($"{value} holds {other}; expected 0 or 1.");
+            }
+        }
+        return null;
     }
 
     /// <summary>Parses one of the browser's JSON files.</summary>

@@ -46,7 +46,7 @@ public class ChromiumTests
         return env;
     }
 
-    static void Install(FakeEnvironment env, Browser browser) =>
+    internal static void Install(FakeEnvironment env, Browser browser) =>
         env.Registry.Set(new(RegistryRoot.LocalMachine, $@"SOFTWARE\WOW6432Node\{browser.ClientKey}", "pv"), new StringData("159.0.0.0"));
 
     static void Ask(FakeEnvironment env, Browser browser, string value) =>

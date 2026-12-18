@@ -753,6 +753,71 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         Assert.Null(StoredDoNotTrack(preferences));
     }
 
+    /// <summary>Chrome's preferences that settle edits directly, each from Chrome's stock value, in one round trip.</summary>
+    [DisposableFact]
+    [Trait("Browser", "Chrome")]
+    public void Chrome_preferences() => PreferencesRoundTrip(
+        "chrome", "chrome", @"Google\Chrome\User Data",
+        new Stored("browser.backgroundApps", "false", "Local State", "background_mode.enabled"));
+
+    /// <param name="Key">The setting's key.</param>
+    /// <param name="Value">The value to apply, as JSON, which must differ from the stock one.</param>
+    /// <param name="File">The browser's file that holds it: Local State, or one in the profile's folder.</param>
+    /// <param name="Name">The preference's dotted name in that file.</param>
+    internal sealed record Stored(string Key, string Value, string File, string Name);
+
+    /// <summary>
+    /// Round-trips several preferences against the real browser: settle refuses while it runs, and the browser keeps settle's
+    /// values when it starts, rather than resetting them as it does integrity-protected ones. Each must have no stored value at first.
+    /// </summary>
+    void PreferencesRoundTrip(string fileType, string process, string userDataPath, params Stored[] preferences)
+    {
+        RefuseUnlessDisposable();
+        var userData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), userDataPath);
+        var settings = new System.Text.Json.Nodes.JsonObject();
+        foreach (var p in preferences)
+        {
+            var owner = settings;
+            var names = p.Key.Split('.');
+            foreach (var name in names[..^1])
+                owner = (System.Text.Json.Nodes.JsonObject)(owner[name] ??= new System.Text.Json.Nodes.JsonObject());
+            owner[names[^1]] = System.Text.Json.Nodes.JsonNode.Parse(p.Value);
+        }
+        var file = WriteFile(settings.ToJsonString()[1..^1], fileType);
+        string?[] Values() => [.. preferences.Select(p => StoredJson(Path.Combine(userData, p.File == "Local State" ? "" : "Default", p.File), p.Name))];
+
+        StartBrowser(process, userData);
+        Assert.Equal(ExitCodes.Incomplete, Run("apply", file));
+        Assert.Contains("is running, so settle changed nothing", lastStderr, StringComparison.Ordinal);
+        StopBrowser(process);
+        Assert.All(Values(), Assert.Null);
+
+        var profileState = preferences.Any(p => p.Key.StartsWith("profile.", StringComparison.Ordinal));
+        RoundTrip(file, profileState ? $"{fileType}.Default.state.json" : $"{fileType}.state.json");
+        Assert.All(Values(), Assert.Null);
+
+        Assert.Equal(ExitCodes.Success, Run("apply", file));
+        StartBrowser(process, userData);
+        StopBrowser(process);
+        Assert.Equal(preferences.Select(p => p.Value), Values());
+        Assert.Equal(ExitCodes.Success, Run("check", file));
+        Assert.Equal(ExitCodes.Success, Run("restore"));
+        Assert.All(Values(), Assert.Null);
+    }
+
+    /// <summary>A preference's stored value as JSON, or null if it has none.</summary>
+    static string? StoredJson(string file, string name)
+    {
+        using var document = JsonDocument.Parse(File.ReadAllText(file));
+        var value = document.RootElement;
+        foreach (var part in name.Split('.'))
+        {
+            if (value.ValueKind != JsonValueKind.Object || !value.TryGetProperty(part, out value))
+                return null;
+        }
+        return value.GetRawText();
+    }
+
     /// <summary>
     /// The change settle makes on Edge's page while a profile syncs its settings. Nobody is signed in here, so instead of sync, the
     /// test leaves the other value in the file. Edge is set to German, because settle finds the switch by its English label.

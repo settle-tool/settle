@@ -487,7 +487,6 @@ Draft key names for the settings in `docs/notes/` that settle does not implement
 ```json
 {
   "$schema": "https://settle-tool.github.io/schemas/chrome/v1.json",
-  "browser": { "backgroundApps": false },
   "profile": {
     "signIn": false,
     "addressBar": { "improveSearchSuggestions": false },
