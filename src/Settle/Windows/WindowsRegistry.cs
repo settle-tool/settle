@@ -1,10 +1,12 @@
+using System.ComponentModel;
+using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using Microsoft.Win32;
 
 namespace Settle.Windows;
 
 [SupportedOSPlatform("windows")]
-internal sealed class WindowsRegistry : IRegistry
+internal sealed partial class WindowsRegistry : IRegistry
 {
     public bool KeyExists(RegistryRoot root, string key)
     {
@@ -54,6 +56,53 @@ internal sealed class WindowsRegistry : IRegistry
         using var key = Open(value.Root).OpenSubKey(value.Key, writable: true);
         key?.DeleteValue(value.Name, throwOnMissingValue: false);
     }
+
+    public IDisposable LoadHive(string file, string name)
+    {
+        Privileges.Enable("SeBackupPrivilege", "SeRestorePrivilege");
+        using (var leftover = Registry.Users.OpenSubKey(name))
+        {
+            if (leftover is not null)
+                Unload(name);
+        }
+        var error = RegLoadKeyW(Users, name, file);
+        if (error != 0)
+        {
+            throw new IOException(error == SharingViolation
+                ? $"Cannot load {file}, because another program has it loaded. Unload it (reg unload), then run settle again."
+                : $"Cannot load {file}: {new Win32Exception(error).Message}");
+        }
+        return new Loaded(name);
+    }
+
+    static void Unload(string name)
+    {
+        var error = RegUnLoadKeyW(Users, name);
+        if (error != 0)
+            throw new IOException($@"Cannot unload HKU\{name}: {new Win32Exception(error).Message}");
+    }
+
+    sealed class Loaded(string name) : IDisposable
+    {
+        bool unloaded;
+
+        public void Dispose()
+        {
+            if (unloaded)
+                return;
+            unloaded = true;
+            Unload(name);
+        }
+    }
+
+    const int SharingViolation = 32;
+    static readonly nint Users = unchecked((int)0x80000003); // HKEY_USERS
+
+    [LibraryImport("advapi32.dll", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial int RegLoadKeyW(nint key, string subKey, string file);
+
+    [LibraryImport("advapi32.dll", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial int RegUnLoadKeyW(nint key, string subKey);
 
     static RegistryKey Open(RegistryRoot root) => root switch
     {

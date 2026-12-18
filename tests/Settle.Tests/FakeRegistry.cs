@@ -7,36 +7,90 @@ internal sealed class FakeRegistry : IRegistry
 {
     readonly Dictionary<(RegistryRoot, string), Dictionary<string, RegistryData>> keys = new(new KeyComparer());
 
+    /// <summary>The hives loaded under HKU now, by the name they are loaded as, and the file each came from.</summary>
+    readonly Dictionary<string, string> loaded = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Every name a hive was ever loaded as, so that touching one after it is unloaded fails the test.</summary>
+    readonly HashSet<string> mounts = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Every write and delete, in order, so tests can assert that nothing changed.</summary>
     public List<string> Changes { get; } = [];
 
     /// <summary>Makes writes and deletes fail as they do without permission.</summary>
     public bool FailWrites { get; set; }
 
+    /// <summary>The hive files that exist. Their keys are set and read with the Hive methods.</summary>
+    public HashSet<string> HiveFiles { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Hive files another program has loaded.</summary>
+    public HashSet<string> HivesLoadedElsewhere { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    public IReadOnlyCollection<string> LoadedHives => loaded.Keys;
+
     public void AddKey(RegistryRoot root, string key) => KeyValues(root, key);
 
     public void Set(RegistryValueName value, RegistryData data) => KeyValues(value.Root, value.Key)[value.Name] = data;
 
-    public bool KeyExists(RegistryRoot root, string key) => keys.ContainsKey((root, key));
+    public bool KeyExists(RegistryRoot root, string key) => keys.ContainsKey(Resolve(root, key));
 
     public RegistryData? Read(RegistryValueName value) =>
-        keys.TryGetValue((value.Root, value.Key), out var values) && values.TryGetValue(value.Name, out var data) ? data : null;
+        keys.TryGetValue(Resolve(value.Root, value.Key), out var values) && values.TryGetValue(value.Name, out var data) ? data : null;
 
     public void Write(RegistryValueName value, RegistryData data)
     {
         if (FailWrites)
             throw new UnauthorizedAccessException("Access is denied.");
-        Changes.Add($"set {value} = {data}");
-        Set(value, data);
+        var (root, key) = Resolve(value.Root, value.Key);
+        Changes.Add($"set {value with { Root = root, Key = key }} = {data}");
+        KeyValues(root, key)[value.Name] = data;
     }
 
     public void Delete(RegistryValueName value)
     {
         if (FailWrites)
             throw new UnauthorizedAccessException("Access is denied.");
-        Changes.Add($"delete {value}");
-        if (keys.TryGetValue((value.Root, value.Key), out var values))
+        var (root, key) = Resolve(value.Root, value.Key);
+        Changes.Add($"delete {value with { Root = root, Key = key }}");
+        if (keys.TryGetValue((root, key), out var values))
             values.Remove(value.Name);
+    }
+
+    public IDisposable LoadHive(string file, string name)
+    {
+        if (!HiveFiles.Contains(file))
+            throw new IOException($"Cannot load {file}: The system cannot find the file specified.");
+        if (HivesLoadedElsewhere.Contains(file) || loaded.ContainsValue(file))
+            throw new IOException($"Cannot load {file}, because another program has it loaded.");
+        Assert.False(loaded.ContainsKey(name), $@"HKU\{name} is already loaded.");
+        loaded[name] = file;
+        mounts.Add(name);
+        return new Loaded(loaded, name);
+    }
+
+    sealed class Loaded(Dictionary<string, string> loaded, string name) : IDisposable
+    {
+        public void Dispose() => loaded.Remove(name);
+    }
+
+    /// <summary>A value in a hive file, whether or not it is loaded.</summary>
+    public static RegistryValueName InHive(string file, string key, string name) => new(RegistryRoot.Users, $@"{FileKey(file)}\{key}", name);
+
+    public void AddHiveKey(string file, string key) => KeyValues(RegistryRoot.Users, $@"{FileKey(file)}\{key}");
+
+    /// <summary>Where a hive file's keys are kept, loaded or not.</summary>
+    static string FileKey(string file) => $"<{file}>";
+
+    /// <summary>Maps a key in a loaded hive to its file's keys.</summary>
+    (RegistryRoot, string) Resolve(RegistryRoot root, string key)
+    {
+        if (root != RegistryRoot.Users)
+            return (root, key);
+        var separator = key.IndexOf('\\', StringComparison.Ordinal);
+        var top = separator < 0 ? key : key[..separator];
+        if (loaded.TryGetValue(top, out var file))
+            return (root, FileKey(file) + key[top.Length..]);
+        Assert.False(mounts.Contains(top), $@"HKU\{top} is used after it was unloaded.");
+        return (root, key);
     }
 
     Dictionary<string, RegistryData> KeyValues(RegistryRoot root, string key)

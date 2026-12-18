@@ -83,7 +83,7 @@ Names avoid version numbers that change (`netFramework4AdvancedServices`, not 4.
 
 **Special accounts** are named sections in the machine file, because users see them as machine settings and changing them needs elevation. `systemAccounts` holds the values that Control Panel's "Copy settings" writes for the welcome screen and system accounts: LocalSystem (whose hive is `HKU\.DEFAULT`), LocalService, and NetworkService. The file holds explicit values; settle never copies from the account running it, because the result would depend on who ran it and check would have nothing to compare against. One key covers all three accounts, as in Control Panel. If they hold different values, settle reports an error and leaves the setting alone, because state keeps one original and could not restore them; "Copy settings" makes them the same. The API that sets regional formats cannot reach these accounts, so settle writes their hives directly, as "Copy settings" does, with the values Windows derives from each format; the fast tier compares those with what Windows derives.
 
-`newUserAccounts` holds the defaults that new accounts start with, the other half of "Copy settings". Windows creates an account's hive as a copy of the Default profile's, so settle loads that hive and writes only the keys the file names; like `systemAccounts`, it never copies from another account. Existing accounts do not change. It starts with `regionalFormat`. Windows rewrites some user settings at first sign-in, so each key is supported only once a new account is seen to keep it. Rationale: the Default profile's values are state that check can read, so this is a setting, not a one-off action.
+`newUserAccounts` holds the defaults that new accounts start with, the other half of "Copy settings". Windows creates an account's hive as a copy of the Default profile's, so settle loads that hive and writes only the keys the file names; like `systemAccounts`, it never copies from another account. Existing accounts do not change. It starts with `regionalFormat`. Windows rewrites some user settings at first sign-in, so each key is supported only once a new account is seen to keep it. `regionalFormat` is seen kept in a profile that Windows created for a program started with a new account's credentials; a first interactive sign-in is still to be checked in a VM. settle loads the hive under a name of its own in `HKU` only while it reads or writes it, and unloads one that a crashed run left behind; if another program has the hive loaded, that is an error. Rationale: the Default profile's values are state that check can read, so this is a setting, not a one-off action.
 
 **No one-off actions.** Every setting has a state that check can read. Clearing activity history, search history, or File Explorer history is not a setting, so settle does not do it.
 
@@ -410,14 +410,6 @@ Draft key names for the settings in `docs/notes/` that settle does not implement
     "inputLanguageHotkeys": {
       "switchInputLanguage": false,
       "switchKeyboardLayout": false
-    }
-  },
-  "newUserAccounts": {
-    "regionalFormat": {
-      "shortDate": "yyyy-MM-dd",
-      "longDate": "dddd, dd MMMM yyyy",
-      "shortTime": "HH:mm",
-      "longTime": "HH:mm:ss"
     }
   }
 }

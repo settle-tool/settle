@@ -8,5 +8,13 @@
       "shortTime": "HH:mm",
       "longTime": "HH:mm:ss"
     }
+  },
+  "newUserAccounts": {
+    "regionalFormat": {
+      "shortDate": "yyyy-MM-dd",
+      "longDate": "dddd, dd MMMM yyyy",
+      "shortTime": "HH:mm",
+      "longTime": "HH:mm:ss"
+    }
   }
 }

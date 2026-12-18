@@ -41,6 +41,7 @@ internal sealed class FakeEnvironment
     /// <summary>Called before each file write, so tests can check what settle holds at that moment.</summary>
     public Action<string>? OnFileWrite { get; set; }
 
+    public const string DefaultProfile = @"C:\Users\Default";
     public const string LocalAppData = @"C:\Users\alice\AppData\Local";
     public const string UserStateFolder = @"C:\Users\alice\AppData\Local\settle";
     public const string UserState = UserStateFolder + @"\windows-user.state.json";
@@ -62,6 +63,7 @@ internal sealed class FakeEnvironment
         UserStateFolder,
         MachineStateFolder,
         LocalAppData,
+        () => DefaultProfile,
         Write,
         path => Files.Remove(path),
         Secure,

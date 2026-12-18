@@ -17,6 +17,7 @@ internal sealed record Accounts(string Process, string? Session, bool Elevated);
 /// have changed what is in it.
 /// </param>
 /// <param name="LocalAppDataFolder">The signed-in account's local application data folder, which holds the browsers' profiles.</param>
+/// <param name="DefaultProfileFolder">The Default profile's folder, which new accounts' profiles are copied from.</param>
 /// <param name="WriteAllTextAtomically">Replaces a file's contents in one step, creating its folder if needed.</param>
 /// <param name="HoldFile">
 /// Creates a file that no other process can open for writing until it is disposed, which deletes it. Null if another
@@ -37,6 +38,7 @@ internal sealed record AppEnvironment(
     string UserStateFolder,
     string MachineStateFolder,
     string LocalAppDataFolder,
+    Func<string> DefaultProfileFolder,
     Action<string, string> WriteAllTextAtomically,
     Action<string> DeleteFile,
     Action<string> SecureFolder,
@@ -57,6 +59,7 @@ internal sealed record AppEnvironment(
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "settle"),
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "settle"),
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        () => OperatingSystem.IsWindows() ? Profiles.DefaultFolder() : throw new PlatformNotSupportedException(),
         WriteAtomically,
         File.Delete,
         path => { if (OperatingSystem.IsWindows()) ProtectedFolder.Ensure(path); },
@@ -91,6 +94,7 @@ internal sealed record AppEnvironment(
         public RegistryData? Read(RegistryValueName value) => throw new PlatformNotSupportedException();
         public void Write(RegistryValueName value, RegistryData data) => throw new PlatformNotSupportedException();
         public void Delete(RegistryValueName value) => throw new PlatformNotSupportedException();
+        public IDisposable LoadHive(string file, string name) => throw new PlatformNotSupportedException();
     }
 
     /// <inheritdoc cref="NoRegistry"/>

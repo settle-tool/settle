@@ -24,6 +24,53 @@ internal sealed partial record RegionalFormatStorage(
     static readonly SettingType TimeFormat = SettingType.Text(
         TimePattern(), MaxLength, "a time format", "built from h, H, m, s, t, punctuation, and text in 'single quotes', such as \"HH:mm\"");
 
+    /// <summary>Reads the format from an account's hive. An account that stores none uses its locale's, and without a locale, the PC's.</summary>
+    /// <param name="hive">The hive's key under HKU.</param>
+    public Reading ReadFrom(SettingContext context, string hive)
+    {
+        var location = Location(hive, Name);
+        switch (context.Registry.Read(location))
+        {
+            case null:
+                return new Reading(null, new TextValue(context.RegionalFormats.LocaleDefault(Format, Locale(context, hive))));
+            case StringData { Value: var text } when Type.Accepts(text):
+                return new Reading(new TextValue(text), new TextValue(text));
+            case var other:
+                throw new SettingReadException($"{location} holds {other}; expected {Type.Description}.");
+        }
+    }
+
+    static string Locale(SettingContext context, string hive)
+    {
+        var location = Location(hive, "LocaleName");
+        return context.Registry.Read(location) switch
+        {
+            null => IRegionalFormats.SystemLocale,
+            StringData { Value: var name } => name,
+            var other => throw new SettingReadException($"{location} holds {other}; expected a locale name."),
+        };
+    }
+
+    /// <summary>
+    /// Writes the format to an account's hive, with the values Windows derives from it, for accounts that the API cannot
+    /// change. Null deletes them.
+    /// </summary>
+    public void WriteTo(SettingContext context, string hive, Value? stored)
+    {
+        if (stored is TextValue { Text: var text })
+        {
+            foreach (var (name, value) in (IEnumerable<(string, string)>)[(Name, text), .. Derive(Format, text)])
+                context.Registry.Write(Location(hive, name), new StringData(value));
+        }
+        else
+        {
+            foreach (var name in (IEnumerable<string>)[Name, .. DerivedNames])
+                context.Registry.Delete(Location(hive, name));
+        }
+    }
+
+    public static RegistryValueName Location(string hive, string name) => new(RegistryRoot.Users, $@"{hive}\{RegistryKey}", name);
+
     public static IReadOnlyList<RegionalFormatStorage> All { get; } =
     [
         new("shortDate", RegionalFormatType.ShortDate, DateFormat, "sShortDate", ["iDate", "sDate"]),

@@ -363,6 +363,94 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         Assert.Equal(own, InternationalValues());
     }
 
+    [DisposableFact]
+    public void New_user_accounts_regional_format()
+    {
+        RefuseUnlessDisposable();
+        var hive = Path.Combine(Profiles.DefaultFolder(), "NTUSER.DAT");
+        var before = DefaultProfileValues(hive);
+        output.WriteLine($"Before, the Default profile: {string.Join("; ", before.Select(v => $"{v.Key}={v.Value}"))}");
+        var file = WriteFile("\"newUserAccounts\": { " + RegionalFormatJson + " }", "windows-machine");
+        RoundTrip(file, "windows-machine.state.json");
+        Assert.Equal(before, DefaultProfileValues(hive));
+        Assert.Null(Microsoft.Win32.Registry.Users.OpenSubKey(Features.WindowsMachine.NewUserRegionalFormat.Mount));
+
+        // An account created after apply starts with the formats, and one created before keeps its own.
+        using var existing = new LocalAccount("settle-before");
+        Assert.Equal(ExitCodes.Success, Run("apply", file));
+        try
+        {
+            using var created = new LocalAccount("settle-after");
+            var formats = created.Run("[Globalization.CultureInfo]::CurrentCulture.DateTimeFormat | ForEach-Object { $_.ShortDatePattern; $_.LongDatePattern; $_.ShortTimePattern; $_.LongTimePattern }");
+            output.WriteLine($"A new account's formats: {string.Join(", ", formats)}");
+            Assert.Equal(["yyyy-MM-dd", "dddd, dd MMMM yyyy", "HH.mm", "HH.mm.ss"], formats);
+            Assert.NotEqual("yyyy-MM-dd", existing.Run("[Globalization.CultureInfo]::CurrentCulture.DateTimeFormat.ShortDatePattern").Single());
+        }
+        finally
+        {
+            Assert.Equal(ExitCodes.Success, Run("restore"));
+        }
+        Assert.Equal(before, DefaultProfileValues(hive));
+    }
+
+    /// <summary>The Default profile's formats, read from a copy of its hive, which settle must have unloaded.</summary>
+    SortedDictionary<string, string> DefaultProfileValues(string hive)
+    {
+        var copy = Path.Combine(folder, $"default-{Guid.NewGuid():N}.dat");
+        File.Copy(hive, copy);
+        using var loaded = registry.LoadHive(copy, "settle-fast-tier-copy");
+        using var key = Microsoft.Win32.Registry.Users.OpenSubKey($@"settle-fast-tier-copy\{International}");
+        return new(key?.GetValueNames().ToDictionary(n => n, n => $"{key.GetValue(n)}") ?? [], StringComparer.Ordinal);
+    }
+
+    /// <summary>A local account with a profile, which Windows creates from the Default profile when a program first runs as it.</summary>
+    sealed class LocalAccount : IDisposable
+    {
+        readonly string name;
+        readonly string password = $"Aa1!{Guid.NewGuid():N}"[..14]; // net user asks before taking a longer one
+
+        public LocalAccount(string name)
+        {
+            this.name = name;
+            Net($"user {name} {password} /add");
+            Run("exit");
+        }
+
+        /// <summary>Runs a PowerShell command as the account, loading its profile, and returns its output lines.</summary>
+        public string[] Run(string command)
+        {
+            var start = new ProcessStartInfo("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", command])
+            {
+                UserName = name,
+                PasswordInClearText = password,
+                LoadUserProfile = true,
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                WorkingDirectory = Path.GetPathRoot(Environment.SystemDirectory), // the account cannot open this one's folders
+            };
+            using var process = Process.Start(start)!;
+            var lines = process.StandardOutput.ReadToEnd().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+            process.WaitForExit();
+            Assert.Equal(0, process.ExitCode);
+            return lines;
+        }
+
+        public void Dispose()
+        {
+            Net($"user {name} /delete");
+            using var profiles = Process.Start(new ProcessStartInfo("powershell.exe",
+                ["-NoProfile", "-NonInteractive", "-Command", $"Get-CimInstance Win32_UserProfile | Where-Object LocalPath -like '*\\{name}*' | Remove-CimInstance"]))!;
+            profiles.WaitForExit();
+        }
+
+        static void Net(string arguments)
+        {
+            using var net = Process.Start(new ProcessStartInfo("net.exe", arguments) { UseShellExecute = false })!;
+            net.WaitForExit();
+            Assert.Equal(0, net.ExitCode);
+        }
+    }
+
     /// <summary>settle derives values from a format for the system accounts, as Windows does for the signed-in one.</summary>
     [DisposableFact]
     public void Derived_values_match_Windows()

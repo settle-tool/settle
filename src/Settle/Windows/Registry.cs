@@ -65,4 +65,12 @@ internal interface IRegistry
 
     /// <summary>Deletes the value. Deleting a value that does not exist is not an error.</summary>
     void Delete(RegistryValueName value);
+
+    /// <summary>
+    /// Loads a hive file under HKU, as reg load does, until the result is disposed, which saves and unloads it. A hive
+    /// a crashed run left under the same name is unloaded first.
+    /// </summary>
+    /// <param name="name">The key under HKU to load it as.</param>
+    /// <exception cref="IOException">The file does not exist, or another program has it loaded.</exception>
+    IDisposable LoadHive(string file, string name);
 }

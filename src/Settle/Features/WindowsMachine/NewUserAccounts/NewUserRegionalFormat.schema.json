@@ -1,0 +1,71 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "windows-machine",
+  "properties": {
+    "newUserAccounts": {
+      "markdownDescription": "What accounts created on this PC from now on start with. Accounts that exist already keep their own settings.",
+      "properties": {
+        "regionalFormat": {
+          "markdownDescription": "How new accounts write dates and times until they choose their own formats. Each existing account has its formats in `regionalFormat` in a `windows-user` file, and the welcome screen and Windows services in `systemAccounts.regionalFormat`.",
+          "x-settle": {
+            "sources": [
+              "Triage, build 26100 in Windows Sandbox and build 26300: Copy settings, for new user accounts, writes the Default profile's hive, C:\\Users\\Default\\NTUSER.DAT, which an administrator can load with RegLoadKey (reg load). A clean install's hive has no Control Panel\\International key, so new accounts use their locale's formats",
+              "Fast tier, build 26100 in Windows Sandbox: after settle writes the formats, and the values Windows derives from them, to the Default profile's hive, an account created afterwards, whose profile Windows creates for a program started with its credentials, sees those formats in that program. An account created before keeps its own",
+              "Not observed yet: an account's first interactive sign-in, which may rewrite some settings. It needs a VM"
+            ]
+          },
+          "properties": {
+            "shortDate": {
+              "type": "string",
+              "maxLength": 79,
+              "pattern": "^(?:g|'[^']*'|[^A-Za-z'])*[dMy](?:[dMyg]|'[^']*'|[^A-Za-z'])*$",
+              "examples": ["yyyy-MM-dd", "M/d/yyyy", "dd/MM/yyyy"],
+              "markdownDescription": "The short date format, for example `yyyy-MM-dd`. `d` and `dd` are the day, `ddd` and `dddd` the day of the week, `M` to `MMMM` the month, and `yy` and `yyyy` the year. Put other text in 'single quotes'.",
+              "x-settle": {
+                "manual": {
+                  "steps": ["Set this format for your own account first", "Control Panel", "Clock and Region", "Change date, time, or number formats", "Administrative", "Copy settings...", "New user accounts"]
+                }
+              }
+            },
+            "longDate": {
+              "type": "string",
+              "maxLength": 79,
+              "pattern": "^(?:g|'[^']*'|[^A-Za-z'])*[dMy](?:[dMyg]|'[^']*'|[^A-Za-z'])*$",
+              "examples": ["dddd, dd MMMM yyyy", "dddd, MMMM d, yyyy"],
+              "markdownDescription": "The long date format, for example `dddd, dd MMMM yyyy`. `d` and `dd` are the day, `ddd` and `dddd` the day of the week, `M` to `MMMM` the month, and `yy` and `yyyy` the year. Put other text in 'single quotes'.",
+              "x-settle": {
+                "manual": {
+                  "steps": ["Set this format for your own account first", "Control Panel", "Clock and Region", "Change date, time, or number formats", "Administrative", "Copy settings...", "New user accounts"]
+                }
+              }
+            },
+            "shortTime": {
+              "type": "string",
+              "maxLength": 79,
+              "pattern": "^(?:'[^']*'|[^A-Za-z'])*[hHmst](?:[hHmst]|'[^']*'|[^A-Za-z'])*$",
+              "examples": ["HH:mm", "h:mm tt"],
+              "markdownDescription": "The short time format, for example `HH:mm`. `h` is the hour on a 12-hour clock and `H` on a 24-hour clock, `m` is minutes, and `tt` is AM or PM. Doubled letters add a leading zero. Put other text in 'single quotes'.",
+              "x-settle": {
+                "manual": {
+                  "steps": ["Set this format for your own account first", "Control Panel", "Clock and Region", "Change date, time, or number formats", "Administrative", "Copy settings...", "New user accounts"]
+                }
+              }
+            },
+            "longTime": {
+              "type": "string",
+              "maxLength": 79,
+              "pattern": "^(?:'[^']*'|[^A-Za-z'])*[hHmst](?:[hHmst]|'[^']*'|[^A-Za-z'])*$",
+              "examples": ["HH:mm:ss", "h:mm:ss tt"],
+              "markdownDescription": "The long time format, for example `HH:mm:ss`. `h` is the hour on a 12-hour clock and `H` on a 24-hour clock, `m` is minutes, `s` is seconds, and `tt` is AM or PM. Doubled letters add a leading zero. Put other text in 'single quotes'.",
+              "x-settle": {
+                "manual": {
+                  "steps": ["Set this format for your own account first", "Control Panel", "Clock and Region", "Change date, time, or number formats", "Administrative", "Copy settings...", "New user accounts"]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
