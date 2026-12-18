@@ -10,6 +10,7 @@
     "addresses": { "saveAndFill": false },
     "siteSettings": { "location": "block" },
     "preloadPages": false,
+    "search": { "defaultEngine": "bing" },
     "doNotTrack": true,
     "extensions": { "googleDocsOffline": false }
   }

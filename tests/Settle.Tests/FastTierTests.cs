@@ -913,6 +913,27 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
             WriteFile($"\"profile\": {{ \"extensions\": {{ \"googleDocsOffline\": {(value ? "true" : "false")} }} }}", "chrome");
     }
 
+    /// <summary>Against the real Chrome's choice, which settle reads from a file Chrome protects, and changes only by listing the steps.</summary>
+    [DisposableFact]
+    [Trait("Browser", "Chrome")]
+    public void Chrome_defaultEngine()
+    {
+        RefuseUnlessDisposable();
+        var userData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Google\Chrome\User Data");
+        var secure = Path.Combine(userData, "Default", "Secure Preferences");
+        StartBrowser("chrome", userData);
+        StopBrowser("chrome");
+        var before = File.ReadAllText(secure);
+
+        Assert.Equal(ExitCodes.Success, Run("check", WriteFile("\"profile\": { \"search\": { \"defaultEngine\": \"google\" } }", "chrome")));
+        var bing = WriteFile("\"profile\": { \"search\": { \"defaultEngine\": \"bing\" } }", "chrome");
+        Assert.Equal(ExitCodes.Incomplete, Run("check", bing));
+        Assert.Contains("is \"google\"; the file wants \"bing\"", lastStderr, StringComparison.Ordinal);
+        Assert.Equal(ExitCodes.Incomplete, Run("apply", "--allow-uia", bing));
+        Assert.Contains("settle cannot change this to \"bing\", so do it by hand", lastStderr, StringComparison.Ordinal);
+        Assert.Equal(before, File.ReadAllText(secure));
+    }
+
     static bool? StoredDoNotTrack(string preferences)
     {
         using var document = JsonDocument.Parse(File.ReadAllText(preferences));
