@@ -1,9 +1,11 @@
 {
   "$schema": "https://settle-tool.github.io/schemas/windows-user/v1.json",
+  "ads": { "start": false },
   "notifications": {
     "onLockScreen": false,
     "remindersAndVoipCallsOnLockScreen": false
   },
+  "start": { "recentlyAddedApps": false },
   "autoPlay": false,
   "taskbar": { "search": false, "taskView": false, "widgets": false },
   "regionalFormat": {

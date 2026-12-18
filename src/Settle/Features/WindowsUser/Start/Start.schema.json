@@ -1,0 +1,48 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "windows-user",
+  "properties": {
+    "start": {
+      "markdownDescription": "What Start shows.",
+      "properties": {
+        "recentlyAddedApps": {
+          "type": "boolean",
+          "markdownDescription": "Whether Start shows apps you recently installed.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:personalization-start",
+              "steps": ["Settings", "Personalization", "Start", "Show recently added apps"],
+              "automationId": "SystemSettings_Start_ShowRecentlyAddedAppsGroup_CheckBox"
+            },
+            "sources": [
+              "Windows Sandbox, build 26100: the check box sets HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Start ShowRecentList (REG_DWORD) to 0 or 1, and shows it checked when the value is missing, as on a clean install",
+              "Same setup: Start's host, StartMenuExperienceHost.exe, reads the value again as soon as another program writes it",
+              "Same setup: HideRecentlyAddedApps = 1 under Software\\Policies\\Microsoft\\Windows\\Explorer, in HKLM or HKCU, clears the check box and greys it out. 0 has no effect"
+            ]
+          }
+        }
+      }
+    },
+    "ads": {
+      "markdownDescription": "Promotions of products, services, and content from Microsoft and its partners, by where they appear.",
+      "properties": {
+        "start": {
+          "type": "boolean",
+          "markdownDescription": "Whether Start recommends tips, shortcuts, and new apps.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:personalization-start",
+              "steps": ["Settings", "Personalization", "Start", "Show tips and app recommendations"],
+              "automationId": "SystemSettings_Start_IrisRecommendations_CheckBox"
+            },
+            "sources": [
+              "Windows Sandbox, build 26100: the check box sets HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced Start_IrisRecommendations (REG_DWORD) to 0 or 1, and shows it checked when the value is missing, as on a clean install",
+              "Same setup: Start's host, StartMenuExperienceHost.exe, reads the value again as soon as another program writes it",
+              "Same setup: no policy tried greys out the check box: HideRecommendedSection, HideRecommendedPersonalizedSites, DisableWindowsSpotlightFeatures, and DisableWindowsConsumerFeatures"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

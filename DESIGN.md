@@ -430,7 +430,6 @@ Draft key names for the settings in `docs/notes/` that settle does not implement
   "$schema": "https://settle-tool.github.io/schemas/windows-user/v1.json",
   "ads": {
     "lockScreen": false,
-    "start": false,
     "startPins": false,
     "search": false,
     "settingsApp": false,
@@ -444,7 +443,6 @@ Draft key names for the settings in `docs/notes/` that settle does not implement
     "backgroundOnSignInScreen": false
   },
   "start": {
-    "recentlyAddedApps": false,
     "pins": {
       "microsoftEdge": false,
       "outlook": false,

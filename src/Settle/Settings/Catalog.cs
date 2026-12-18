@@ -21,6 +21,7 @@ internal static class Catalog
         new Widgets(),
         .. Taskbar.Settings,
         .. Notifications.Settings,
+        .. Start.Settings,
         new DoNotTrack(ChromiumBrowser.Edge),
         new DoNotTrack(ChromiumBrowser.Chrome),
         new GoogleDocsOffline(),
