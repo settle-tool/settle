@@ -1,5 +1,21 @@
 {
   "$schema": "https://settle-tool.github.io/schemas/windows-machine/v1.json",
+  "optionalFeatures": {
+    "extendedThemeContent": false,
+    "facialRecognition": false,
+    "internetExplorerMode": false,
+    "mathRecognizer": false,
+    "printManagement": false,
+    "stepsRecorder": false,
+    "windowsMediaPlayerLegacy": false,
+    "windowsPowerShellIse": false
+  },
+  "windowsFeatures": {
+    "netFramework4AdvancedServices": false,
+    "mediaFeatures": false,
+    "internetPrintingClient": false,
+    "workFoldersClient": false
+  },
   "startupApps": { "windowsSecurityNotificationIcon": false },
   "systemAccounts": {
     "regionalFormat": {

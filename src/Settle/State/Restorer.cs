@@ -80,6 +80,7 @@ internal static class Restorer
         {
             var original = state.Original.GetValueOrDefault(setting);
             var applied = state.Applied[setting];
+            Reading reading;
             Value? current, restored;
             try
             {
@@ -91,7 +92,8 @@ internal static class Restorer
                         setting.QualifiedKey));
                     continue;
                 }
-                current = setting.Read(context).Stored;
+                reading = setting.Read(context);
+                current = reading.Stored;
                 restored = setting.Restorable(context, original);
             }
             catch (Exception e) when (Engine.IsStorageError(e))
@@ -102,6 +104,8 @@ internal static class Restorer
 
             if (current == original || current == restored)
             {
+                if (reading.RestartPending)
+                    report.AddOnce(Engine.RestartNeeded(setting, current));
                 state.Drop(setting);
                 continue;
             }
@@ -127,6 +131,7 @@ internal static class Restorer
             if (held is not null)
                 SettingWrite.AttemptAll([.. writes.Select(w => w.Write)], held, context);
         }
+        Engine.ReportRestarts(writes.Select(w => w.Write), context, report);
         foreach (var (state, write, current) in writes)
         {
             var key = write.Setting.QualifiedKey;

@@ -60,6 +60,8 @@ internal static class Engine
                         : new Finding(FindingKind.ActionNeeded, conflict, setting.QualifiedKey));
                     continue;
                 }
+                if (assessment.Satisfied && assessment.Reading.RestartPending)
+                    report.AddOnce(RestartNeeded(setting, entry.Desired));
                 assessments.Add(assessment);
             }
             catch (Exception e) when (IsStorageError(e))
@@ -113,11 +115,22 @@ internal static class Engine
                 ? WriteFailure(write, error, "write")
                 : new Finding(FindingKind.Changed, $"{assessment.Effective} -> {write.Stored}", write.Setting.QualifiedKey));
         }
+        ReportRestarts(writes, context, report);
     }
+
+    /// <summary>Says which successful writes need a restart of Windows to finish.</summary>
+    internal static void ReportRestarts(IEnumerable<SettingWrite> writes, SettingContext context, Report report)
+    {
+        foreach (var write in writes.Where(w => w.Error is null && context.RestartNeeded.Contains(w.Setting)))
+            report.AddOnce(RestartNeeded(write.Setting, write.Stored));
+    }
+
+    internal static Finding RestartNeeded(Setting setting, Value? value) =>
+        new(FindingKind.RestartNeeded, $"restart Windows to finish changing this to {value?.ToJson() ?? "absent"}.", setting.QualifiedKey);
 
     /// <summary>What to report about a failed write. If the UI failed, the user can still do it by hand.</summary>
     /// <param name="verb">What settle was doing with the value, for example "restore".</param>
-    internal static Finding WriteFailure(SettingWrite write, Exception error, string verb) => error is UiException
+    internal static Finding WriteFailure(SettingWrite write, Exception error, string verb) => error is ByHandException
         ? new Finding(
             FindingKind.ActionNeeded,
             $"settle could not change this to {write.Stored}, because {error.Message}. Do it by hand{In(write.Target)}: {ManualSteps.For(write.Setting, write.Stored!)}.",

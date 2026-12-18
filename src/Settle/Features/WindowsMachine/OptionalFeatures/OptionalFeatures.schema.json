@@ -1,0 +1,146 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "windows-machine",
+  "properties": {
+    "optionalFeatures": {
+      "markdownDescription": "Which optional features (features on demand) this PC has, from Settings, System, Optional features. settle removes one directly, and adds one by downloading it from Windows Update or from the source a policy sets. If the download fails, settle lists the steps instead. Windows may need a restart to finish; settle never restarts it, but says so on every run until it has restarted.",
+      "x-settle": {
+        "sources": [
+          "CI's Windows 11 runner (ARM64, build 26200): the DISM API lists all eight as installed capabilities, facial recognition as Hello.Face.20134~~~~0.0.1.0. Removing Windows PowerShell ISE and adding it again from Windows Update took 172 to 266 seconds, and DISM asked for no restart either way",
+          "CI's Windows Server 2025 runner: Windows PowerShell ISE, Steps Recorder, Math Recognizer, Internet Explorer mode, and Windows Media Player Legacy are installed; the other three are not there",
+          "Windows Sandbox, build 26100: the DISM API, Get-WindowsOptionalFeature, and Win32_OptionalFeature all fail with 0x800F0831, so the sandbox cannot service components"
+        ]
+      },
+      "properties": {
+        "extendedThemeContent": {
+          "type": "boolean",
+          "markdownDescription": "Whether this PC has Extended Theme Content: the extra desktop backgrounds that some themes use.",
+          "x-settle": {
+            "manual": {
+              "false": {
+                "uri": "ms-settings:optionalfeatures",
+                "steps": ["Settings", "System", "Optional features", "Added features", "Extended Theme Content", "Remove"]
+              },
+              "true": {
+                "uri": "ms-settings:optionalfeatures",
+                "steps": ["Settings", "System", "Optional features", "View features", "Extended Theme Content", "Next", "Add"]
+              }
+            }
+          }
+        },
+        "facialRecognition": {
+          "type": "boolean",
+          "markdownDescription": "Whether this PC has Facial Recognition (Windows Hello): signing in with your face through Windows Hello.",
+          "x-settle": {
+            "manual": {
+              "false": {
+                "uri": "ms-settings:optionalfeatures",
+                "steps": ["Settings", "System", "Optional features", "Added features", "Facial Recognition (Windows Hello)", "Remove"]
+              },
+              "true": {
+                "uri": "ms-settings:optionalfeatures",
+                "steps": ["Settings", "System", "Optional features", "View features", "Facial Recognition (Windows Hello)", "Next", "Add"]
+              }
+            }
+          }
+        },
+        "internetExplorerMode": {
+          "type": "boolean",
+          "markdownDescription": "Whether this PC has Internet Explorer mode: Internet Explorer mode in Microsoft Edge.",
+          "x-settle": {
+            "manual": {
+              "false": {
+                "uri": "ms-settings:optionalfeatures",
+                "steps": ["Settings", "System", "Optional features", "Added features", "Internet Explorer mode", "Remove"]
+              },
+              "true": {
+                "uri": "ms-settings:optionalfeatures",
+                "steps": ["Settings", "System", "Optional features", "View features", "Internet Explorer mode", "Next", "Add"]
+              }
+            }
+          }
+        },
+        "mathRecognizer": {
+          "type": "boolean",
+          "markdownDescription": "Whether this PC has Math Recognizer: recognizing handwritten math, as in the Math Input Panel.",
+          "x-settle": {
+            "manual": {
+              "false": {
+                "uri": "ms-settings:optionalfeatures",
+                "steps": ["Settings", "System", "Optional features", "Added features", "Math Recognizer", "Remove"]
+              },
+              "true": {
+                "uri": "ms-settings:optionalfeatures",
+                "steps": ["Settings", "System", "Optional features", "View features", "Math Recognizer", "Next", "Add"]
+              }
+            }
+          }
+        },
+        "printManagement": {
+          "type": "boolean",
+          "markdownDescription": "Whether this PC has Print Management: the Print Management console.",
+          "x-settle": {
+            "manual": {
+              "false": {
+                "uri": "ms-settings:optionalfeatures",
+                "steps": ["Settings", "System", "Optional features", "Added features", "Print Management", "Remove"]
+              },
+              "true": {
+                "uri": "ms-settings:optionalfeatures",
+                "steps": ["Settings", "System", "Optional features", "View features", "Print Management", "Next", "Add"]
+              }
+            }
+          }
+        },
+        "stepsRecorder": {
+          "type": "boolean",
+          "markdownDescription": "Whether this PC has Steps Recorder: Steps Recorder, which Microsoft has deprecated.",
+          "x-settle": {
+            "manual": {
+              "false": {
+                "uri": "ms-settings:optionalfeatures",
+                "steps": ["Settings", "System", "Optional features", "Added features", "Steps Recorder", "Remove"]
+              },
+              "true": {
+                "uri": "ms-settings:optionalfeatures",
+                "steps": ["Settings", "System", "Optional features", "View features", "Steps Recorder", "Next", "Add"]
+              }
+            }
+          }
+        },
+        "windowsMediaPlayerLegacy": {
+          "type": "boolean",
+          "markdownDescription": "Whether this PC has Windows Media Player Legacy: the old Windows Media Player, not the Media Player app.",
+          "x-settle": {
+            "manual": {
+              "false": {
+                "uri": "ms-settings:optionalfeatures",
+                "steps": ["Settings", "System", "Optional features", "Added features", "Windows Media Player Legacy", "Remove"]
+              },
+              "true": {
+                "uri": "ms-settings:optionalfeatures",
+                "steps": ["Settings", "System", "Optional features", "View features", "Windows Media Player Legacy", "Next", "Add"]
+              }
+            }
+          }
+        },
+        "windowsPowerShellIse": {
+          "type": "boolean",
+          "markdownDescription": "Whether this PC has Windows PowerShell ISE: the Windows PowerShell Integrated Scripting Environment.",
+          "x-settle": {
+            "manual": {
+              "false": {
+                "uri": "ms-settings:optionalfeatures",
+                "steps": ["Settings", "System", "Optional features", "Added features", "Windows PowerShell ISE", "Remove"]
+              },
+              "true": {
+                "uri": "ms-settings:optionalfeatures",
+                "steps": ["Settings", "System", "Optional features", "View features", "Windows PowerShell ISE", "Next", "Add"]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

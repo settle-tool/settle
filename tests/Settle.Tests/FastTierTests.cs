@@ -451,6 +451,74 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         }
     }
 
+    static readonly string[] OptionalFeatureKeys =
+        ["windowsPowerShellIse", "stepsRecorder", "mathRecognizer", "printManagement", "extendedThemeContent", "internetExplorerMode", "windowsMediaPlayerLegacy", "facialRecognition"];
+
+    static readonly string[] WindowsFeatureKeys = ["workFoldersClient", "internetPrintingClient", "mediaFeatures", "netFramework4AdvancedServices"];
+
+    string ComponentFile(string group, string key, bool on) =>
+        WriteFile($"\"{group}\": {{ \"{key}\": {(on ? "true" : "false")} }}", "windows-machine");
+
+    /// <summary>
+    /// Every component key, against the real DISM. Windows Sandbox cannot service components at all, and Windows Server's
+    /// components differ from a client's, so each gets its own explicit check; the round trips run on a client, which on CI
+    /// is the Windows 11 runner.
+    /// </summary>
+    [DisposableFact]
+    public void Components()
+    {
+        RefuseUnlessDisposable();
+        var all = WriteFile(
+            "\"optionalFeatures\": { " + string.Join(", ", OptionalFeatureKeys.Select(k => $"\"{k}\": false")) + " }, "
+            + "\"windowsFeatures\": { " + string.Join(", ", WindowsFeatureKeys.Select(k => $"\"{k}\": false")) + " }",
+            "windows-machine");
+        if (Environment.UserName == "WDAGUtilityAccount")
+        {
+            Assert.Equal(ExitCodes.Error, Run("check", all));
+            Assert.Contains("DISM could not list components (0x800F0831)", lastStderr, StringComparison.Ordinal);
+            return;
+        }
+        Assert.NotEqual(ExitCodes.Error, Run("check", all)); // every key reads, on Windows Server too
+        if (Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion", "InstallationType", null) is not "Client")
+            return;
+
+        var components = new WindowsComponents();
+        foreach (var kind in Enum.GetValues<ComponentKind>())
+        {
+            output.WriteLine($"{(kind == ComponentKind.Feature ? "Features" : "Capabilities")} on this PC:");
+            foreach (var (name, state) in components.List(kind).OrderBy(c => c.Key, StringComparer.Ordinal))
+                output.WriteLine($"  {name}: {state}");
+        }
+
+        // A feature: turning it off keeps its files, so restore turns it on again without a download.
+        ComponentRoundTrip("windowsFeatures", "workFoldersClient");
+
+        // Media Features and Windows Media Player Legacy are separate components: turning the first off leaves the second.
+        Assert.True(IsOn("windowsFeatures", "mediaFeatures"), "windowsFeatures.mediaFeatures is not on here.");
+        Assert.True(IsOn("optionalFeatures", "windowsMediaPlayerLegacy"), "optionalFeatures.windowsMediaPlayerLegacy is not on here.");
+        Assert.Equal(ExitCodes.Success, Run("apply", ComponentFile("windowsFeatures", "mediaFeatures", false)));
+        Assert.False(IsOn("windowsFeatures", "mediaFeatures"));
+        Assert.True(IsOn("optionalFeatures", "windowsMediaPlayerLegacy"));
+        Assert.Equal(ExitCodes.Success, Run("restore"));
+        Assert.True(IsOn("windowsFeatures", "mediaFeatures"));
+
+        // A capability: removing it deletes its files, so restore downloads it again.
+        var capability = OptionalFeatureKeys.FirstOrDefault(k => IsOn("optionalFeatures", k));
+        Assert.True(capability is not null, "None of the drafted capabilities is installed here, so none can be removed and added again.");
+        ComponentRoundTrip("optionalFeatures", capability!);
+    }
+
+    bool IsOn(string group, string key) => Run("check", ComponentFile(group, key, true)) == ExitCodes.Success;
+
+    void ComponentRoundTrip(string group, string key)
+    {
+        Assert.True(IsOn(group, key), $"{group}.{key} is not on here.");
+        var timer = Stopwatch.StartNew();
+        RoundTrip(ComponentFile(group, key, false), "windows-machine.state.json");
+        output.WriteLine($"{group}.{key} went off and back on in {timer.Elapsed.TotalSeconds:F0} s.");
+        Assert.True(IsOn(group, key));
+    }
+
     /// <summary>settle derives values from a format for the system accounts, as Windows does for the signed-in one.</summary>
     [DisposableFact]
     public void Derived_values_match_Windows()

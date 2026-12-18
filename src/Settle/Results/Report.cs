@@ -25,6 +25,12 @@ internal enum FindingKind
 
     /// <summary>--skip-policy-controlled skipped a setting a policy controls. Shown only with -v.</summary>
     Skipped,
+
+    /// <summary>
+    /// A change takes effect only once Windows restarts, the user signs out, or Explorer restarts. Shown without -v, but
+    /// leaves the exit code alone, because running settle again first would change nothing.
+    /// </summary>
+    RestartNeeded,
 }
 
 /// <param name="Key">The qualified key the finding is about, if any.</param>
@@ -56,6 +62,6 @@ internal sealed class Report
 
     public int ExitCode =>
         findings.Any(f => f.Kind is FindingKind.InvalidFile or FindingKind.Failure) ? ExitCodes.Error
-        : findings.Any(f => !f.IsInformational) ? ExitCodes.Incomplete
+        : findings.Any(f => !f.IsInformational && f.Kind != FindingKind.RestartNeeded) ? ExitCodes.Incomplete
         : ExitCodes.Success;
 }

@@ -31,6 +31,7 @@ internal sealed record AppEnvironment(
     IRegionalFormats RegionalFormats,
     ISettingsApp SettingsApp,
     IChromiumUi ChromiumUi,
+    IComponents Components,
     Func<string, bool> PackageInstalled,
     Func<Accounts> GetAccounts,
     TextWriter Stdout,
@@ -52,6 +53,7 @@ internal sealed record AppEnvironment(
         OperatingSystem.IsWindows() ? new WindowsRegionalFormats() : new NoRegionalFormats(),
         OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? new WindowsSettingsApp() : new NoSettingsApp(),
         OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? new WindowsChromiumUi() : new NoChromiumUi(),
+        OperatingSystem.IsWindows() ? new WindowsComponents() : new NoComponents(),
         family => OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? Packages.IsInstalled(family) : throw new PlatformNotSupportedException(),
         () => OperatingSystem.IsWindows() ? Session.Accounts() : throw new PlatformNotSupportedException(),
         Console.Out,
@@ -119,5 +121,13 @@ internal sealed record AppEnvironment(
             throw new PlatformNotSupportedException();
         public void SetSynced(string program, string profile, string uri, string label, bool on, Func<bool> saved) =>
             throw new PlatformNotSupportedException();
+    }
+
+    /// <inheritdoc cref="NoRegistry"/>
+    sealed class NoComponents : IComponents
+    {
+        public IReadOnlyDictionary<string, ComponentState> List(ComponentKind kind) => throw new PlatformNotSupportedException();
+        public bool Add(ComponentKind kind, string name) => throw new PlatformNotSupportedException();
+        public bool Remove(ComponentKind kind, string name) => throw new PlatformNotSupportedException();
     }
 }

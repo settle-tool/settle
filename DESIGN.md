@@ -143,7 +143,7 @@ An unqualified key is accepted when exactly one file type in the scope has it; a
 | 1 | Drift found by check, or apply or restore did not fully complete (UIA needed, browser running, sync not allowed, policy conflict without `--skip-policy-controlled`, a value that needs a feature this PC lacks, restore conflict) |
 | 2 | Invalid file or unexpected failure |
 
-**Output.** Silent on success. Actionable items go to stderr even without `-v`: a sign-out or Explorer restart is needed, settings that need UIA (with their manual steps), unsatisfiable settings, policy conflicts, sync blocks, and restore conflicts. `-v` lists each change with its old and new values. Results are a structured internal model from day one, so `-v` and `--json` are serializers over it.
+**Output.** Silent on success. Actionable items go to stderr even without `-v`: a restart of Windows, a sign-out, or an Explorer restart is needed, settings that need UIA (with their manual steps), unsatisfiable settings, policy conflicts, sync blocks, and restore conflicts. A needed restart, sign-out, or Explorer restart alone leaves the exit code at 0, and every run says it again until it has happened: a change that waits for it counts as made. Rationale: exit 1 means "fix something and run again", and running again first would change nothing. `-v` lists each change with its old and new values. Results are a structured internal model from day one, so `-v` and `--json` are serializers over it.
 
 ## Apply flow
 
@@ -157,7 +157,7 @@ Partial apply after a runtime failure is accepted. Applying is idempotent, so fi
 
 ## Write paths and manual steps
 
-Each setting's write path is `direct`, `uia`, or `manual`. Prefer `direct` wherever possible, then `uia`; `manual` is the last resort, and the setting's `x-settle` says why. Automating settings is the point of settle. When Windows has an API for a setting, the direct path uses it rather than writing the registry value behind it. For regional formats, a registry write would leave the values Windows derives from a format stale, and would take effect despite a policy that makes the API refuse. The write path can differ by direction or value: uninstalling an optional feature is direct but reinstalling it may need a download, and removing Google Docs Offline from Chrome needs UIA while adding it again is manual.
+Each setting's write path is `direct`, `uia`, or `manual`. Prefer `direct` wherever possible, then `uia`; `manual` is the last resort, and the setting's `x-settle` says why. Automating settings is the point of settle. When Windows has an API for a setting, the direct path uses it rather than writing the registry value behind it. For regional formats, a registry write would leave the values Windows derives from a format stale, and would take effect despite a policy that makes the API refuse. The write path can differ by direction or value: removing Google Docs Offline from Chrome needs UIA while adding it again is manual.
 
 A setting whose current value cannot be read without the UI is not a settle setting. The docs keep a list of known unsupported settings with the reasons, so nobody re-investigates them.
 
@@ -170,6 +170,8 @@ An elevated settle starts these programs with a copy of the shell's token; other
 The path depends on the value where that avoids the UI. `taskbar.widgets` shows why: Windows blocks writing its registry value but allows deleting it, so restoring an original "absent" is direct, while `true` and `false` are `uia`.
 
 Restoring can therefore need more than applying did. After settle removes an extension, restore lists the steps to add it again, exits 1, and keeps the entry until the extension is back. Rationale: the original is still what the user would want, and `settle forget` is there if not.
+
+**Windows components.** `optionalFeatures` (capabilities, which Settings adds and removes) and `windowsFeatures` (optional features, which "Turn Windows features on or off" turns on and off) share one implementation over the DISM API, the one dism.exe and Settings use. A key names one component: a feature by its name, a capability by the part of its name before the version (`~~~~0.0.1.0`), and facial recognition by `Hello.Face.`, because its name carries a build number; more than one match is an error. Both directions are `direct`. Turning a feature off keeps its files, so turning it on again, restore included, never downloads. Removing a capability deletes its files, so adding it, or restoring it, downloads it from Windows Update or from the source the "optional component installation and component repair" policy sets, with no flag: the file or the state asks for it explicitly, and a download is not a side effect like UIA or sync. If the download fails, settle lists the manual steps and exits 1, and restore keeps the entry until the capability is back. settle never turns on a parent feature the file does not name: while Print and Document Services is off, `internetPrintingClient: true` lists its steps. When a parent is turned off, Windows turns off its children too, which check reveals. A component in a pending state counts as the value it is heading to, and settle reports the needed restart (see [Output](#cli)). The component-source policy and WSUS decide where a download comes from, not the state, so they are not policy conflicts. Windows Sandbox cannot service components at all (DISM, `Get-WindowsOptionalFeature`, and `Win32_OptionalFeature` fail there with 0x800F0831), so their fast tier runs on CI's Windows 11 runner.
 
 Apply lists a manual setting only when its value differs, names the browser profile the steps are for, and writes no state, because settle changed nothing that restore could put back. The steps come from the schemas in the binary, so they have one source. A boolean may have steps for each value instead of one set: removing a browser extension and adding it again are done in different places.
 
@@ -385,22 +387,6 @@ Draft key names for the settings in `docs/notes/` that settle does not implement
 ```json
 {
   "$schema": "https://settle-tool.github.io/schemas/windows-machine/v1.json",
-  "optionalFeatures": {
-    "extendedThemeContent": false,
-    "facialRecognition": false,
-    "internetExplorerMode": false,
-    "mathRecognizer": false,
-    "printManagement": false,
-    "stepsRecorder": false,
-    "windowsMediaPlayerLegacy": false,
-    "windowsPowerShellIse": false
-  },
-  "windowsFeatures": {
-    "netFramework4AdvancedServices": false,
-    "mediaFeatures": false,
-    "internetPrintingClient": false,
-    "workFoldersClient": false
-  },
   "windowsSecurity": {
     "informationalNotifications": false,
     "cloudDeliveredProtection": false,
@@ -540,7 +526,7 @@ Notes on the drafts:
 To verify when implementing (current beliefs, not findings):
 
 - Scope: the lock screen background on the sign-in screen.
-- Overlap: `windowsFeatures.mediaFeatures` and `optionalFeatures.windowsMediaPlayerLegacy` may control the same component. Turning off Edge's startup boost also removed Edge's startup entry, which `windows-user` `startupApps.microsoftEdge` turns off.
+- Overlap: turning off Edge's startup boost also removed Edge's startup entry, which `windows-user` `startupApps.microsoftEdge` turns off.
 - Likely not direct: `lockScreen.background`.
 - Edge's Windows startup entry has a hashed value name, so it must be found by prefix.
 - `ads.startPins`: when and how often Windows downloads the placeholder collection again; whether a pin for an installed app the collection names (Outlook on the build 26300 PC) survives its deletion; and whether Start's own menu, opened through UIA on a real desktop, removes a placeholder pin for good, which the sandbox could not show because Start opens only with focus there.

@@ -35,7 +35,7 @@ internal sealed class SettingWrite(Setting setting, Value? stored, WritePath pat
             Target = Setting.DescribeTarget(context);
             Setting.Write(context, Stored);
         }
-        catch (Exception e) when (e is UiException || Engine.IsStorageError(e))
+        catch (Exception e) when (e is ByHandException || Engine.IsStorageError(e))
         {
             Error = e;
         }

@@ -78,12 +78,22 @@ internal enum WritePath
 
 /// <param name="Stored">What the setting's storage holds, or null if the storage is absent.</param>
 /// <param name="Effective">The value that applies, ignoring policy.</param>
-internal sealed record Reading(Value? Stored, Value Effective);
+/// <param name="RestartPending">
+/// Whether the stored value takes effect only once Windows restarts. It counts as the value already, because running
+/// settle again before the restart would change nothing, but each run says that a restart is needed.
+/// </param>
+internal sealed record Reading(Value? Stored, Value Effective, bool RestartPending = false);
 
 /// <param name="Forces">The only value that can be effective under the policy, or null if it forces none.</param>
 /// <param name="Prevents">The values the policy keeps from taking effect, besides every value other than the forced one.</param>
 /// <param name="Because">The policy values responsible, as the user would look them up.</param>
 internal sealed record PolicyReading(Value? Forces, IReadOnlyCollection<Value> Prevents, string Because);
+
+/// <summary>
+/// settle could not make a change, but the user can, by following the setting's manual steps. The message says why, as a
+/// clause, for example "the download failed".
+/// </summary>
+internal class ByHandException(string message) : Exception(message);
 
 /// <summary>settle cannot tell a setting's value. Fail safe: that is an error, never a guess.</summary>
 internal class SettingReadException(string message) : Exception(message);

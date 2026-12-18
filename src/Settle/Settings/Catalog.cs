@@ -17,6 +17,8 @@ internal static class Catalog
         new WindowsSecurityNotificationIcon(),
         .. SystemRegionalFormat.Settings,
         .. NewUserRegionalFormat.Settings,
+        .. OptionalFeatures.Settings,
+        .. WindowsFeatures.Settings,
         new AutoPlay(),
         .. RegionalFormat.Settings,
         new Widgets(),
