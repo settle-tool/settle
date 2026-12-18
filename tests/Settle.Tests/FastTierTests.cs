@@ -873,7 +873,7 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
     }
 
     /// <summary>
-    /// The change settle makes on Edge's page while a profile syncs its settings. Nobody is signed in here, so instead of sync, the
+    /// The changes settle makes on Edge's pages while a profile syncs its settings. Nobody is signed in here, so instead of sync, the
     /// test leaves the other value in the file. Edge is set to German, because settle finds the switch by its English label.
     /// </summary>
     [DisposableFact]
@@ -891,14 +891,24 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         File.WriteAllText(localState, JsonText.Set(stateBefore, ["intl"], "{\"app_locale\":\"de\"}"));
         try
         {
-            foreach (var on in new[] { true, false }) // only turning it on asks for confirmation
+            // Only turning Do Not Track on asks for confirmation. The two switches are on different pages, set in one launch.
+            foreach (var on in new[] { true, false })
             {
-                var steps = ManualSteps.For(Catalog.All.Single(s => s.QualifiedKey == "edge:profile.doNotTrack"), on ? BoolValue.True : BoolValue.False);
-                Env.ChromiumUi.SetSynced(
-                    BrowserPath("msedge"), "Default", steps.Uri!, steps.Steps[^1], on,
-                    saved: () => ChromiumBrowser.HasSaved(() => StoredDoNotTrack(preferences) == on));
+                SyncedSwitch Switch(string key, bool value, string name)
+                {
+                    var steps = ManualSteps.For(Catalog.All.Single(s => s.QualifiedKey == key), value ? BoolValue.True : BoolValue.False);
+                    return new(steps.Uri!, steps.Steps[^1], value, () => ChromiumBrowser.HasSaved(() => StoredJson(preferences, name) == (value ? "true" : "false")));
+                }
+                SyncedSwitch[] switches =
+                [
+                    Switch("edge:profile.doNotTrack", on, "enable_do_not_track"),
+                    Switch("edge:profile.passwords.offerToSave", !on, "credentials_enable_service"),
+                ];
+                Env.ChromiumUi.SetSynced(BrowserPath("msedge"), "Default", switches);
                 StopBrowser("msedge"); // what Startup boost started
+                Assert.All(switches, s => Assert.Null(s.Error));
                 Assert.Equal(on, StoredDoNotTrack(preferences));
+                Assert.Equal(on ? "false" : "true", StoredJson(preferences, "credentials_enable_service"));
             }
             using var state = JsonDocument.Parse(File.ReadAllText(localState));
             Assert.Equal("de", state.RootElement.GetProperty("intl").GetProperty("app_locale").GetString());

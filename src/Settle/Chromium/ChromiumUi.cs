@@ -15,16 +15,28 @@ internal interface IChromiumUi
     void RemoveExtension(string program, string profile, string uri, string automationId, Func<bool> removed);
 
     /// <summary>
-    /// Opens the closed browser at a settings page, waits for sync to put its value back, turns the switch to the wanted one, which
-    /// sync then takes over, and closes the browser. The stored value must be the wanted one already; that is how it can tell
-    /// when sync has started.
+    /// Opens the closed browser once and, on each switch's settings page, waits for sync to put its value back and turns the switch to
+    /// the wanted one, which sync then takes over; then closes the browser. Each stored value must be the wanted one already; that is
+    /// how it can tell when sync has started. A switch that fails gets its error, and the others are still set.
     /// </summary>
     /// <param name="program">The path of the browser's program.</param>
     /// <param name="profile">The folder name of the profile to open.</param>
-    /// <param name="uri">The settings page.</param>
-    /// <param name="label">The switch's label in English.</param>
-    /// <param name="on">The wanted value.</param>
-    /// <param name="saved">Whether the browser has saved the wanted value.</param>
-    /// <exception cref="UiException">The browser did not behave as expected.</exception>
-    void SetSynced(string program, string profile, string uri, string label, bool on, Func<bool> saved);
+    /// <exception cref="UiException">The browser did not open as expected, so no switch was set.</exception>
+    void SetSynced(string program, string profile, IReadOnlyList<SyncedSwitch> switches);
+}
+
+/// <summary>A switch on the browser's settings pages, set while the profile syncs.</summary>
+/// <param name="uri">The settings page.</param>
+/// <param name="label">The switch's label in English.</param>
+/// <param name="on">The wanted value.</param>
+/// <param name="saved">Whether the browser has saved the wanted value.</param>
+internal sealed class SyncedSwitch(string uri, string label, bool on, Func<bool> saved)
+{
+    public string Uri { get; } = uri;
+    public string Label { get; } = label;
+    public bool On { get; } = on;
+    public Func<bool> Saved { get; } = saved;
+
+    /// <summary>Why setting it failed, or null if it was set.</summary>
+    public UiException? Error { get; set; }
 }

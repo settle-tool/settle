@@ -29,19 +29,26 @@ internal sealed class SettingWrite(Setting setting, Value? stored, WritePath pat
 
     /// <summary>Writes the value, keeping an error so that it does not stop the other writes.</summary>
     /// <param name="first">What a batch must do before this write, which fails the write the same way if it fails.</param>
-    public void Attempt(SettingContext context, Action? first = null)
+    /// <param name="write">How a batch makes this write, instead of the setting's own.</param>
+    public void Attempt(SettingContext context, Action? first = null, Action? write = null)
     {
         try
         {
             Target = Setting.DescribeTarget(context);
             first?.Invoke();
-            Setting.Write(context, Stored);
+            if (write is null)
+                Setting.Write(context, Stored);
+            else
+                write();
         }
         catch (Exception e) when (e is ByHandException || Engine.IsStorageError(e))
         {
             Error = e;
         }
     }
+
+    /// <summary>Records why a write that a batch made with others failed.</summary>
+    public void Fail(Exception error) => Error = error;
 
     /// <summary>Makes every write: the direct ones while the preconditions are held, and then the ones through the UI, which need them let go.</summary>
     /// <param name="held">What holds the preconditions, such as a closed browser. A browser cannot start while settle holds it closed.</param>

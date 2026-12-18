@@ -58,6 +58,9 @@ internal sealed class ChromiumBrowser : WritePrecondition
     /// </summary>
     public required bool KeepsAccountValues { get; init; }
 
+    /// <summary>Sets the switches on the browser's pages for its synced preferences in one launch, because sync starts once per launch.</summary>
+    public SettingBatch SyncedSwitches => field ??= new SyncedSwitchBatch(this);
+
     /// <summary>The folder of the browser's profiles, under the local application data folder.</summary>
     public required string UserDataPath { private get; init; }
 

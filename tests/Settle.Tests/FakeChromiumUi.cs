@@ -18,18 +18,29 @@ internal sealed class FakeChromiumUi : IChromiumUi
     /// <summary>Every switch settle set while the browser syncs, in order: the program, the profile, the page, the label, and the value.</summary>
     public List<string> Switches { get; } = [];
 
-    /// <summary>What setting a synced switch to a value does, or null if the browser does not show it.</summary>
-    public Action<bool>? OnSetSynced { get; set; }
+    /// <summary>How many times settle opened the browser to set synced switches.</summary>
+    public int Launches { get; private set; }
 
-    public void SetSynced(string program, string profile, string uri, string label, bool on, Func<bool> saved)
+    /// <summary>What setting a synced switch, by its label, to a value does, or null if the browser does not show it.</summary>
+    public Action<string, bool>? OnSetSynced { get; set; }
+
+    public void SetSynced(string program, string profile, IReadOnlyList<SyncedSwitch> switches)
     {
-        if (OnSetSynced is null)
-            throw new UiException("Edge did not show the switch");
-        Assert.True(saved(), "Without the wanted value in the file, nothing shows when sync has started.");
-        Switches.Add($"{program} [{profile}] {uri} {label} {(on ? "on" : "off")}");
-        OnSetSynced(on);
-        if (!saved())
-            throw new UiException("Edge did not keep the value");
+        Launches++;
+        foreach (var s in switches)
+            Assert.True(s.Saved(), "Without the wanted value in the file, nothing shows when sync has started.");
+        foreach (var s in switches)
+        {
+            if (OnSetSynced is null)
+            {
+                s.Error = new UiException("Edge did not show the switch");
+                continue;
+            }
+            Switches.Add($"{program} [{profile}] {s.Uri} {s.Label} {(s.On ? "on" : "off")}");
+            OnSetSynced(s.Label, s.On);
+        }
+        foreach (var s in switches.Where(s => s.Error is null && !s.Saved()))
+            s.Error = new UiException("Edge did not keep the value");
     }
 
     public void RemoveExtension(string program, string profile, string uri, string automationId, Func<bool> removed)

@@ -46,8 +46,9 @@ internal sealed class WindowsChromiumUi : IChromiumUi
     static readonly TimeSpan SyncStart = TimeSpan.FromSeconds(60);
 
     public void RemoveExtension(string program, string profile, string uri, string automationId, Func<bool> removed) =>
-        OnPage(program, profile, uri, "", (ui, window) =>
+        InBrowser(program, profile, "", (ui, window, open) =>
         {
+            open(uri);
             var name = UiAutomation.WaitFor(
                 () => ui.Find(window, ExtensionName) is { } label && UiAutomation.Name(label) is { Length: > 0 } text ? text : null,
                 Short,
@@ -68,51 +69,84 @@ internal sealed class WindowsChromiumUi : IChromiumUi
             UiAutomation.WaitUntil(removed, Long, "the browser did not save the removal");
         });
 
-    public void SetSynced(string program, string profile, string uri, string label, bool on, Func<bool> saved)
+    public void SetSynced(string program, string profile, IReadOnlyList<SyncedSwitch> switches)
     {
-        OnPage(program, profile, uri, InEnglish, (ui, window) =>
+        // Sync starts once per launch, so it puts back each switch's value within the same time of the launch. A value it put back
+        // while settle was on another page shows at once.
+        var launched = Stopwatch.StartNew();
+        InBrowser(program, profile, InEnglish, (ui, window, open) =>
         {
-            var wanted = on ? ToggleState.ToggleState_On : ToggleState.ToggleState_Off;
-            IUIAutomationTogglePattern? Switch() =>
-                ui.Find(window, UIA_CONTROLTYPE_ID.UIA_ButtonControlTypeId, b => UiAutomation.Name(b) == label) is { } found
-                    ? UiAutomation.Pattern<IUIAutomationTogglePattern>(found, UIA_PATTERN_ID.UIA_TogglePatternId)
-                    : null;
-            UiAutomation.WaitUntil(() => Switch() is not null, Short, $"the browser did not show \"{label}\"");
-            // The file has the wanted value, so another one comes from sync. A change made before that would be lost. The page can
-            // show a switch before it has read its value, so the other one must last.
-            Stopwatch? other = null;
-            bool PutBack()
+            foreach (var s in switches)
             {
-                if (Switch() is not { } s || s.get_CurrentToggleState() == wanted)
-                    other = null;
-                else
-                    other ??= Stopwatch.StartNew();
-                return other?.Elapsed > Pause;
+                try
+                {
+                    open(s.Uri);
+                    SetSynced(ui, window, s.Label, s.On, Max(SyncStart - launched.Elapsed, 2 * Pause));
+                }
+                catch (UiException e)
+                {
+                    s.Error = e;
+                }
             }
-            if (!Happens(PutBack, SyncStart))
-                return;
-            UiAutomation.RepeatUntil(
-                () => Switch() is { } s && s.get_CurrentToggleState() == wanted,
-                () => Switch() is { } s && Do(s.Toggle),
-                Pause,
-                Short,
-                $"\"{label}\" did not change");
-            // Turning a switch on can ask for confirmation, in a dialog titled with a part of the label.
-            IUIAutomationElement? ConfirmButton() =>
-                FindConfirmButton(ui, window, title => title.Length > 0 && label.Contains(title, StringComparison.Ordinal));
-            if (Happens(() => ConfirmButton() is not null, Pause))
-            {
-                UiAutomation.RepeatUntil(
-                    () => ConfirmButton() is null,
-                    () => ConfirmButton() is { } confirm && Do(() => UiAutomation.Invoke(confirm)),
-                    BeforeConfirming,
-                    Short,
-                    "the browser did not accept the confirmation");
-            }
-            UiAutomation.WaitUntil(() => Switch() is { } s && s.get_CurrentToggleState() == wanted, Short, $"\"{label}\" did not stay changed");
         });
         // Read once the browser has closed, because until then the file can still hold the value from before sync started.
-        UiAutomation.WaitUntil(saved, Short, "the browser did not keep the value");
+        foreach (var s in switches.Where(s => s.Error is null))
+        {
+            try
+            {
+                UiAutomation.WaitUntil(s.Saved, Short, "the browser did not keep the value");
+            }
+            catch (UiException e)
+            {
+                s.Error = e;
+            }
+        }
+    }
+
+    static TimeSpan Max(TimeSpan a, TimeSpan b) => a > b ? a : b;
+
+    /// <summary>Waits on an open page for sync to put its value back, then turns the switch to the wanted value.</summary>
+    /// <param name="syncStart">How long sync still gets to put its value back.</param>
+    static void SetSynced(UiAutomation ui, IUIAutomationElement window, string label, bool on, TimeSpan syncStart)
+    {
+        var wanted = on ? ToggleState.ToggleState_On : ToggleState.ToggleState_Off;
+        IUIAutomationTogglePattern? Switch() =>
+            ui.Find(window, UIA_CONTROLTYPE_ID.UIA_ButtonControlTypeId, b => UiAutomation.Name(b) == label) is { } found
+                ? UiAutomation.Pattern<IUIAutomationTogglePattern>(found, UIA_PATTERN_ID.UIA_TogglePatternId)
+                : null;
+        UiAutomation.WaitUntil(() => Switch() is not null, Short, $"the browser did not show \"{label}\"");
+        // The file has the wanted value, so another one comes from sync. A change made before that would be lost. The page can
+        // show a switch before it has read its value, so the other one must last.
+        Stopwatch? other = null;
+        bool PutBack()
+        {
+            if (Switch() is not { } s || s.get_CurrentToggleState() == wanted)
+                other = null;
+            else
+                other ??= Stopwatch.StartNew();
+            return other?.Elapsed > Pause;
+        }
+        if (!Happens(PutBack, syncStart))
+            return;
+        UiAutomation.RepeatUntil(
+            () => Switch() is { } s && s.get_CurrentToggleState() == wanted,
+            () => Switch() is { } s && Do(s.Toggle),
+            Pause,
+            Short,
+            $"\"{label}\" did not change");
+        // Turning a switch on can ask for confirmation, in a dialog titled with a part of the label.
+        IUIAutomationElement? ConfirmButton() =>
+            FindConfirmButton(ui, window, title => title.Length > 0 && label.Contains(title, StringComparison.Ordinal));
+        if (Happens(() => ConfirmButton() is not null, Pause))
+        {
+            UiAutomation.RepeatUntil(
+                () => ConfirmButton() is null,
+                () => ConfirmButton() is { } confirm && Do(() => UiAutomation.Invoke(confirm)),
+                BeforeConfirming,
+                Short,
+                "the browser did not accept the confirmation");
+        }
+        UiAutomation.WaitUntil(() => Switch() is { } s && s.get_CurrentToggleState() == wanted, Short, $"\"{label}\" did not stay changed");
     }
 
     /// <summary>Whether a condition comes to hold within a time.</summary>
@@ -140,9 +174,9 @@ internal sealed class WindowsChromiumUi : IChromiumUi
             ? first
             : null;
 
-    /// <summary>Opens the closed browser, shows a page in it, takes steps there, and closes the browser.</summary>
+    /// <summary>Opens the closed browser, takes steps in its window, which can open pages there, and closes the browser.</summary>
     /// <param name="flags">Additional flags for the browser's command line.</param>
-    static void OnPage(string program, string profile, string uri, string flags, Action<UiAutomation, IUIAutomationElement> steps) => UiAutomation.Run(() =>
+    static void InBrowser(string program, string profile, string flags, Action<UiAutomation, IUIAutomationElement, Action<string>> steps) => UiAutomation.Run(() =>
     {
         var ui = new UiAutomation();
         var openBefore = ui.WindowHandles(WindowClass);
@@ -162,22 +196,25 @@ internal sealed class WindowsChromiumUi : IChromiumUi
                 "the browser did not open");
             // The start page can clear the address as it finishes loading.
             // The first suggestion for an address opens it. Others search for it.
-            IUIAutomationElement? Suggestion() =>
-                ui.Find(window, UIA_CONTROLTYPE_ID.UIA_ListItemControlTypeId, i => UiAutomation.Name(i).StartsWith(uri, StringComparison.Ordinal));
-            UiAutomation.RepeatUntil(
-                () => Suggestion() is not null,
-                () => Do(() => UiAutomation.SetValue(address, uri)),
-                Pause,
-                Short,
-                "the browser did not offer to open the page");
-            UiAutomation.RepeatUntil(
-                () => ui.FindAll(window, UIA_CONTROLTYPE_ID.UIA_DocumentControlTypeId).Any(d => UiAutomation.HasValue(d, uri)),
-                () => Suggestion() is { } suggestion && Do(() => UiAutomation.Invoke(suggestion)),
-                Pause,
-                Short,
-                "the browser did not open the page");
+            void Open(string uri)
+            {
+                IUIAutomationElement? Suggestion() =>
+                    ui.Find(window, UIA_CONTROLTYPE_ID.UIA_ListItemControlTypeId, i => UiAutomation.Name(i).StartsWith(uri, StringComparison.Ordinal));
+                UiAutomation.RepeatUntil(
+                    () => Suggestion() is not null,
+                    () => Do(() => UiAutomation.SetValue(address, uri)),
+                    Pause,
+                    Short,
+                    "the browser did not offer to open the page");
+                UiAutomation.RepeatUntil(
+                    () => ui.FindAll(window, UIA_CONTROLTYPE_ID.UIA_DocumentControlTypeId).Any(d => UiAutomation.HasValue(d, uri)),
+                    () => Suggestion() is { } suggestion && Do(() => UiAutomation.Invoke(suggestion)),
+                    Pause,
+                    Short,
+                    "the browser did not open the page");
+            }
 
-            steps(ui, window);
+            steps(ui, window, Open);
         }
         finally
         {

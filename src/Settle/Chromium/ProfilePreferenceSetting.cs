@@ -64,21 +64,27 @@ internal abstract class ProfilePreferenceSetting(ChromiumBrowser browser) : Sett
         return new Reading(stored, stored ?? Missing);
     }
 
+    public sealed override SettingBatch Batch => Browser.SyncedSwitches;
+
+    /// <summary>Writes the value directly. Through the UI, the batch writes it, together with the browser's other switches.</summary>
     public sealed override void Write(SettingContext context, Value? stored)
     {
-        var path = Browser.PreferencesPath(context);
-        if (WritePathTo(context, stored) == WritePath.Direct)
-        {
-            Edit(path, stored, context);
-            return;
-        }
+        if (WritePathTo(context, stored) != WritePath.Direct)
+            throw new InvalidOperationException($"{QualifiedKey} goes through the UI, which its batch does.");
+        Edit(Browser.PreferencesPath(context), stored, context);
+    }
+
+    /// <summary>
+    /// Writes the wanted value into the file while the browser is closed, which shows when sync has started, and returns the switch
+    /// that hands the value to sync.
+    /// </summary>
+    internal SyncedSwitch EditForSwitch(SettingContext context, Value? stored)
+    {
         if (stored is not BoolValue on)
             throw new InvalidOperationException($"{QualifiedKey} has no switch to set {stored} with.");
-        var (program, profile, steps) = (Browser.ProgramPath(context), Browser.LastUsedProfile(context), ManualSteps.For(this, stored));
+        var (path, steps) = (Browser.PreferencesPath(context), ManualSteps.For(this, stored));
         Browser.WhileClosed(context, () => Edit(path, stored, context));
-        context.Env.ChromiumUi.SetSynced(
-            program, profile, steps.Uri!, steps.Steps[^1], on.On,
-            saved: () => ChromiumBrowser.HasSaved(() => Read(path, context).Stored == stored));
+        return new(steps.Uri!, steps.Steps[^1], on.On, saved: () => ChromiumBrowser.HasSaved(() => Read(path, context).Stored == stored));
     }
 
     void Edit(string path, Value? stored, SettingContext context)
@@ -123,4 +129,41 @@ internal abstract class ProfilePreferenceSetting(ChromiumBrowser browser) : Sett
         && !(preferences.TryGetProperty("sync", out var sync) && sync.ValueKind == JsonValueKind.Object
             && sync.TryGetProperty("keep_everything_synced", out var everything) && everything.ValueKind == JsonValueKind.False
             && sync.TryGetProperty("preferences", out var settings) && settings.ValueKind == JsonValueKind.False);
+}
+
+/// <summary>
+/// The writes of a browser's profile preferences. Direct ones are made one by one. Those through the UI, while the profile syncs,
+/// share one launch of the browser, because sync starts once per launch: settle writes each wanted value into the file while the
+/// browser is closed, then opens it once and turns each switch on its page.
+/// </summary>
+internal sealed class SyncedSwitchBatch(ChromiumBrowser browser) : SettingBatch
+{
+    public override void Write(SettingContext context, IReadOnlyList<SettingWrite> writes)
+    {
+        List<(SettingWrite Write, SyncedSwitch Switch)> switches = [];
+        foreach (var w in writes)
+        {
+            if (w.Path == WritePath.Direct)
+                w.Attempt(context);
+            else
+                w.Attempt(context, write: () => switches.Add((w, ((ProfilePreferenceSetting)w.Setting).EditForSwitch(context, w.Stored))));
+        }
+        if (switches.Count == 0)
+            return;
+        try
+        {
+            context.Env.ChromiumUi.SetSynced(browser.ProgramPath(context), browser.LastUsedProfile(context), [.. switches.Select(s => s.Switch)]);
+        }
+        catch (Exception e) when (e is ByHandException || Engine.IsStorageError(e))
+        {
+            foreach (var (write, _) in switches)
+                write.Fail(e);
+            return;
+        }
+        foreach (var (write, s) in switches)
+        {
+            if (s.Error is { } error)
+                write.Fail(error);
+        }
+    }
 }

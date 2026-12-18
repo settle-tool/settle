@@ -453,7 +453,7 @@ public class ChromiumTests
         var env = With(Edge, value, preferences);
         env.Registry.Set(
             new(RegistryRoot.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\msedge.exe", ""), new StringData(EdgeProgram));
-        env.ChromiumUi.OnSetSynced = on =>
+        env.ChromiumUi.OnSetSynced = (_, on) =>
         {
             Assert.Empty(env.Held); // or Edge could not start
             env.Files[Edge.Preferences()] = on ? SyncedOn : SyncedOff;
@@ -509,10 +509,10 @@ public class ChromiumTests
                 Assert.Contains(Edge.Lockfile, env.Held);
         };
         var set = env.ChromiumUi.OnSetSynced!;
-        env.ChromiumUi.OnSetSynced = on =>
+        env.ChromiumUi.OnSetSynced = (label, on) =>
         {
             Assert.Equal(SyncedOn, env.Files[Edge.Preferences()]);
-            set(on);
+            set(label, on);
         };
 
         Assert.Equal(ExitCodes.Success, env.Run("apply", "--allow-uia", "--allow-sync", "b.json"));
@@ -537,7 +537,7 @@ public class ChromiumTests
     public void When_Edge_does_not_keep_the_value_apply_says_so_and_lists_the_steps()
     {
         var env = SyncingEdge("true", SyncedOff);
-        env.ChromiumUi.OnSetSynced = _ => env.Files[Edge.Preferences()] = SyncedOff;
+        env.ChromiumUi.OnSetSynced = (_, _) => env.Files[Edge.Preferences()] = SyncedOff;
 
         Assert.Equal(ExitCodes.Incomplete, env.Run("apply", "--allow-uia", "--allow-sync", "b.json"));
         Assert.Equal(
@@ -552,7 +552,7 @@ public class ChromiumTests
         foreach (var text in new[] { null, "{" })
         {
             var env = SyncingEdge("true", SyncedOff);
-            env.ChromiumUi.OnSetSynced = _ =>
+            env.ChromiumUi.OnSetSynced = (_, _) =>
             {
                 env.Files.Remove(Edge.Preferences());
                 if (text is not null)
@@ -577,6 +577,52 @@ public class ChromiumTests
         Assert.Equal(ExitCodes.Success, env.Run("restore", "--allow-uia", "--allow-sync"));
         Assert.Equal([Switch("on"), Switch("off")], env.ChromiumUi.Switches);
         Assert.False(env.Files.ContainsKey(Edge.State()));
+    }
+
+    const string OfferToSave = "edge://settings/autofill/passwords Ask to save passwords and passkeys";
+
+    /// <summary>Two synced switches, where Edge keeps what settle wrote unless a test says otherwise.</summary>
+    static FakeEnvironment SyncingEdgeWithTwo()
+    {
+        var env = SyncingEdge("true", SyncedOff);
+        env.Files["b.json"] = $$"""{ "$schema": "{{Edge.Schema}}", "profile": { "doNotTrack": true, "passwords": { "offerToSave": false } } }""";
+        env.ChromiumUi.OnSetSynced = (_, _) => Assert.Empty(env.Held);
+        return env;
+    }
+
+    /// <summary>Sync starts once per launch, so the switches settle sets while Edge syncs share one, in apply and in restore.</summary>
+    [Fact]
+    public void Synced_switches_share_one_launch_of_Edge()
+    {
+        var env = SyncingEdgeWithTwo();
+
+        Assert.Equal(ExitCodes.Success, env.Run("apply", "--allow-uia", "--allow-sync", "b.json"));
+        Assert.Equal(1, env.ChromiumUi.Launches);
+        Assert.Equal([Switch("on"), $"{EdgeProgram} [Default] {OfferToSave} off"], env.ChromiumUi.Switches);
+        Assert.Equal(ExitCodes.Success, env.Run("check", "b.json"));
+
+        Assert.Equal(ExitCodes.Success, env.Run("restore", "--allow-uia", "--allow-sync"));
+        Assert.Equal(2, env.ChromiumUi.Launches);
+        Assert.Equal(4, env.ChromiumUi.Switches.Count);
+        Assert.False(env.Files.ContainsKey(Edge.State()));
+    }
+
+    [Fact]
+    public void A_synced_switch_that_fails_leaves_the_others_set()
+    {
+        var env = SyncingEdgeWithTwo();
+        env.ChromiumUi.OnSetSynced = (label, _) =>
+        {
+            if (label.Contains("Do Not Track", StringComparison.Ordinal))
+                env.Files[Edge.Preferences()] = env.Files[Edge.Preferences()].Replace("\"enable_do_not_track\":true", "\"enable_do_not_track\":false", StringComparison.Ordinal);
+        };
+
+        Assert.Equal(ExitCodes.Incomplete, env.Run("apply", "--allow-uia", "--allow-sync", "b.json"));
+        Assert.Equal(
+            $"edge:profile.doNotTrack: settle could not change this to true, because Edge did not keep the value. Do it by hand, {InProfile}: {EdgeSteps}",
+            env.Stderr.ToString().Trim());
+        Assert.Equal(1, env.ChromiumUi.Launches);
+        Assert.Contains("\"credentials_enable_service\":false", env.Files[Edge.Preferences()], StringComparison.Ordinal);
     }
 
     /// <summary>A switch cannot remove a value, so restore sets what absent means, and accepts that from the user too.</summary>
