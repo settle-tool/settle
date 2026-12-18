@@ -8,6 +8,11 @@
   "start": { "recentlyAddedApps": false },
   "autoPlay": false,
   "taskbar": { "search": false, "taskView": false, "widgets": false },
+  "search": {
+    "microsoftAccountContent": false,
+    "workOrSchoolContent": false,
+    "deviceHistory": false
+  },
   "regionalFormat": {
     "shortDate": "yyyy-MM-dd",
     "longDate": "dddd, dd MMMM yyyy",

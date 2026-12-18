@@ -31,6 +31,12 @@ public class RegistrySettingTests
         { "start.recentlyAddedApps", "false", "Start ShowRecentList=0" },
         { "ads.start", "true", @"Explorer\Advanced Start_IrisRecommendations=1" },
         { "ads.start", "false", @"Explorer\Advanced Start_IrisRecommendations=0" },
+        { "search.microsoftAccountContent", "true", "SearchSettings IsMSACloudSearchEnabled=1" },
+        { "search.microsoftAccountContent", "false", "SearchSettings IsMSACloudSearchEnabled=0" },
+        { "search.workOrSchoolContent", "true", "SearchSettings IsAADCloudSearchEnabled=1" },
+        { "search.workOrSchoolContent", "false", "SearchSettings IsAADCloudSearchEnabled=0" },
+        { "search.deviceHistory", "true", "SearchSettings IsDeviceSearchHistoryEnabled=1" },
+        { "search.deviceHistory", "false", "SearchSettings IsDeviceSearchHistoryEnabled=0" },
     };
 
     /// <summary>What applies where Windows stores nothing, as on a new account.</summary>
@@ -41,6 +47,9 @@ public class RegistrySettingTests
         { "notifications.remindersAndVoipCallsOnLockScreen", "true" },
         { "start.recentlyAddedApps", "true" },
         { "ads.start", "true" },
+        { "search.microsoftAccountContent", "true" },
+        { "search.workOrSchoolContent", "true" },
+        { "search.deviceHistory", "true" },
     };
 
     /// <summary>States settle cannot tell the value of.</summary>
@@ -72,6 +81,9 @@ public class RegistrySettingTests
         { "taskbar.search", $"{SearchPolicy}DisableSearch=1", "false" },
         { "start.recentlyAddedApps", $"HKLM\\{ExplorerPolicy}HideRecentlyAddedApps=1", "false" },
         { "start.recentlyAddedApps", $"HKCU\\{ExplorerPolicy}HideRecentlyAddedApps=1", "false" },
+        { "search.microsoftAccountContent", $"{SearchPolicy}AllowCloudSearch=0", "false" },
+        { "search.workOrSchoolContent", $"{SearchPolicy}AllowCloudSearch=0", "false" },
+        { "search.workOrSchoolContent", $"{SearchPolicy}AllowCloudSearch=1", "true" },
         { "notifications.onLockScreen", $"HKLM\\{PushPolicy}NoToastApplicationNotificationOnLockScreen=1", "false" },
         { "notifications.onLockScreen", $"HKCU\\{PushPolicy}NoToastApplicationNotificationOnLockScreen=1", "false" },
         { "notifications.onLockScreen", $"HKCU\\{PushPolicy}NoToastApplicationNotification=1", "false" },
@@ -85,6 +97,7 @@ public class RegistrySettingTests
         { "taskbar.search", $"HKCU\\Software\\Policies\\Microsoft\\Windows\\Windows Search SearchOnTaskbarMode=0" },
         { "taskbar.search", $"{SearchPolicy}DisableSearch=0" },
         { "start.recentlyAddedApps", $"HKLM\\{ExplorerPolicy}HideRecentlyAddedApps=0" },
+        { "search.microsoftAccountContent", $"{SearchPolicy}AllowCloudSearch=1" },
         { "notifications.onLockScreen", $"HKLM\\{PushPolicy}NoToastApplicationNotificationOnLockScreen=0" },
         { "notifications.remindersAndVoipCallsOnLockScreen", $"HKLM\\{PushPolicy}NoToastApplicationNotificationOnLockScreen=1" },
     };

@@ -462,11 +462,6 @@ Draft key names for the settings in `docs/notes/` that settle does not implement
   "windowsSecurity": { "accountProtectionNotifications": false },
   "feedback": { "frequency": "never" },
   "activityHistory": { "storeOnDevice": false },
-  "search": {
-    "microsoftAccountContent": false,
-    "workOrSchoolContent": false,
-    "deviceHistory": false
-  },
   "appPermissions": { "unpairedDevices": false },
   "fileExplorer": {
     "openTo": "thisPc",

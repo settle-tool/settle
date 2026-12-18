@@ -22,6 +22,7 @@ internal static class Catalog
         .. Taskbar.Settings,
         .. Notifications.Settings,
         .. Start.Settings,
+        .. Search.Settings,
         new DoNotTrack(ChromiumBrowser.Edge),
         new DoNotTrack(ChromiumBrowser.Chrome),
         new GoogleDocsOffline(),

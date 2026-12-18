@@ -240,6 +240,73 @@
       "type": "object",
       "additionalProperties": false
     },
+    "search": {
+      "markdownDescription": "What Windows Search includes in its results.",
+      "x-settle": {
+        "sources": [
+          "Windows Sandbox, build 26100: the toggles set IsMSACloudSearchEnabled (Microsoft account), IsAADCloudSearchEnabled (Work or School account), and IsDeviceSearchHistoryEnabled (Search history) under HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\SearchSettings (REG_DWORD) to 0 or 1, and show On when a value is missing, as on a clean install. No process reads the values again when another program writes them; Search reads them when it searches",
+          "Same setup: HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\Windows Search AllowCloudSearch = 0 turns both account toggles off and greys them out. 1 greys out the Work or School toggle showing On, and leaves the Microsoft account toggle alone. Search history follows no policy tried: DisableSearchBoxSuggestions, DisableSearchHistory (HKCU Explorer policies and HKLM), and AllowSearchHistory = 0"
+        ]
+      },
+      "properties": {
+        "deviceHistory": {
+          "type": "boolean",
+          "markdownDescription": "Whether Search keeps your search history on this device to improve its results.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:search-permissions",
+              "steps": [
+                "Settings",
+                "Privacy & security",
+                "Search permissions",
+                "History",
+                "Search history"
+              ],
+              "automationId": "SystemSettings_Search_MyDeviceHistory_ToggleSwitch"
+            }
+          },
+          "description": "Whether Search keeps your search history on this device to improve its results."
+        },
+        "microsoftAccountContent": {
+          "type": "boolean",
+          "markdownDescription": "Whether Search includes content from your Microsoft account, such as OneDrive and Outlook.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:search-permissions",
+              "steps": [
+                "Settings",
+                "Privacy & security",
+                "Search permissions",
+                "Cloud content search",
+                "Microsoft account"
+              ],
+              "automationId": "SystemSettings_Search_CloudSearchMSA_ToggleSwitch"
+            }
+          },
+          "description": "Whether Search includes content from your Microsoft account, such as OneDrive and Outlook."
+        },
+        "workOrSchoolContent": {
+          "type": "boolean",
+          "markdownDescription": "Whether Search includes content from your work or school account, such as OneDrive for Business, Outlook, and SharePoint.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:search-permissions",
+              "steps": [
+                "Settings",
+                "Privacy & security",
+                "Search permissions",
+                "Cloud content search",
+                "Work or School account"
+              ],
+              "automationId": "SystemSettings_Search_CloudSearchAAD_ToggleSwitch"
+            }
+          },
+          "description": "Whether Search includes content from your work or school account, such as OneDrive for Business, Outlook, and SharePoint."
+        }
+      },
+      "type": "object",
+      "additionalProperties": false
+    },
     "start": {
       "markdownDescription": "What Start shows.",
       "properties": {
