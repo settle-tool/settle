@@ -146,8 +146,8 @@ internal static class SchemaAssembler
 
     static void CheckLeaf(string key, JsonObject leaf)
     {
-        if (leaf["type"] is null)
-            throw new InvalidDataException($"'{key}' needs a type.");
+        if (leaf["type"] is null && leaf["enum"] is null)
+            throw new InvalidDataException($"'{key}' needs a type or an enum.");
         if (string.IsNullOrWhiteSpace((string?)leaf["markdownDescription"]))
             throw new InvalidDataException($"'{key}' needs a markdownDescription.");
         if (leaf["x-settle"] is not JsonObject settle)

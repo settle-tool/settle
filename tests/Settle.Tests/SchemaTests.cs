@@ -48,6 +48,7 @@ public class SchemaTests
                 var owners = Catalog.All.Where(s => s.FileType.Name == fileType && s.Key == key).ToList();
                 var owner = Assert.Single(owners);
                 Assert.Equal(owner.Type.SchemaType, (string?)leaf["type"]);
+                Assert.Equal(owner.Type.SchemaEnum, (leaf["enum"] as JsonArray)?.Select(v => v!.ToJsonString()));
                 Assert.Equal(owner.Type.Pattern, (string?)leaf["pattern"]);
                 Assert.Equal(owner.Type.MaxLength, (int?)leaf["maxLength"]);
             }

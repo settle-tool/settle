@@ -34,7 +34,8 @@
       "if": { "required": ["properties"] },
       "then": { "properties": { "x-settle": { "$ref": "#/definitions/group-x-settle" } } },
       "else": {
-        "required": ["type", "markdownDescription", "x-settle"],
+        "required": ["markdownDescription", "x-settle"],
+        "anyOf": [{ "required": ["type"] }, { "required": ["enum"] }],
         "properties": { "x-settle": { "$ref": "#/definitions/x-settle" } }
       }
     },

@@ -14,8 +14,15 @@ internal abstract class SettingType
     public static SettingType Text(Regex pattern, int maxLength, string description, string rules) =>
         new TextType(pattern, maxLength, description, rules);
 
-    /// <summary>The JSON Schema type the setting's schema fragment must declare.</summary>
-    public abstract string SchemaType { get; }
+    /// <summary>The names of choices, and false too where no choice means off (shape rule 5).</summary>
+    /// <param name="description">What a value is, for example "a location choice".</param>
+    public static SettingType Choice(string description, bool orFalse, params string[] names) => new ChoiceType(description, orFalse, names);
+
+    /// <summary>The JSON Schema type the setting's schema fragment must declare, or null for none, where its enum mixes types.</summary>
+    public abstract string? SchemaType { get; }
+
+    /// <summary>The JSON Schema enum the fragment must declare, each value as JSON, or null for none.</summary>
+    public virtual IReadOnlyList<string>? SchemaEnum => null;
 
     /// <summary>The JSON Schema pattern the fragment must declare, or null for none.</summary>
     public virtual string? Pattern => null;
@@ -42,6 +49,26 @@ internal abstract class SettingType
         {
             error = json.ValueKind is JsonValueKind.True or JsonValueKind.False ? null : "must be true or false";
             return error is null ? (json.GetBoolean() ? BoolValue.True : BoolValue.False) : null;
+        }
+    }
+
+    sealed class ChoiceType(string description, bool orFalse, string[] names) : SettingType
+    {
+        public override string? SchemaType => orFalse ? null : "string";
+        public override IReadOnlyList<string> SchemaEnum => [.. (orFalse ? ["false"] : (string[])[]), .. names.Select(n => new TextValue(n).ToJson())];
+        public override string Description => description;
+
+        public override bool Accepts(string text) => names.Contains(text, StringComparer.Ordinal);
+
+        public override Value? Parse(JsonElement json, out string? error)
+        {
+            error = null;
+            if (orFalse && json.ValueKind == JsonValueKind.False)
+                return BoolValue.False;
+            if (json.ValueKind == JsonValueKind.String && json.GetString() is { } text && Accepts(text))
+                return new TextValue(text);
+            error = $"must be {(orFalse ? "false or " : "")}one of {string.Join(", ", names.Select(n => new TextValue(n).ToJson()))}";
+            return null;
         }
     }
 
