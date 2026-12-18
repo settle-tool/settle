@@ -177,7 +177,7 @@ public class RestoreTests
     }
 
     [Theory]
-    [InlineData("forget", "taskbar.search", "Unknown key 'taskbar.search'.")]
+    [InlineData("forget", "taskbar.colors", "Unknown key 'taskbar.colors'.")]
     [InlineData("forget", "edge:autoPlay", "Unknown key 'edge:autoPlay'.")]
     [InlineData("forget", "windows-machine:autoPlay", "Unknown key 'windows-machine:autoPlay'.")]
     public void An_unknown_key_is_an_error(string command, string key, string message)

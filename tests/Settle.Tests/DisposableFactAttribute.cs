@@ -19,6 +19,19 @@ internal sealed class DisposableFactAttribute : FactAttribute
     }
 }
 
+/// <inheritdoc cref="DisposableFactAttribute"/>
+[AttributeUsage(AttributeTargets.Method)]
+internal sealed class DisposableTheoryAttribute : TheoryAttribute
+{
+    public DisposableTheoryAttribute([CallerFilePath] string? sourceFilePath = null, [CallerLineNumber] int sourceLineNumber = -1)
+        : base(sourceFilePath, sourceLineNumber)
+    {
+        Skip = "Changes real settings; runs only where SETTLE_DISPOSABLE_ENVIRONMENT=1 (CI and the Windows Sandbox script).";
+        SkipType = typeof(DisposableEnvironment);
+        SkipUnless = nameof(DisposableEnvironment.IsMarked);
+    }
+}
+
 public static class DisposableEnvironment
 {
     public const string Marker = "SETTLE_DISPOSABLE_ENVIRONMENT";

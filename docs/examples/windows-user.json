@@ -1,7 +1,7 @@
 {
   "$schema": "https://settle-tool.github.io/schemas/windows-user/v1.json",
   "autoPlay": false,
-  "taskbar": { "widgets": false },
+  "taskbar": { "search": false, "taskView": false, "widgets": false },
   "regionalFormat": {
     "shortDate": "yyyy-MM-dd",
     "longDate": "dddd, dd MMMM yyyy",

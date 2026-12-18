@@ -105,6 +105,8 @@ A policy may only partly control a setting, as AutoPlay's per-drive-type policy 
 
 A policy may also freeze a setting at its current value, as the policy against user overrides does for regional formats. Then the current value counts as the one the policy forces.
 
+A policy value whose effect settle does not know (a 2 where the policy documents 0 and 1) is an error, like an unreadable stored value. Rationale: guessing could report a setting as satisfied, or as blocked, when it is neither.
+
 ## CLI
 
 | Command | Meaning |
@@ -460,7 +462,6 @@ Draft key names for the settings in `docs/notes/` that settle does not implement
       "snippingTool": false
     }
   },
-  "taskbar": { "search": "hide", "taskView": false },
   "shareAcrossDevices": false,
   "startupApps": { "microsoftEdge": false },
   "gameBar": { "openWithController": false },
@@ -559,7 +560,6 @@ Notes on the drafts:
 
 - Of "Print and Document Services", only Internet Printing Client is on by default (see [Triage results](#triage-results)), so the draft names that one.
 - Edge's new tab page "Layout: Custom" follows from changing its options, so it is not a setting.
-- `taskbar.search` offers four choices (Hide, Search icon only, Search icon and label, Search box), so its value is a string, not a boolean.
 - `fileExplorer.accountFiles` was `officeComFiles`; the option now reads "Include account-based insights, recent, favorite, and recommended files".
 - Edge's Copilot switches moved from the sidebar to their own page, `edge://settings/ai`, so `copilot` is a group of its own. Edge keeps SmartScreen and typo protection in `Local State`, so they are browser-wide.
 - `start.pins` is a known collection (shape rule 6). `true` means pinned anywhere in Start: settle never reads, sets, or checks a pin's position. Each ID names one app and maps to one or more app user model IDs, which settle matches; it never matches display names, which are localized and not unique (on build 26300, "Photos" is `Microsoft.OneDrive.Photos_8wekyb3d8bbwe!OneDrive.App`, though `Microsoft.Windows.Photos` is installed too). An app counts as pinned when any of its IDs is. An app that is not installed satisfies `false`, and `true` is unsatisfiable without it. Both values are `uia`, through Explorer's context menu (see the findings below), so restore pins an app again the same way. A file lists only the pins it removes. A list of the pins to keep, with everything else unpinned, was rejected: Windows offers no way to list all pins, so check could not read it, and the same file would unpin whatever a later build or the user pins.

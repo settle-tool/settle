@@ -29,6 +29,11 @@ internal sealed record DwordData(uint Value) : RegistryData
     public override string ToString() => Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
 }
 
+internal sealed record QwordData(ulong Value) : RegistryData
+{
+    public override string ToString() => $"REG_QWORD {Value.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+}
+
 internal sealed record StringData(string Value) : RegistryData
 {
     public override string ToString() => $"REG_SZ \"{Value}\"";

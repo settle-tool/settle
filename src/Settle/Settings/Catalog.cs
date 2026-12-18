@@ -19,6 +19,7 @@ internal static class Catalog
         new AutoPlay(),
         .. RegionalFormat.Settings,
         new Widgets(),
+        .. Taskbar.Settings,
         new DoNotTrack(ChromiumBrowser.Edge),
         new DoNotTrack(ChromiumBrowser.Chrome),
         new GoogleDocsOffline(),

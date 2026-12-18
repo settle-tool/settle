@@ -20,6 +20,7 @@ internal sealed class WindowsRegistry : IRegistry
         return key.GetValueKind(value.Name) switch
         {
             RegistryValueKind.DWord => new DwordData(unchecked((uint)(int)data)),
+            RegistryValueKind.QWord => new QwordData(unchecked((ulong)(long)data)),
             RegistryValueKind.String => new StringData((string)data),
             RegistryValueKind.Binary => new BinaryData((byte[])data),
             var kind => new OtherData(KindName(kind)),
@@ -33,6 +34,9 @@ internal sealed class WindowsRegistry : IRegistry
         {
             case DwordData dword:
                 key.SetValue(value.Name, unchecked((int)dword.Value), RegistryValueKind.DWord);
+                break;
+            case QwordData qword:
+                key.SetValue(value.Name, unchecked((long)qword.Value), RegistryValueKind.QWord);
                 break;
             case StringData text:
                 key.SetValue(value.Name, text.Value, RegistryValueKind.String);
@@ -62,7 +66,6 @@ internal sealed class WindowsRegistry : IRegistry
     {
         RegistryValueKind.ExpandString => "REG_EXPAND_SZ",
         RegistryValueKind.MultiString => "REG_MULTI_SZ",
-        RegistryValueKind.QWord => "REG_QWORD",
         _ => "REG_NONE",
     };
 }

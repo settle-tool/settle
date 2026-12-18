@@ -1,0 +1,209 @@
+using Settle.Results;
+using Settle.Windows;
+
+namespace Settle.Tests;
+
+/// <summary>
+/// The windows-user settings that are registry values, against an in-memory registry. A state is written as
+/// "key name=data, ...", where the key is under HKCU\Software\Microsoft\Windows\CurrentVersion unless it starts with a
+/// root, the data is a DWORD, "q" and a QWORD, or "-" for absent.
+/// </summary>
+public class RegistrySettingTests
+{
+
+    /// <summary>Each value, and what Windows stores for it, which is what settle writes.</summary>
+    public static TheoryData<string, string, string> Written => new()
+    {
+        { "taskbar.taskView", "true", @"Explorer\Advanced ShowTaskViewButton=1" },
+        { "taskbar.taskView", "false", @"Explorer\Advanced ShowTaskViewButton=0" },
+        { "taskbar.search", "false", "Search SearchboxTaskbarMode=0" },
+        { "taskbar.search", "\"iconOnly\"", "Search SearchboxTaskbarMode=1" },
+        { "taskbar.search", "\"box\"", "Search SearchboxTaskbarMode=2" },
+        { "taskbar.search", "\"iconAndLabel\"", "Search SearchboxTaskbarMode=3" },
+    };
+
+    /// <summary>What applies where Windows stores nothing, as on a new account.</summary>
+    public static TheoryData<string, string> WhenAbsent => new()
+    {
+        { "taskbar.taskView", "true" },
+    };
+
+    /// <summary>States settle cannot tell the value of.</summary>
+    public static TheoryData<string, string> Unreadable => new()
+    {
+        { "taskbar.taskView", @"Explorer\Advanced ShowTaskViewButton=2" },
+        { "taskbar.taskView", @"Explorer\Advanced ShowTaskViewButton=q1" },
+        { "taskbar.search", "Search SearchboxTaskbarMode=4" },
+    };
+
+    const string ExplorerPolicy = @"Software\Policies\Microsoft\Windows\Explorer ";
+    const string SearchPolicy = @"HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search ";
+
+    /// <summary>Policies, and the value each forces.</summary>
+    public static TheoryData<string, string, string> Policies => new()
+    {
+        { "taskbar.taskView", $"HKLM\\{ExplorerPolicy}HideTaskViewButton=1", "false" },
+        { "taskbar.taskView", $"HKCU\\{ExplorerPolicy}HideTaskViewButton=1", "false" },
+        { "taskbar.search", $"{SearchPolicy}SearchOnTaskbarMode=0", "false" },
+        { "taskbar.search", $"{SearchPolicy}SearchOnTaskbarMode=1", "\"iconOnly\"" },
+        { "taskbar.search", $"{SearchPolicy}SearchOnTaskbarMode=2", "\"iconAndLabel\"" },
+        { "taskbar.search", $"{SearchPolicy}SearchOnTaskbarMode=3", "\"box\"" },
+        { "taskbar.search", $"{SearchPolicy}DisableSearch=1", "false" },
+    };
+
+    /// <summary>Policy values that leave the setting alone.</summary>
+    public static TheoryData<string, string> NoEffect => new()
+    {
+        { "taskbar.taskView", $"HKLM\\{ExplorerPolicy}HideTaskViewButton=0" },
+        { "taskbar.search", $"HKCU\\Software\\Policies\\Microsoft\\Windows\\Windows Search SearchOnTaskbarMode=0" },
+        { "taskbar.search", $"{SearchPolicy}DisableSearch=0" },
+    };
+
+    [Theory]
+    [MemberData(nameof(Policies))]
+    public void A_policy_forces_its_value(string key, string policy, string forced)
+    {
+        var satisfied = With(key, forced, policy);
+        Assert.Equal(ExitCodes.Success, satisfied.Run("apply", "u.json"));
+        Assert.Empty(satisfied.Registry.Changes);
+
+        var other = Written.Select(r => r.Data).First(r => r.Item1 == key && r.Item2 != forced).Item2;
+        var conflicting = With(key, other, policy);
+        Assert.Equal(ExitCodes.Incomplete, conflicting.Run("apply", "u.json"));
+        Assert.Contains($"windows-user:{key}: a policy keeps {other} from taking effect", conflicting.Stderr.ToString(), StringComparison.Ordinal);
+        Assert.Empty(conflicting.Registry.Changes);
+    }
+
+    [Theory]
+    [MemberData(nameof(NoEffect))]
+    public void Some_policy_values_have_no_effect(string key, string policy)
+    {
+        foreach (var value in Written.Select(r => r.Data).Where(r => r.Item1 == key).Select(r => r.Item2).Distinct())
+        {
+            var env = With(key, value, policy);
+            Assert.Equal(ExitCodes.Success, env.Run("apply", "u.json"));
+            Assert.Equal(ExitCodes.Success, env.Run("check", "u.json"));
+        }
+    }
+
+    [Fact]
+    public void A_policy_value_settle_does_not_know_is_an_error()
+    {
+        var env = With("taskbar.taskView", "false", $"HKLM\\{ExplorerPolicy}HideTaskViewButton=2");
+
+        Assert.Equal(ExitCodes.Error, env.Run("apply", "u.json"));
+        Assert.Contains("HideTaskViewButton holds 2; expected", env.Stderr.ToString(), StringComparison.Ordinal);
+        Assert.Empty(env.Registry.Changes);
+    }
+
+    [Fact]
+    public void Policies_that_disagree_keep_either_value_from_taking_effect()
+    {
+        var env = With("taskbar.search", "false", $"{SearchPolicy}SearchOnTaskbarMode=3, {SearchPolicy}DisableSearch=1");
+
+        Assert.Equal(ExitCodes.Incomplete, env.Run("check", "u.json"));
+        Assert.Contains("a policy keeps false from taking effect", env.Stderr.ToString(), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [MemberData(nameof(Written))]
+    public void Apply_stores_what_Windows_stores(string key, string value, string state)
+    {
+        var env = With(key, value, Other(key, value));
+
+        Assert.Equal(ExitCodes.Success, env.Run("apply", "u.json"));
+        Assert.Equal(Parse(state), Stored(env, state));
+        Assert.Equal(ExitCodes.Success, env.Run("check", "u.json"));
+        Assert.Empty(env.Stderr.ToString());
+    }
+
+    [Theory]
+    [MemberData(nameof(WhenAbsent))]
+    public void Absent_storage_reads_as_what_applies(string key, string value)
+    {
+        var env = With(key, value, "");
+
+        Assert.Equal(ExitCodes.Success, env.Run("check", "u.json"));
+        Assert.Equal(ExitCodes.Success, env.Run("apply", "u.json"));
+        Assert.Empty(env.Registry.Changes);
+    }
+
+    [Theory]
+    [MemberData(nameof(WhenAbsent))]
+    public void Restore_removes_what_settle_wrote_where_nothing_was_stored(string key, string value)
+    {
+        var other = Written.Select(r => r.Data).First(r => r.Item1 == key && r.Item2 != value);
+        var env = With(key, other.Item2, "");
+
+        Assert.Equal(ExitCodes.Success, env.Run("apply", "u.json"));
+        Assert.Equal(ExitCodes.Success, env.Run("restore"));
+        Assert.All(Stored(env, other.Item3), s => Assert.Null(s.Data));
+        Assert.False(env.Files.ContainsKey(FakeEnvironment.UserState));
+    }
+
+    [Theory]
+    [MemberData(nameof(Written))]
+    public void Restore_puts_back_the_stored_original(string key, string value, string state)
+    {
+        var original = Other(key, value);
+        var env = With(key, value, original);
+
+        Assert.Equal(ExitCodes.Success, env.Run("apply", "u.json"));
+        Assert.Equal(ExitCodes.Success, env.Run("restore"));
+        Assert.Equal(Parse(original), Stored(env, original));
+        Assert.NotEqual(Parse(original), Parse(state));
+    }
+
+    [Theory]
+    [MemberData(nameof(Unreadable))]
+    public void Other_data_is_an_error_and_nothing_is_written(string key, string state)
+    {
+        var value = Written.Select(r => r.Data).First(r => r.Item1 == key).Item2;
+        var env = With(key, value, state);
+
+        Assert.Equal(ExitCodes.Error, env.Run("apply", "u.json"));
+        Assert.Contains($"windows-user:{key}: cannot tell the current value", env.Stderr.ToString(), StringComparison.Ordinal);
+        Assert.Empty(env.Registry.Changes);
+    }
+
+    /// <summary>A state of the same key that stores another value.</summary>
+    static string Other(string key, string value) =>
+        Written.Select(r => r.Data).First(r => r.Item1 == key && r.Item2 != value).Item3;
+
+    internal static FakeEnvironment With(string key, string value, string state)
+    {
+        var env = new FakeEnvironment();
+        foreach (var (name, data) in Parse(state))
+        {
+            if (data is not null)
+                env.Registry.Set(name, data);
+        }
+        env.Files["u.json"] = $$"""{ "$schema": "https://settle-tool.github.io/schemas/windows-user/v1.json", {{Json(key, value)}} }""";
+        return env;
+    }
+
+    /// <summary>A settings file's members that give a dotted key a value.</summary>
+    internal static string Json(string key, string value) =>
+        key.Split('.').Reverse().Aggregate(value, (inner, part) => $"{{ \"{part}\": {inner} }}")[2..^2];
+
+    static List<(RegistryValueName Name, RegistryData? Data)> Stored(FakeEnvironment env, string state) =>
+        [.. Parse(state).Select(s => (s.Name, env.Registry.Read(s.Name)))];
+
+    internal static List<(RegistryValueName Name, RegistryData? Data)> Parse(string state) =>
+        [.. state.Split(", ", StringSplitOptions.RemoveEmptyEntries).Select(entry =>
+        {
+            var (path, data) = (entry[..entry.LastIndexOf('=')], entry[(entry.LastIndexOf('=') + 1)..]);
+            var (key, name) = (path[..path.LastIndexOf(' ')], path[(path.LastIndexOf(' ') + 1)..]);
+            var root = key.StartsWith(@"HKLM\", StringComparison.Ordinal) ? RegistryRoot.LocalMachine : RegistryRoot.CurrentUser;
+            key = key.StartsWith(@"HKLM\", StringComparison.Ordinal) || key.StartsWith(@"HKCU\", StringComparison.Ordinal)
+                ? key[5..]
+                : $@"Software\Microsoft\Windows\CurrentVersion\{key}";
+            RegistryData? parsed = data switch
+            {
+                "-" => null,
+                ['q', .. var qword] => new QwordData(ulong.Parse(qword, System.Globalization.CultureInfo.InvariantCulture)),
+                _ => new DwordData(uint.Parse(data, System.Globalization.CultureInfo.InvariantCulture)),
+            };
+            return (new RegistryValueName(root, key, name), parsed);
+        })];
+}

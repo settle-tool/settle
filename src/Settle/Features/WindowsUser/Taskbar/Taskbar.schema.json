@@ -1,0 +1,43 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "windows-user",
+  "properties": {
+    "taskbar": {
+      "markdownDescription": "What the taskbar shows.",
+      "properties": {
+        "search": {
+          "enum": [false, "iconOnly", "iconAndLabel", "box"],
+          "markdownDescription": "How the taskbar shows Search: not at all (`false`), as an icon (`\"iconOnly\"`), as an icon and a label (`\"iconAndLabel\"`), or as a search box (`\"box\"`).",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:taskbar",
+              "steps": ["Settings", "Personalization", "Taskbar", "Taskbar items", "Search"],
+              "automationId": "SystemSettings_DesktopTaskbar_Search_ComboBox"
+            },
+            "sources": [
+              "Windows Sandbox, build 26100: the Search box sets HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Search SearchboxTaskbarMode (REG_DWORD) to 0 for Hide, 1 for Search icon only, 3 for Search icon and label, and 2 for Search box, which a clean install stores and Settings also shows when the value is missing",
+              "Same setup: Explorer reads the value again as soon as another program writes it, and the taskbar follows without a restart",
+              "Same setup: HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\Windows Search SearchOnTaskbarMode greys out the box and shows Hide for 0 and Search box for 3; settle reads 1 and 2 by Microsoft's documentation of the policy. DisableSearch = 1 in the same key shows Hide, greyed out. SearchOnTaskbarMode in HKCU and DisableSearch = 0 have no effect"
+            ]
+          }
+        },
+        "taskView": {
+          "type": "boolean",
+          "markdownDescription": "Whether the taskbar shows the Task view button.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:taskbar",
+              "steps": ["Settings", "Personalization", "Taskbar", "Taskbar items", "Task view"],
+              "automationId": "SystemSettings_DesktopTaskbar_TaskView_ToggleSwitch"
+            },
+            "sources": [
+              "Windows Sandbox, build 26100: the toggle sets HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced ShowTaskViewButton (REG_DWORD) to 0 or 1, and shows On when the value is missing, as on a clean install",
+              "Same setup: Explorer reads the value again as soon as another program writes it, and the button disappears without a restart",
+              "Same setup: HideTaskViewButton = 1 under Software\\Policies\\Microsoft\\Windows\\Explorer, in HKLM or HKCU, turns the toggle off and greys it out. 0 has no effect"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

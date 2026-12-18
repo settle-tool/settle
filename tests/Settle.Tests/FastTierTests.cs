@@ -160,6 +160,67 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         Assert.Equal(original, registry.Read(ApplyTests.DisableAutoplay));
     }
 
+    public static TheoryData<string> RegistrySettings => [.. RegistrySettingTests.Written.Select(r => r.Data.Item1).Distinct()];
+
+    /// <summary>
+    /// Each value of a registry setting, from the setting's stock values and from absent ones: settle writes what Windows
+    /// writes, reads it back, and restore ends exactly where it started.
+    /// </summary>
+    [DisposableTheory]
+    [MemberData(nameof(RegistrySettings))]
+    public void Registry_setting(string key)
+    {
+        RefuseUnlessDisposable();
+        var rows = RegistrySettingTests.Written.Select(r => r.Data).Where(r => r.Item1 == key).ToList();
+        var names = rows.SelectMany(r => RegistrySettingTests.Parse(r.Item3).Select(p => p.Name)).Distinct().ToList();
+        var stock = names.Select(registry.Read).ToList();
+        output.WriteLine($"Stock: {string.Join("; ", names.Zip(stock, (n, d) => $"{n} {d?.ToString() ?? "absent"}"))}");
+        try
+        {
+            foreach (var start in (List<RegistryData?>[])[stock, [.. names.Select(_ => (RegistryData?)null)]])
+            {
+                Put(start);
+                // A state Windows leaves that settle does not write, such as a new account's, restores as the value's written form.
+                var restored = start.All(d => d is null) || rows.Any(r => RegistrySettingTests.Parse(r.Item3).Select(s => s.Data).SequenceEqual(start))
+                    ? start
+                    : [.. RegistrySettingTests.Parse(rows.First(r => Run("check", WriteFile(RegistrySettingTests.Json(key, r.Item2))) == ExitCodes.Success).Item3).Select(s => s.Data)];
+                var first = true;
+                foreach (var (_, value, state) in rows)
+                {
+                    var file = WriteFile(RegistrySettingTests.Json(key, value));
+                    if (Run("check", file) == ExitCodes.Success)
+                        continue;
+                    if (first)
+                    {
+                        RoundTrip(file);
+                        first = false;
+                    }
+                    Assert.Equal(ExitCodes.Success, Run("apply", file));
+                    Assert.Equal(RegistrySettingTests.Parse(state).Select(s => s.Data), names.Select(registry.Read));
+                    Assert.Equal(ExitCodes.Success, Run("check", file));
+                    Assert.Equal(ExitCodes.Success, Run("restore"));
+                    Assert.Equal(restored, names.Select(registry.Read));
+                    Put(start);
+                }
+            }
+        }
+        finally
+        {
+            Put(stock);
+        }
+
+        void Put(IReadOnlyList<RegistryData?> data)
+        {
+            foreach (var (name, d) in names.Zip(data))
+            {
+                if (d is null)
+                    registry.Delete(name);
+                else
+                    registry.Write(name, d);
+            }
+        }
+    }
+
     /// <summary>Windows Sandbox lacks the startup entry a normal PC has, so this adds it there.</summary>
     [DisposableFact]
     public void WindowsSecurityNotificationIcon()
