@@ -29,6 +29,27 @@
           },
           "description": "Whether Edge keeps running in the background after its last window closes, so that apps and extensions can keep working."
         },
+        "smartScreen": {
+          "type": "boolean",
+          "markdownDescription": "Whether Microsoft Defender SmartScreen protects you in Edge from sites and downloads reported as phishing or malware, by checking them with Microsoft. It applies to every profile.",
+          "x-settle": {
+            "manual": {
+              "uri": "edge://settings/privacy/security",
+              "steps": [
+                "Settings",
+                "Privacy, search, and services",
+                "Security",
+                "Protect from harmful sites and downloads"
+              ]
+            },
+            "sources": [
+              "Edge 159 in Windows Sandbox, build 26100, signed out: the switch writes smartscreen.enabled in Local State and the default value of HKCU\\Software\\Microsoft\\Edge\\SmartScreenEnabled, a DWORD, 1 for on and 0 for off; a new profile has both, on",
+              "Same setup: at each launch Edge copies the registry's value into Local State, so an edit to Local State alone does not last; without the registry value, Edge goes by Local State and adds the value to match. Edits to both made while Edge was closed lasted and showed on its page",
+              "Not observed, from Microsoft's documentation: the SmartScreenEnabled policy sets it"
+            ]
+          },
+          "description": "Whether Microsoft Defender SmartScreen protects you in Edge from sites and downloads reported as phishing or malware, by checking them with Microsoft. It applies to every profile."
+        },
         "startupBoost": {
           "type": "boolean",
           "markdownDescription": "Whether Edge starts in the background when you sign in to Windows, and keeps running in the background after you close it, so that it opens faster. While it runs, settle cannot change Edge's other settings.",
@@ -49,6 +70,26 @@
             ]
           },
           "description": "Whether Edge starts in the background when you sign in to Windows, and keeps running in the background after you close it, so that it opens faster. While it runs, settle cannot change Edge's other settings."
+        },
+        "typoProtection": {
+          "type": "boolean",
+          "markdownDescription": "Whether Edge warns you when you go to a site whose address looks like a mistyped popular one. It applies to every profile.",
+          "x-settle": {
+            "manual": {
+              "uri": "edge://settings/privacy/security",
+              "steps": [
+                "Settings",
+                "Privacy, search, and services",
+                "Security",
+                "Website typo protection"
+              ]
+            },
+            "sources": [
+              "Edge 159 in Windows Sandbox, build 26100, signed out: the switch writes typosquatting.enabled in Local State; a new profile has none, which means on. An edit made while Edge is closed survives its next launch and shows on its page",
+              "Not observed, from Microsoft's documentation: the TyposquattingCheckerEnabled policy sets it"
+            ]
+          },
+          "description": "Whether Edge warns you when you go to a site whose address looks like a mistyped popular one. It applies to every profile."
         }
       },
       "type": "object",
@@ -84,6 +125,82 @@
           "type": "object",
           "additionalProperties": false
         },
+        "ads": {
+          "properties": {
+            "rewards": {
+              "type": "boolean",
+              "markdownDescription": "Whether Edge shows Microsoft Rewards and earns points for searching and shopping.",
+              "x-settle": {
+                "manual": {
+                  "uri": "edge://settings/profiles/rewards",
+                  "steps": [
+                    "Settings",
+                    "Profiles",
+                    "Microsoft Rewards",
+                    "Earn Microsoft Rewards in Microsoft Edge"
+                  ]
+                },
+                "sources": [
+                  "Edge 159 in Windows Sandbox, build 26100, signed out: the switch writes edge_rewards.show in the profile's Preferences file; a new profile has none, which means on. An edit made while Edge is closed survives its next launch and shows on its page",
+                  "Edge 159 in Windows Sandbox, build 26100, signed in with settings sync on: it does not sync. Turned on its page, then edited back while Edge was closed, the edit survived a 90-second launch in which sync put back another of Edge's own preferences",
+                  "Not observed, from Microsoft's documentation: the ShowMicrosoftRewards policy sets it, in profiles signed in with a Microsoft account"
+                ]
+              },
+              "description": "Whether Edge shows Microsoft Rewards and earns points for searching and shopping."
+            },
+            "shopping": {
+              "type": "boolean",
+              "markdownDescription": "Whether Edge finds coupons, compares prices, and offers cashback on shopping sites.",
+              "x-settle": {
+                "manual": {
+                  "uri": "edge://settings/privacy/services",
+                  "steps": [
+                    "Settings",
+                    "Privacy, search, and services",
+                    "Search and connected experiences",
+                    "Save time and money with Shopping in Microsoft Edge"
+                  ]
+                },
+                "sources": [
+                  "Edge 159 in Windows Sandbox, build 26100, signed out: the switch writes edge_shopping_assistant_enabled in the profile's Preferences file; a new profile has none, which means on. An edit made while Edge is closed survives its next launch and shows on its page",
+                  "Edge 159 in Windows Sandbox, build 26100, signed in with settings sync on: it does not sync. Turned on its page, then edited back while Edge was closed, the edit survived a 90-second launch in which sync put back another of Edge's own preferences",
+                  "Not observed, from Microsoft's documentation: the EdgeShoppingAssistantEnabled policy sets it"
+                ]
+              },
+              "description": "Whether Edge finds coupons, compares prices, and offers cashback on shopping sites."
+            }
+          },
+          "type": "object",
+          "additionalProperties": false
+        },
+        "copilot": {
+          "markdownDescription": "Copilot, Microsoft's AI assistant, in Edge.",
+          "properties": {
+            "showButton": {
+              "type": "boolean",
+              "markdownDescription": "Whether Edge shows the Copilot button in its toolbar.",
+              "x-settle": {
+                "manual": {
+                  "uri": "edge://settings/ai",
+                  "steps": [
+                    "Settings",
+                    "Copilot and AI",
+                    "Copilot in Edge",
+                    "Show Copilot button in toolbar"
+                  ]
+                },
+                "sources": [
+                  "Edge 159 in Windows Sandbox, build 26100, signed out: turning the switch off writes browser.show_discover_toolbar_button and browser.show_toolbar_edge_generic_sidebar_button false in the profile's Preferences file; a new profile has neither, which means on. The switch and the toolbar's button go by the first: edited to false while Edge was closed, it turned both off and Edge wrote the second to match, while the second alone changed nothing",
+                  "Edge 159 in Windows Sandbox, build 26100, signed in with settings sync on: it does not sync. Turned on its page, then edited back while Edge was closed, the edit survived a 90-second launch in which sync put back another of Edge's own preferences",
+                  "Not observed, from Microsoft's documentation: the Microsoft365CopilotChatIconEnabled policy sets it, in profiles signed in with a work or school account"
+                ]
+              },
+              "description": "Whether Edge shows the Copilot button in its toolbar."
+            }
+          },
+          "type": "object",
+          "additionalProperties": false
+        },
         "doNotTrack": {
           "type": "boolean",
           "markdownDescription": "Whether Edge asks websites not to track you, by sending \"Do Not Track\" requests. Websites decide whether to honor them.",
@@ -107,6 +224,83 @@
             ]
           },
           "description": "Whether Edge asks websites not to track you, by sending \"Do Not Track\" requests. Websites decide whether to honor them."
+        },
+        "navigationErrors": {
+          "properties": {
+            "suggestSimilarSites": {
+              "type": "boolean",
+              "markdownDescription": "Whether Edge suggests similar sites when it cannot find the one you asked for, which sends the address to Microsoft.",
+              "x-settle": {
+                "manual": {
+                  "uri": "edge://settings/privacy/services",
+                  "steps": [
+                    "Settings",
+                    "Privacy, search, and services",
+                    "Search and connected experiences",
+                    "Suggest similar sites when a website can't be found"
+                  ]
+                },
+                "sources": [
+                  "Edge 159 in Windows Sandbox, build 26100, signed out: the switch writes alternate_error_pages.enabled in the profile's Preferences file; a new profile has none, which means on. An edit made while Edge is closed survives its next launch and shows on its page",
+                  "Edge 159 in Windows Sandbox, build 26100, signed in with settings sync on: it does not sync. Turned on its page, then edited back while Edge was closed, the edit survived a 90-second launch in which sync put back another of Edge's own preferences",
+                  "Not observed, from Microsoft's documentation: the AlternateErrorPagesEnabled policy sets it"
+                ]
+              },
+              "description": "Whether Edge suggests similar sites when it cannot find the one you asked for, which sends the address to Microsoft."
+            },
+            "useWebService": {
+              "type": "boolean",
+              "markdownDescription": "Whether Edge uses a web service to help when a page fails to load, which sends the page's address to Microsoft.",
+              "x-settle": {
+                "manual": {
+                  "uri": "edge://settings/privacy/services",
+                  "steps": [
+                    "Settings",
+                    "Privacy, search, and services",
+                    "Search and connected experiences",
+                    "Use a web service to help resolve navigation errors"
+                  ]
+                },
+                "syncs": true,
+                "sources": [
+                  "Edge 159 in Windows Sandbox, build 26100, signed out: the switch writes resolve_navigation_errors_use_web_service.enabled in the profile's Preferences file; a new profile has none, which means on. An edit made while Edge is closed survives its next launch and shows on its page",
+                  "Edge 159 in Windows Sandbox, build 26100, signed in with settings sync on: it syncs. A new profile received the account's false, and an edit made while Edge was closed was replaced by the account's value within 90 seconds of the next launch",
+                  "Not observed, from Microsoft's documentation: the ResolveNavigationErrorsUseWebService policy sets it"
+                ]
+              },
+              "description": "Whether Edge uses a web service to help when a page fails to load, which sends the page's address to Microsoft."
+            }
+          },
+          "type": "object",
+          "additionalProperties": false
+        },
+        "newTabPage": {
+          "markdownDescription": "The page Edge shows when you open a new tab.",
+          "properties": {
+            "preload": {
+              "type": "boolean",
+              "markdownDescription": "Whether Edge loads the new tab page in the background, so that a new tab opens faster.",
+              "x-settle": {
+                "manual": {
+                  "uri": "edge://settings/startHomeNTP",
+                  "steps": [
+                    "Settings",
+                    "Start, home, and new tab page",
+                    "New tab page",
+                    "Preload your new tab page"
+                  ]
+                },
+                "sources": [
+                  "Edge 159 in Windows Sandbox, build 26100, signed out: the switch writes ntp.enable_prerender in the profile's Preferences file; a new profile has none, which means on. An edit made while Edge is closed survives its next launch and shows on its page",
+                  "Edge 159 in Windows Sandbox, build 26100, signed in with settings sync on: it does not sync. Turned on its page, then edited back while Edge was closed, the edit survived a 90-second launch in which sync put back another of Edge's own preferences",
+                  "Not observed, from Microsoft's documentation: the NewTabPagePrerenderEnabled policy sets it"
+                ]
+              },
+              "description": "Whether Edge loads the new tab page in the background, so that a new tab opens faster."
+            }
+          },
+          "type": "object",
+          "additionalProperties": false
         },
         "passwords": {
           "properties": {
@@ -163,6 +357,56 @@
           },
           "type": "object",
           "additionalProperties": false
+        },
+        "siteSettings": {
+          "markdownDescription": "What websites may do by default, unless you allow or block one of them.",
+          "properties": {
+            "protectedContentIds": {
+              "type": "boolean",
+              "markdownDescription": "Whether websites may use identifiers for your device to play protected content, such as streamed films. Windows may need a restart before a change takes effect.",
+              "x-settle": {
+                "manual": {
+                  "uri": "edge://settings/content/protectedContent",
+                  "steps": [
+                    "Settings",
+                    "Privacy, search, and services",
+                    "Site permissions",
+                    "Protected content",
+                    "Allow identifiers for protected content (computer restart may be required)"
+                  ]
+                },
+                "sources": [
+                  "Edge 159 in Windows Sandbox, build 26100, signed out: the switch writes profile.default_content_setting_values.protected_media_identifier in the profile's Preferences file, 1 when turned on and 0 when turned off; a new profile has none, which means on. Edited while Edge was closed, 0 and 2 (block) show as off and 1 as on, and an edit survives the next launch",
+                  "Edge 159 in Windows Sandbox, build 26100, signed in with settings sync on: it does not sync. Turned on its page, then edited back while Edge was closed, the edit survived a 90-second launch in which sync put back another of Edge's own preferences",
+                  "Not observed, from Microsoft's documentation: the ProtectedContentIdentifiersAllowed policy sets it"
+                ]
+              },
+              "description": "Whether websites may use identifiers for your device to play protected content, such as streamed films. Windows may need a restart before a change takes effect."
+            }
+          },
+          "type": "object",
+          "additionalProperties": false
+        },
+        "tabOrganization": {
+          "type": "boolean",
+          "markdownDescription": "Whether Edge suggests how to group your tabs, which sends their titles and addresses to Microsoft.",
+          "x-settle": {
+            "manual": {
+              "uri": "edge://settings/privacy/services",
+              "steps": [
+                "Settings",
+                "Privacy, search, and services",
+                "Search and connected experiences",
+                "Let Microsoft Edge help keep your tabs organized"
+              ]
+            },
+            "sources": [
+              "Edge 159 in Windows Sandbox, build 26100, signed out: the switch writes edge_tab_services_enabled in the profile's Preferences file; a new profile has none, which means on. An edit made while Edge is closed survives its next launch and shows on its page",
+              "Edge 159 in Windows Sandbox, build 26100, signed in with settings sync on: it does not sync. Turned on its page, then edited back while Edge was closed, the edit survived a 90-second launch in which sync put back another of Edge's own preferences",
+              "Not observed, from Microsoft's documentation: the TabServicesEnabled policy sets it"
+            ]
+          },
+          "description": "Whether Edge suggests how to group your tabs, which sends their titles and addresses to Microsoft."
         }
       },
       "type": "object",

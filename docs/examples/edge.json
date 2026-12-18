@@ -2,12 +2,20 @@
   "$schema": "https://settle-tool.github.io/schemas/edge/v1.json",
   "browser": {
     "startupBoost": false,
-    "backgroundApps": false
+    "backgroundApps": false,
+    "smartScreen": true,
+    "typoProtection": false
   },
   "profile": {
     "doNotTrack": true,
+    "ads": { "shopping": false, "rewards": false },
     "passwords": { "offerToSave": false },
     "payments": { "saveAndFill": false },
-    "addresses": { "saveAndFill": false }
+    "addresses": { "saveAndFill": false },
+    "navigationErrors": { "useWebService": false, "suggestSimilarSites": false },
+    "tabOrganization": false,
+    "copilot": { "showButton": false },
+    "newTabPage": { "preload": false },
+    "siteSettings": { "protectedContentIds": false }
   }
 }

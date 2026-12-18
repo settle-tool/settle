@@ -219,7 +219,7 @@ Rationale: targeting by context matches user files, keeps profile names and keyw
 
 While a Chrome profile syncs, its `Preferences` file holds a second copy of each synced preference under `account_values`, and that copy takes effect. settle reads and writes only the value in effect, so each key still has one stored value and restore returns exactly what settle changed. The browser's own page writes both copies, so after a sign-out the older one can take effect again, which `check` reveals. When restore would remove an account value, it writes the browser's default instead, because the browser would fetch a removed one from the server again. A preference counts as syncing when its account value is in effect, rather than whenever sync is on, because Chrome sends nothing else.
 
-Edge has no account values (observed in version 159). While an Edge profile syncs its settings, it puts the server's value back soon after each launch, so an edit to the file does not last, but a change on Edge's own page does: the browser hands it to sync. Such a setting is therefore `uia` and needs both `--allow-uia` and `--allow-sync`, and a message that lacks both names both. settle first edits the file to the wanted value while Edge is closed, then opens the page and waits until the switch shows another value for a few seconds, which means sync has started and put its value back; a change made before that would be lost (Chromium's source; not observed, because Edge took longer to show the page than sync took to start). It then turns the switch. If no other value appears within 60 seconds, sync already had the wanted value or none, and takes over the one in the file. Several such settings share one launch: settle edits them all in the file, then opens each page in turn, and the 60 seconds count from the launch. Restore works the same way. A switch cannot remove a value, so restoring an original "absent" turns the switch to what absent means, and restore also accepts that value from the user. Only Edge's "Settings" sync switch matters: with it off, the direct edit works. Any signed-in Edge profile whose switch is not clearly off counts as syncing. `check` works either way. Rationale: changing settings is the point of settle, and the user's alternatives, the same switch by hand or giving up settings sync, are worse.
+Edge has no account values (observed in version 159). While an Edge profile syncs its settings, it puts the server's value back soon after each launch, so an edit to the file does not last, but a change on Edge's own page does: the browser hands it to sync. Such a setting is therefore `uia` and needs both `--allow-uia` and `--allow-sync`, and a message that lacks both names both. settle first edits the file to the wanted value while Edge is closed, then opens the page and waits until the switch shows another value for a few seconds, which means sync has started and put its value back; a change made before that would be lost (Chromium's source; not observed, because Edge took longer to show the page than sync took to start). It then turns the switch. If no other value appears within 60 seconds, sync already had the wanted value or none, and takes over the one in the file. Several such settings share one launch: settle edits them all in the file, then opens each page in turn, and the 60 seconds count from the launch. Restore works the same way. A switch cannot remove a value, so restoring an original "absent" turns the switch to what absent means, and restore also accepts that value from the user. Only Edge's "Settings" sync switch matters: with it off, the direct edit works. Any signed-in Edge profile whose switch is not clearly off counts as syncing. `check` works either way. Rationale: changing settings is the point of settle, and the user's alternatives, the same switch by hand or giving up settings sync, are worse. Whether Edge's own preferences sync is not in Chromium's source, so each counts as syncing until a signed-in profile shows otherwise; a wrong guess costs a launch, while the other guess would lose an edit silently. A signed-in Edge 159 profile showed that of Edge's own profile keys only `navigationErrors.useWebService` syncs: sync put back its account value within 90 seconds of a launch, while edits to `navigationErrors.suggestSimilarSites`, `ads.shopping`, `ads.rewards`, `tabOrganization`, `newTabPage.preload`, `siteSettings.protectedContentIds`, and `copilot.showButton` survived the same launch, so those are direct.
 
 **Signing out.** Chrome's `signIn` takes effect at the browser's next start, and turning it off then signs out whoever is signed in. While nobody is signed in, both values are direct: settle writes `signin.allowed_on_next_startup` and its cache `signin.allowed_on_next_startup_cache`, because Chrome goes by a cache that differs for one more start. While someone is signed in, `false` is manual and `true` stays direct, since it signs nobody in or out. Rationale: settle never signs anyone out (see Principles), so there is no flag for it, and Chrome's own page shows what signing out costs better than settle can.
 
@@ -443,17 +443,8 @@ Draft key names for the settings in `docs/notes/` that settle does not implement
 ```json
 {
   "$schema": "https://settle-tool.github.io/schemas/edge/v1.json",
-  "browser": {
-    "smartScreen": false,
-    "typoProtection": false
-  },
   "profile": {
-    "ads": {
-      "newTabPage": false,
-      "shopping": false,
-      "rewards": false,
-      "buyNowPayLater": false
-    },
+    "ads": { "newTabPage": false, "buyNowPayLater": false },
     "windowsIntegration": { "shareBrowsingData": false },
     "passwords": { "autofill": false },
     "payments": {
@@ -463,21 +454,14 @@ Draft key names for the settings in `docs/notes/` that settle does not implement
     },
     "addresses": { "fillSignUpForms": false },
     "memberships": { "saveAndFill": false },
-    "navigationErrors": { "useWebService": false, "suggestSimilarSites": false },
-    "tabOrganization": false,
     "search": { "engines": { "google": false, "yahoo": false, "duckDuckGo": false } },
     "addressBar": {
       "searchAndSiteSuggestions": false,
       "localSuggestions": true,
       "searchFilters": false
     },
-    "copilot": { "showButton": false, "pageContentAccess": false },
-    "newTabPage": {
-      "quickLinks": false,
-      "content": false,
-      "preload": false
-    },
-    "siteSettings": { "protectedContentIds": false }
+    "copilot": { "pageContentAccess": false },
+    "newTabPage": { "quickLinks": false, "content": false }
   }
 }
 ```
@@ -499,7 +483,7 @@ Notes on the drafts:
 
 - Of "Print and Document Services", only Internet Printing Client is on by default (see [Triage results](#triage-results)), so the draft names that one.
 - Edge's new tab page "Layout: Custom" follows from changing its options, so it is not a setting.
-- Edge's Copilot switches moved from the sidebar to their own page, `edge://settings/ai`, so `copilot` is a group of its own. Edge keeps SmartScreen and typo protection in `Local State`, so they are browser-wide.
+- Edge's Copilot switches moved from the sidebar to their own page, `edge://settings/ai`, so `copilot` is a group of its own. Edge keeps SmartScreen and typo protection in `Local State`, SmartScreen with a copy in the registry, so they are browser-wide.
 - `start.pins` is a known collection (shape rule 6). `true` means pinned anywhere in Start: settle never reads, sets, or checks a pin's position. Each ID names one app and maps to one or more app user model IDs, which settle matches; it never matches display names, which are localized and not unique (on build 26300, "Photos" is `Microsoft.OneDrive.Photos_8wekyb3d8bbwe!OneDrive.App`, though `Microsoft.Windows.Photos` is installed too). An app counts as pinned when any of its IDs is. An app that is not installed satisfies `false`, and `true` is unsatisfiable without it. Both values are `uia`, through Explorer's context menu (see the findings below), so restore pins an app again the same way. A file lists only the pins it removes. A list of the pins to keep, with everything else unpinned, was rejected: Windows offers no way to list all pins, so check could not read it, and the same file would unpin whatever a later build or the user pins.
 - `ads.startPins` covers the pins Windows adds during setup for promoted apps that are not installed (on the build 26300 PC: WhatsApp, Adobe Express, and LinkedIn), all at once, because they rotate and per-app IDs would change with them. `false` means Start keeps no placeholder for an app that is not installed: settle deletes Start's placeholder collection in `CloudStore`, which check reads, and Start's host must restart to show the change. That restart closes Start if it is open and touches nothing else, so unlike an Explorer restart it needs no flag. This hides the pins rather than removing them, so they come back if Windows downloads the collection again, which check reveals. Restore is impossible: settle cannot rebuild the collection, which Windows downloads by itself. Rationale: removing them from Start's pins needs Start's own menu, and check could not read the result.
 
@@ -570,7 +554,7 @@ Registry paths above are under `HKCU\Software\Microsoft\Windows\CurrentVersion` 
 |---|---|---|
 | `browser.startupBoost` | `startup_boost.enabled` | Local State |
 | `browser.backgroundApps` | `background_mode.enabled` | Local State |
-| `browser.smartScreen` | `smartscreen.enabled`, mirrored in `HKCU\Software\Microsoft\Edge\SmartScreenEnabled` | Local State |
+| `browser.smartScreen` | `smartscreen.enabled`, which Edge copies at each launch from the default value of `HKCU\Software\Microsoft\Edge\SmartScreenEnabled` where that exists | Local State and registry |
 | `browser.typoProtection` | `typosquatting.enabled` | Local State |
 | `ads.newTabPage` | "Show sponsored links" on the new tab page, a web page whose settings write `ntp.*` preferences; which ones mean this switch is unclear | Preferences |
 | `ads.shopping` | `edge_shopping_assistant_enabled` | Preferences |
@@ -586,7 +570,7 @@ Registry paths above are under `HKCU\Software\Microsoft\Windows\CurrentVersion` 
 | `addressBar.searchAndSiteSuggestions` | Not found: the switch exists, but no profile preference changed; the one `Local State` value that did, `user_experience_metrics.reporting_keystrokes_omnibox_telemetry_enabled`, may be unrelated | Unknown |
 | `addressBar.localSuggestions` | `localsuggest.enabled` | Preferences |
 | `addressBar.searchFilters` | `omnibox.scope_search_enabled` | Preferences |
-| `copilot.showButton` | `browser.show_discover_toolbar_button` and `browser.show_toolbar_edge_generic_sidebar_button` ("Show Copilot button in toolbar") | Preferences |
+| `copilot.showButton` | `browser.show_discover_toolbar_button`, which the switch and the button go by, and `browser.show_toolbar_edge_generic_sidebar_button`, which Edge sets to match ("Show Copilot button in toolbar") | Preferences |
 | `copilot.pageContentAccess` | Not observed: "Allow Copilot to read context clues on the web" is greyed out until sign-in | Unknown |
 | `newTabPage.quickLinks` | `ntp.quick_links_options` | Preferences |
 | `newTabPage.content` | Not observed; likely `ntp.news_feed_display`, under "Feed layout" | Preferences |

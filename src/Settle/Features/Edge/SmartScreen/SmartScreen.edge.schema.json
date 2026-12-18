@@ -1,0 +1,25 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "edge",
+  "properties": {
+    "browser": {
+      "properties": {
+        "smartScreen": {
+          "type": "boolean",
+          "markdownDescription": "Whether Microsoft Defender SmartScreen protects you in Edge from sites and downloads reported as phishing or malware, by checking them with Microsoft. It applies to every profile.",
+          "x-settle": {
+            "manual": {
+              "uri": "edge://settings/privacy/security",
+              "steps": ["Settings", "Privacy, search, and services", "Security", "Protect from harmful sites and downloads"]
+            },
+            "sources": [
+              "Edge 159 in Windows Sandbox, build 26100, signed out: the switch writes smartscreen.enabled in Local State and the default value of HKCU\\Software\\Microsoft\\Edge\\SmartScreenEnabled, a DWORD, 1 for on and 0 for off; a new profile has both, on",
+              "Same setup: at each launch Edge copies the registry's value into Local State, so an edit to Local State alone does not last; without the registry value, Edge goes by Local State and adds the value to match. Edits to both made while Edge was closed lasted and showed on its page",
+              "Not observed, from Microsoft's documentation: the SmartScreenEnabled policy sets it"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

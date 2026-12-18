@@ -1,0 +1,24 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "edge",
+  "properties": {
+    "browser": {
+      "properties": {
+        "typoProtection": {
+          "type": "boolean",
+          "markdownDescription": "Whether Edge warns you when you go to a site whose address looks like a mistyped popular one. It applies to every profile.",
+          "x-settle": {
+            "manual": {
+              "uri": "edge://settings/privacy/security",
+              "steps": ["Settings", "Privacy, search, and services", "Security", "Website typo protection"]
+            },
+            "sources": [
+              "Edge 159 in Windows Sandbox, build 26100, signed out: the switch writes typosquatting.enabled in Local State; a new profile has none, which means on. An edit made while Edge is closed survives its next launch and shows on its page",
+              "Not observed, from Microsoft's documentation: the TyposquattingCheckerEnabled policy sets it"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

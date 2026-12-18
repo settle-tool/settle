@@ -20,6 +20,8 @@ public class EdgeBrowserWideTests
     [
         new Pref("backgroundApps", "background_mode.enabled", "BackgroundModeEnabled"),
         new Pref("startupBoost", "startup_boost.enabled", "StartupBoostEnabled"),
+        new Pref("smartScreen", "smartscreen.enabled", "SmartScreenEnabled"),
+        new Pref("typoProtection", "typosquatting.enabled", "TyposquattingCheckerEnabled"),
     ];
 
     static FakeEnvironment With(Pref p, string value, string localState)
@@ -32,7 +34,7 @@ public class EdgeBrowserWideTests
         return env;
     }
 
-    /// <summary>Both are on in a new profile, which stores nothing for them.</summary>
+    /// <summary>All are on where nothing is stored, as in a new profile, except that Edge stores SmartScreen's true there.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
     public void Absent_is_on_and_apply_and_restore_round_trip(Pref p)
@@ -57,5 +59,64 @@ public class EdgeBrowserWideTests
 
         Assert.Equal(ExitCodes.Incomplete, env.Run("apply", "b.json"));
         Assert.Equal($"edge:browser.{p.Key}: a policy keeps false from taking effect ({policy} is 1).", env.Stderr.ToString().Trim());
+    }
+
+    /// <summary>The key's default value, which Edge copies into Local State at launch.</summary>
+    static readonly RegistryValueName SmartScreenCopy = new(RegistryRoot.CurrentUser, @"Software\Microsoft\Edge\SmartScreenEnabled", "");
+
+    static readonly Pref SmartScreen = new("smartScreen", "smartscreen.enabled", "SmartScreenEnabled");
+
+    /// <summary>Edge goes by the registry's copy where there is one, and by Local State otherwise.</summary>
+    [Theory]
+    [InlineData(false, 0u, "{\"smartscreen\":{\"enabled\":true}}")]
+    [InlineData(true, 1u, "{\"smartscreen\":{\"enabled\":false}}")]
+    [InlineData(false, null, "{\"smartscreen\":{\"enabled\":false}}")]
+    [InlineData(true, null, "{}")]
+    internal void SmartScreen_goes_by_the_registry_copy_first(bool value, uint? copy, string localState)
+    {
+        var env = With(SmartScreen, $"{value}".ToLowerInvariant(), localState);
+        if (copy is { } c)
+            env.Registry.Set(SmartScreenCopy, new DwordData(c));
+
+        Assert.Equal(ExitCodes.Success, env.Run("check", "b.json"));
+    }
+
+    [Fact]
+    internal void SmartScreen_writes_Local_State_and_the_registry_copy_and_restores_both()
+    {
+        var env = With(SmartScreen, "false", "{\"smartscreen\":{\"enabled\":true}}");
+        env.Registry.Set(SmartScreenCopy, new DwordData(1));
+
+        Assert.Equal(ExitCodes.Success, env.Run("apply", "b.json"));
+        Assert.Equal("{\"smartscreen\":{\"enabled\":false}}", env.Files[Edge.LocalState]);
+        Assert.Equal(new DwordData(0), env.Registry.Read(SmartScreenCopy));
+        Assert.Equal(ExitCodes.Success, env.Run("check", "b.json"));
+        Assert.Equal(ExitCodes.Success, env.Run("restore"));
+        Assert.Equal("{\"smartscreen\":{\"enabled\":true}}", env.Files[Edge.LocalState]);
+        Assert.Equal(new DwordData(1), env.Registry.Read(SmartScreenCopy));
+    }
+
+    [Fact]
+    internal void SmartScreen_removes_both_to_restore_an_original_absent()
+    {
+        var env = With(SmartScreen, "false", "{}");
+
+        Assert.Equal(ExitCodes.Success, env.Run("apply", "b.json"));
+        Assert.Equal(new DwordData(0), env.Registry.Read(SmartScreenCopy));
+        Assert.Equal(ExitCodes.Success, env.Run("restore"));
+        Assert.Equal("{\"smartscreen\":{}}", env.Files[Edge.LocalState]);
+        Assert.Null(env.Registry.Read(SmartScreenCopy));
+    }
+
+    [Fact]
+    internal void SmartScreen_registry_copy_that_is_not_0_or_1_is_an_error()
+    {
+        var env = With(SmartScreen, "false", "{}");
+        env.Registry.Set(SmartScreenCopy, new DwordData(2));
+
+        Assert.Equal(ExitCodes.Error, env.Run("check", "b.json"));
+        Assert.Equal(
+            $"edge:browser.smartScreen: cannot tell the current value: {SmartScreenCopy} holds 2; expected 0 or 1.",
+            env.Stderr.ToString().Trim());
     }
 }

@@ -1,0 +1,30 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "edge",
+  "properties": {
+    "profile": {
+      "properties": {
+        "siteSettings": {
+          "markdownDescription": "What websites may do by default, unless you allow or block one of them.",
+          "properties": {
+            "protectedContentIds": {
+              "type": "boolean",
+              "markdownDescription": "Whether websites may use identifiers for your device to play protected content, such as streamed films. Windows may need a restart before a change takes effect.",
+              "x-settle": {
+                "manual": {
+                  "uri": "edge://settings/content/protectedContent",
+                  "steps": ["Settings", "Privacy, search, and services", "Site permissions", "Protected content", "Allow identifiers for protected content (computer restart may be required)"]
+                },
+                "sources": [
+                  "Edge 159 in Windows Sandbox, build 26100, signed out: the switch writes profile.default_content_setting_values.protected_media_identifier in the profile's Preferences file, 1 when turned on and 0 when turned off; a new profile has none, which means on. Edited while Edge was closed, 0 and 2 (block) show as off and 1 as on, and an edit survives the next launch",
+                  "Edge 159 in Windows Sandbox, build 26100, signed in with settings sync on: it does not sync. Turned on its page, then edited back while Edge was closed, the edit survived a 90-second launch in which sync put back another of Edge's own preferences",
+                  "Not observed, from Microsoft's documentation: the ProtectedContentIdentifiersAllowed policy sets it"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

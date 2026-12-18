@@ -1,0 +1,30 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "edge",
+  "properties": {
+    "profile": {
+      "properties": {
+        "copilot": {
+          "markdownDescription": "Copilot, Microsoft's AI assistant, in Edge.",
+          "properties": {
+            "showButton": {
+              "type": "boolean",
+              "markdownDescription": "Whether Edge shows the Copilot button in its toolbar.",
+              "x-settle": {
+                "manual": {
+                  "uri": "edge://settings/ai",
+                  "steps": ["Settings", "Copilot and AI", "Copilot in Edge", "Show Copilot button in toolbar"]
+                },
+                "sources": [
+                  "Edge 159 in Windows Sandbox, build 26100, signed out: turning the switch off writes browser.show_discover_toolbar_button and browser.show_toolbar_edge_generic_sidebar_button false in the profile's Preferences file; a new profile has neither, which means on. The switch and the toolbar's button go by the first: edited to false while Edge was closed, it turned both off and Edge wrote the second to match, while the second alone changed nothing",
+                  "Edge 159 in Windows Sandbox, build 26100, signed in with settings sync on: it does not sync. Turned on its page, then edited back while Edge was closed, the edit survived a 90-second launch in which sync put back another of Edge's own preferences",
+                  "Not observed, from Microsoft's documentation: the Microsoft365CopilotChatIconEnabled policy sets it, in profiles signed in with a work or school account"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

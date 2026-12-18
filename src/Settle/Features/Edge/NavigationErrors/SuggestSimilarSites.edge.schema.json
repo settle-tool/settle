@@ -1,0 +1,29 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "edge",
+  "properties": {
+    "profile": {
+      "properties": {
+        "navigationErrors": {
+          "properties": {
+            "suggestSimilarSites": {
+              "type": "boolean",
+              "markdownDescription": "Whether Edge suggests similar sites when it cannot find the one you asked for, which sends the address to Microsoft.",
+              "x-settle": {
+                "manual": {
+                  "uri": "edge://settings/privacy/services",
+                  "steps": ["Settings", "Privacy, search, and services", "Search and connected experiences", "Suggest similar sites when a website can't be found"]
+                },
+                "sources": [
+                  "Edge 159 in Windows Sandbox, build 26100, signed out: the switch writes alternate_error_pages.enabled in the profile's Preferences file; a new profile has none, which means on. An edit made while Edge is closed survives its next launch and shows on its page",
+                  "Edge 159 in Windows Sandbox, build 26100, signed in with settings sync on: it does not sync. Turned on its page, then edited back while Edge was closed, the edit survived a 90-second launch in which sync put back another of Edge's own preferences",
+                  "Not observed, from Microsoft's documentation: the AlternateErrorPagesEnabled policy sets it"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

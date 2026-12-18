@@ -780,7 +780,17 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         new Stored("browser.backgroundApps", "false", "Local State", "background_mode.enabled"),
         new Stored("profile.passwords.offerToSave", "false", "Preferences", "credentials_enable_service"),
         new Stored("profile.payments.saveAndFill", "false", "Preferences", "autofill.credit_card_enabled"),
-        new Stored("profile.addresses.saveAndFill", "false", "Preferences", "autofill.profile_enabled"));
+        new Stored("profile.addresses.saveAndFill", "false", "Preferences", "autofill.profile_enabled"),
+        new Stored("browser.smartScreen", "false", "Local State", "smartscreen.enabled", Stock: "true"),
+        new Stored("browser.typoProtection", "false", "Local State", "typosquatting.enabled"),
+        new Stored("profile.navigationErrors.useWebService", "false", "Preferences", "resolve_navigation_errors_use_web_service.enabled"),
+        new Stored("profile.navigationErrors.suggestSimilarSites", "false", "Preferences", "alternate_error_pages.enabled"),
+        new Stored("profile.ads.shopping", "false", "Preferences", "edge_shopping_assistant_enabled"),
+        new Stored("profile.ads.rewards", "false", "Preferences", "edge_rewards.show"),
+        new Stored("profile.tabOrganization", "false", "Preferences", "edge_tab_services_enabled"),
+        new Stored("profile.copilot.showButton", "false", "Preferences", "browser.show_discover_toolbar_button"),
+        new Stored("profile.newTabPage.preload", "false", "Preferences", "ntp.enable_prerender"),
+        new Stored("profile.siteSettings.protectedContentIds", "false", "Preferences", "profile.default_content_setting_values.protected_media_identifier", "0"));
 
     /// <summary>
     /// --allow-browser-close against real Edge: settle never ends it while it shows a window, and ends it when it runs only in
@@ -818,11 +828,12 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
     /// <param name="File">The browser's file that holds it: Local State, or one in the profile's folder.</param>
     /// <param name="Name">The preference's dotted name in that file.</param>
     /// <param name="Written">What the file then holds, as JSON, where that is not <paramref name="Value"/>.</param>
-    internal sealed record Stored(string Key, string Value, string File, string Name, string? Written = null);
+    /// <param name="Stock">What the file holds before settle changes it, as JSON, or null for nothing.</param>
+    internal sealed record Stored(string Key, string Value, string File, string Name, string? Written = null, string? Stock = null);
 
     /// <summary>
     /// Round-trips several preferences against the real browser: settle refuses while it runs, and the browser keeps settle's
-    /// values when it starts, rather than resetting them as it does integrity-protected ones. Each must have no stored value at first.
+    /// values when it starts, rather than resetting them as it does integrity-protected ones. Each starts at its stock value.
     /// </summary>
     void PreferencesRoundTrip(string fileType, string process, string userDataPath, params Stored[] preferences)
     {
@@ -844,11 +855,11 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         Assert.Equal(ExitCodes.Incomplete, Run("apply", file));
         Assert.Contains("is running, so settle changed nothing", lastStderr, StringComparison.Ordinal);
         StopBrowser(process);
-        Assert.All(Values(), Assert.Null);
+        Assert.Equal(preferences.Select(p => p.Stock), Values());
 
         var profileState = preferences.Any(p => p.Key.StartsWith("profile.", StringComparison.Ordinal));
         RoundTrip(file, profileState ? $"{fileType}.Default.state.json" : $"{fileType}.state.json");
-        Assert.All(Values(), Assert.Null);
+        Assert.Equal(preferences.Select(p => p.Stock), Values());
 
         Assert.Equal(ExitCodes.Success, Run("apply", file));
         StartBrowser(process, userData);
@@ -856,7 +867,7 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         Assert.Equal(preferences.Select(p => p.Written ?? p.Value), Values());
         Assert.Equal(ExitCodes.Success, Run("check", file));
         Assert.Equal(ExitCodes.Success, Run("restore"));
-        Assert.All(Values(), Assert.Null);
+        Assert.Equal(preferences.Select(p => p.Stock), Values());
     }
 
     /// <summary>A preference's stored value as JSON, or null if it has none.</summary>
@@ -871,6 +882,20 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         }
         return value.GetRawText();
     }
+
+    /// <summary>The switches on Edge's pages that set a profile preference, other than Do Not Track, with what each stores.</summary>
+    static readonly (string Key, string Name, string On, string Off)[] Own =
+    [
+        ("profile.passwords.offerToSave", "credentials_enable_service", "true", "false"),
+        ("profile.navigationErrors.useWebService", "resolve_navigation_errors_use_web_service.enabled", "true", "false"),
+        ("profile.navigationErrors.suggestSimilarSites", "alternate_error_pages.enabled", "true", "false"),
+        ("profile.ads.shopping", "edge_shopping_assistant_enabled", "true", "false"),
+        ("profile.ads.rewards", "edge_rewards.show", "true", "false"),
+        ("profile.tabOrganization", "edge_tab_services_enabled", "true", "false"),
+        ("profile.copilot.showButton", "browser.show_discover_toolbar_button", "true", "false"),
+        ("profile.newTabPage.preload", "ntp.enable_prerender", "true", "false"),
+        ("profile.siteSettings.protectedContentIds", "profile.default_content_setting_values.protected_media_identifier", "1", "0"),
+    ];
 
     /// <summary>
     /// The changes settle makes on Edge's pages while a profile syncs its settings. Nobody is signed in here, so instead of sync, the
@@ -891,24 +916,24 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         File.WriteAllText(localState, JsonText.Set(stateBefore, ["intl"], "{\"app_locale\":\"de\"}"));
         try
         {
-            // Only turning Do Not Track on asks for confirmation. The two switches are on different pages, set in one launch.
+            // Only turning Do Not Track on asks for confirmation. The switches are on several pages, all set in one launch.
             foreach (var on in new[] { true, false })
             {
-                SyncedSwitch Switch(string key, bool value, string name)
+                SyncedSwitch Switch(string key, bool value, string name, string stored)
                 {
                     var steps = ManualSteps.For(Catalog.All.Single(s => s.QualifiedKey == key), value ? BoolValue.True : BoolValue.False);
-                    return new(steps.Uri!, steps.Steps[^1], value, () => ChromiumBrowser.HasSaved(() => StoredJson(preferences, name) == (value ? "true" : "false")));
+                    return new(steps.Uri!, steps.Steps[^1], value, () => ChromiumBrowser.HasSaved(() => StoredJson(preferences, name) == stored));
                 }
                 SyncedSwitch[] switches =
                 [
-                    Switch("edge:profile.doNotTrack", on, "enable_do_not_track"),
-                    Switch("edge:profile.passwords.offerToSave", !on, "credentials_enable_service"),
+                    Switch("edge:profile.doNotTrack", on, "enable_do_not_track", on ? "true" : "false"),
+                    .. Own.Select(o => Switch($"edge:{o.Key}", !on, o.Name, on ? o.Off : o.On)),
                 ];
                 Env.ChromiumUi.SetSynced(BrowserPath("msedge"), "Default", switches);
                 StopBrowser("msedge"); // what Startup boost started
                 Assert.All(switches, s => Assert.Null(s.Error));
                 Assert.Equal(on, StoredDoNotTrack(preferences));
-                Assert.Equal(on ? "false" : "true", StoredJson(preferences, "credentials_enable_service"));
+                Assert.All(Own, o => Assert.Equal(on ? o.Off : o.On, StoredJson(preferences, o.Name)));
             }
             using var state = JsonDocument.Parse(File.ReadAllText(localState));
             Assert.Equal("de", state.RootElement.GetProperty("intl").GetProperty("app_locale").GetString());

@@ -1,0 +1,30 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "edge",
+  "properties": {
+    "profile": {
+      "properties": {
+        "newTabPage": {
+          "markdownDescription": "The page Edge shows when you open a new tab.",
+          "properties": {
+            "preload": {
+              "type": "boolean",
+              "markdownDescription": "Whether Edge loads the new tab page in the background, so that a new tab opens faster.",
+              "x-settle": {
+                "manual": {
+                  "uri": "edge://settings/startHomeNTP",
+                  "steps": ["Settings", "Start, home, and new tab page", "New tab page", "Preload your new tab page"]
+                },
+                "sources": [
+                  "Edge 159 in Windows Sandbox, build 26100, signed out: the switch writes ntp.enable_prerender in the profile's Preferences file; a new profile has none, which means on. An edit made while Edge is closed survives its next launch and shows on its page",
+                  "Edge 159 in Windows Sandbox, build 26100, signed in with settings sync on: it does not sync. Turned on its page, then edited back while Edge was closed, the edit survived a 90-second launch in which sync put back another of Edge's own preferences",
+                  "Not observed, from Microsoft's documentation: the NewTabPagePrerenderEnabled policy sets it"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

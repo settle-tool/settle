@@ -37,6 +37,12 @@ public class ProfilePreferenceTests
         new Pref("edge", "profile.passwords.offerToSave", "credentials_enable_service", true, "PasswordManagerEnabled"),
         new Pref("edge", "profile.payments.saveAndFill", "autofill.credit_card_enabled", true, "AutofillCreditCardEnabled", OnlyForcesOff: true),
         new Pref("edge", "profile.addresses.saveAndFill", "autofill.profile_enabled", true, "AutofillAddressEnabled", OnlyForcesOff: true),
+        new Pref("edge", "profile.navigationErrors.useWebService", "resolve_navigation_errors_use_web_service.enabled", true, "ResolveNavigationErrorsUseWebService"),
+        new Pref("edge", "profile.navigationErrors.suggestSimilarSites", "alternate_error_pages.enabled", true, "AlternateErrorPagesEnabled"),
+        new Pref("edge", "profile.ads.shopping", "edge_shopping_assistant_enabled", true, "EdgeShoppingAssistantEnabled"),
+        new Pref("edge", "profile.ads.rewards", "edge_rewards.show", true, "ShowMicrosoftRewards"),
+        new Pref("edge", "profile.tabOrganization", "edge_tab_services_enabled", true, "TabServicesEnabled"),
+        new Pref("edge", "profile.newTabPage.preload", "ntp.enable_prerender", true, "NewTabPagePrerenderEnabled"),
     ];
 
     const string SignedIn = "\"account_info\":[{}]";
@@ -60,6 +66,33 @@ public class ProfilePreferenceTests
         for (var i = parts.Length - 1; i >= 0; i--)
             json = $"{{\"{parts[i]}\":{json}}}";
         return json;
+    }
+
+    public static TheoryData<Pref> EdgeCases => [.. All.Where(p => p.Type == "edge")];
+
+    /// <summary>Edge's preferences that a signed-in profile showed to sync; its own others did not.</summary>
+    static readonly string[] EdgeSyncs =
+        ["profile.passwords.offerToSave", "profile.payments.saveAndFill", "profile.addresses.saveAndFill", "profile.navigationErrors.useWebService"];
+
+    /// <summary>While Edge syncs settings, a preference that syncs goes through its page, and one that does not is edited directly.</summary>
+    [Theory]
+    [MemberData(nameof(EdgeCases))]
+    public void While_Edge_syncs_settings_only_what_syncs_needs_the_flags(Pref c)
+    {
+        var b = ChromiumTests.Named(c.Type);
+        var env = With(c, !c.WhenMissing, $$"""{{{SignedIn}},"a":1}""");
+
+        if (EdgeSyncs.Contains(c.Key))
+        {
+            Assert.Equal(ExitCodes.Incomplete, env.Run("apply", "b.json"));
+            Assert.Contains("--allow-uia and --allow-sync", env.Stderr.ToString(), StringComparison.Ordinal);
+        }
+        else
+        {
+            Assert.Equal(ExitCodes.Success, env.Run("apply", "b.json"));
+            Assert.Empty(env.Stderr.ToString());
+            Assert.Contains(Nested(c.Name, $"{!c.WhenMissing}".ToLowerInvariant())[1..^1], env.Files[b.Preferences()], StringComparison.Ordinal);
+        }
     }
 
     [Theory]
