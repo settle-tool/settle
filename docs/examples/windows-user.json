@@ -15,6 +15,12 @@
     "workOrSchoolContent": false,
     "deviceHistory": false
   },
+  "fileExplorer": {
+    "openTo": "thisPc",
+    "recentFiles": false,
+    "frequentFolders": false,
+    "accountFiles": false
+  },
   "regionalFormat": {
     "shortDate": "yyyy-MM-dd",
     "longDate": "dddd, dd MMMM yyyy",

@@ -38,6 +38,14 @@ public class RegistrySettingTests
         { "search.workOrSchoolContent", "false", "SearchSettings IsAADCloudSearchEnabled=0" },
         { "search.deviceHistory", "true", "SearchSettings IsDeviceSearchHistoryEnabled=1" },
         { "search.deviceHistory", "false", "SearchSettings IsDeviceSearchHistoryEnabled=0" },
+        { "fileExplorer.recentFiles", "true", "Explorer ShowRecent=1" },
+        { "fileExplorer.recentFiles", "false", "Explorer ShowRecent=0" },
+        { "fileExplorer.frequentFolders", "true", "Explorer ShowFrequent=1" },
+        { "fileExplorer.frequentFolders", "false", "Explorer ShowFrequent=0" },
+        { "fileExplorer.accountFiles", "true", "Explorer ShowCloudFilesInQuickAccess=1" },
+        { "fileExplorer.accountFiles", "false", "Explorer ShowCloudFilesInQuickAccess=0" },
+        { "fileExplorer.openTo", "\"thisPc\"", @"Explorer\Advanced LaunchTo=1" },
+        { "fileExplorer.openTo", "\"home\"", @"Explorer\Advanced LaunchTo=2" },
         { "shareAcrossDevices", "false", "CDP RomeSdkChannelUserAuthzPolicy=0, CDP CdpSessionUserAuthzPolicy=0" },
         { "shareAcrossDevices", "\"myDevicesOnly\"", "CDP RomeSdkChannelUserAuthzPolicy=1, CDP CdpSessionUserAuthzPolicy=1" },
         { "shareAcrossDevices", "\"everyoneNearby\"", "CDP RomeSdkChannelUserAuthzPolicy=2, CDP CdpSessionUserAuthzPolicy=2" },
@@ -59,6 +67,10 @@ public class RegistrySettingTests
         { "search.microsoftAccountContent", "true" },
         { "search.workOrSchoolContent", "true" },
         { "search.deviceHistory", "true" },
+        { "fileExplorer.recentFiles", "true" },
+        { "fileExplorer.frequentFolders", "true" },
+        { "fileExplorer.accountFiles", "true" },
+        { "fileExplorer.openTo", "\"home\"" },
         { "shareAcrossDevices", "false" },
         { "feedback.frequency", "\"automatically\"" },
     };
@@ -82,6 +94,7 @@ public class RegistrySettingTests
         { "notifications.onLockScreen", $"{Toasts}=0, {LockScreenToasts}=1" },
         { "notifications.onLockScreen", $"{Toasts}=1, {LockScreenToasts}=1" },
         { "notifications.remindersAndVoipCallsOnLockScreen", $"{CriticalToasts}=1" },
+        { "fileExplorer.openTo", @"Explorer\Advanced LaunchTo=3" },
         { "shareAcrossDevices", "CDP RomeSdkChannelUserAuthzPolicy=0, CDP CdpSessionUserAuthzPolicy=2" },
         { "shareAcrossDevices", "CDP CdpSessionUserAuthzPolicy=0" },
         { "shareAcrossDevices", "CDP RomeSdkChannelUserAuthzPolicy=3" },
@@ -117,6 +130,7 @@ public class RegistrySettingTests
         { "notifications.onLockScreen", $"HKCU\\{PushPolicy}NoToastApplicationNotificationOnLockScreen=1", "false" },
         { "notifications.onLockScreen", $"HKCU\\{PushPolicy}NoToastApplicationNotification=1", "false" },
         { "notifications.remindersAndVoipCallsOnLockScreen", $"HKCU\\{PushPolicy}NoToastApplicationNotification=1", "false" },
+        { "fileExplorer.accountFiles", $"HKLM\\{ExplorerPolicy}DisableGraphRecentItems=1", "false" },
     };
 
     /// <summary>Policy values that leave the setting alone.</summary>
@@ -132,6 +146,8 @@ public class RegistrySettingTests
         { "search.microsoftAccountContent", $"{SearchPolicy}AllowCloudSearch=1" },
         { "notifications.onLockScreen", $"HKLM\\{PushPolicy}NoToastApplicationNotificationOnLockScreen=0" },
         { "notifications.remindersAndVoipCallsOnLockScreen", $"HKLM\\{PushPolicy}NoToastApplicationNotificationOnLockScreen=1" },
+        { "fileExplorer.accountFiles", $"HKLM\\{ExplorerPolicy}DisableGraphRecentItems=0" },
+        { "fileExplorer.accountFiles", $"HKCU\\{ExplorerPolicy}DisableGraphRecentItems=1" },
     };
 
     [Theory]

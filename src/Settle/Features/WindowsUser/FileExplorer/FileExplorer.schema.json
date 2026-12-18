@@ -1,0 +1,58 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "windows-user",
+  "properties": {
+    "fileExplorer": {
+      "markdownDescription": "Where File Explorer opens, and what its Home page shows.",
+      "x-settle": {
+        "sources": [
+          "Windows Sandbox, build 26100: the check boxes under Privacy in Folder Options set ShowRecent (Show recently used files), ShowFrequent (Show frequently used folders), and ShowCloudFilesInQuickAccess (Include account-based insights, recent, favorite, and recommended files) under HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer (REG_DWORD) to 0 or 1, and show them checked when a value is missing, as on a clean install",
+          "Same setup: Explorer reads ShowRecent and ShowCloudFilesInQuickAccess again as soon as another program writes them, and every new File Explorer window reads all three",
+          "Same setup: HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\Explorer DisableGraphRecentItems = 1 clears the account-based check box and greys it out; the same value in HKCU has no effect. NoRecentDocsHistory and ClearRecentDocsOnExit (Explorer policies, HKCU or HKLM) and NoFolderOptions grey out none of the check boxes"
+        ]
+      },
+      "properties": {
+        "openTo": {
+          "type": "string",
+          "enum": ["home", "thisPc"],
+          "markdownDescription": "Where a new File Explorer window opens: Home (`\"home\"`) or This PC (`\"thisPc\"`).",
+          "x-settle": {
+            "manual": {
+              "steps": ["File Explorer", "See more", "Options", "General", "Open File Explorer to"]
+            },
+            "sources": [
+              "Windows Sandbox, build 26100: Folder Options sets HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced LaunchTo (REG_DWORD) to 1 for This PC and 2 for Home, which it also shows when the value is missing, as on a clean install. A new File Explorer window reads the value, and opens on This PC after another program writes 1"
+            ]
+          }
+        },
+        "recentFiles": {
+          "type": "boolean",
+          "markdownDescription": "Whether File Explorer's Home shows files you used recently.",
+          "x-settle": {
+            "manual": {
+              "steps": ["File Explorer", "See more", "Options", "General", "Privacy", "Show recently used files"]
+            }
+          }
+        },
+        "frequentFolders": {
+          "type": "boolean",
+          "markdownDescription": "Whether File Explorer's Home shows folders you use often.",
+          "x-settle": {
+            "manual": {
+              "steps": ["File Explorer", "See more", "Options", "General", "Privacy", "Show frequently used folders"]
+            }
+          }
+        },
+        "accountFiles": {
+          "type": "boolean",
+          "markdownDescription": "Whether File Explorer's Home includes files from your Microsoft or work account, such as recent, favorite, and recommended files from Office.com.",
+          "x-settle": {
+            "manual": {
+              "steps": ["File Explorer", "See more", "Options", "General", "Privacy", "Include account-based insights, recent, favorite, and recommended files"]
+            }
+          }
+        }
+      }
+    }
+  }
+}
