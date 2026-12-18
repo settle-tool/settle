@@ -1,0 +1,24 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "edge",
+  "properties": {
+    "browser": {
+      "properties": {
+        "backgroundApps": {
+          "type": "boolean",
+          "markdownDescription": "Whether Edge keeps running in the background after its last window closes, so that apps and extensions can keep working.",
+          "x-settle": {
+            "manual": {
+              "uri": "edge://settings/system/manageSystem",
+              "steps": ["Settings", "System and performance", "System", "Continue running background extensions and apps when Edge is closed"]
+            },
+            "sources": [
+              "Edge 159 in Windows Sandbox, build 26100, signed out: the switch writes background_mode.enabled in Local State; a new profile has none, which means on.",
+              "Not observed, from Microsoft's documentation: the BackgroundModeEnabled policy sets it"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

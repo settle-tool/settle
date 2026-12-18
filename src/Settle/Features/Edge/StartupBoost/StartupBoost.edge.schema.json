@@ -1,0 +1,25 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "edge",
+  "properties": {
+    "browser": {
+      "properties": {
+        "startupBoost": {
+          "type": "boolean",
+          "markdownDescription": "Whether Edge starts in the background when you sign in to Windows, and keeps running in the background after you close it, so that it opens faster. While it runs, settle cannot change Edge's other settings.",
+          "x-settle": {
+            "manual": {
+              "uri": "edge://settings/system/manageSystem",
+              "steps": ["Settings", "System and performance", "System", "Startup boost"]
+            },
+            "sources": [
+              "Edge 159 in Windows Sandbox, build 26100, signed out: the switch writes startup_boost.enabled in Local State; a new profile has none, which means on",
+              "Same setup: while it is on, Edge keeps a MicrosoftEdgeAutoLaunch_ value under HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run that starts it without a window at sign-in. It adds or removes that value at each launch to match, also after an edit made while it was closed",
+              "Not observed, from Microsoft's documentation: the StartupBoostEnabled policy sets it"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

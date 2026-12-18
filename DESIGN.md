@@ -441,8 +441,6 @@ Draft key names for the settings in `docs/notes/` that settle does not implement
 {
   "$schema": "https://settle-tool.github.io/schemas/edge/v1.json",
   "browser": {
-    "startupBoost": false,
-    "backgroundApps": false,
     "smartScreen": false,
     "typoProtection": false
   },

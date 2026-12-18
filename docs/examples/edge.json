@@ -1,5 +1,9 @@
 {
   "$schema": "https://settle-tool.github.io/schemas/edge/v1.json",
+  "browser": {
+    "startupBoost": false,
+    "backgroundApps": false
+  },
   "profile": {
     "doNotTrack": true
   }

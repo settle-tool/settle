@@ -769,6 +769,14 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         new Stored("profile.siteSettings.location", "\"block\"", "Preferences", "profile.default_content_setting_values.geolocation", "2"),
         new Stored("profile.preloadPages", "false", "Preferences", "net.network_prediction_options", "2"));
 
+    /// <summary>Edge's preferences that settle edits directly, each from Edge's stock value, in one round trip.</summary>
+    [DisposableFact]
+    [Trait("Browser", "Edge")]
+    public void Edge_preferences() => PreferencesRoundTrip(
+        "edge", "msedge", @"Microsoft\Edge\User Data",
+        new Stored("browser.startupBoost", "false", "Local State", "startup_boost.enabled"),
+        new Stored("browser.backgroundApps", "false", "Local State", "background_mode.enabled"));
+
     /// <param name="Key">The setting's key.</param>
     /// <param name="Value">The value to apply, as JSON, which must differ from the stock one.</param>
     /// <param name="File">The browser's file that holds it: Local State, or one in the profile's folder.</param>

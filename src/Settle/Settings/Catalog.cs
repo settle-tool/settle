@@ -1,6 +1,7 @@
 using Settle.Chromium;
 using Settle.Features.Chrome;
 using Settle.Features.Chromium;
+using Settle.Features.Edge;
 using Settle.Features.WindowsMachine;
 using Settle.Features.WindowsUser;
 
@@ -33,6 +34,8 @@ internal static class Catalog
         .. FileExplorer.Settings,
         new EdgeStartup(),
         new DoNotTrack(ChromiumBrowser.Edge),
+        new BackgroundApps(ChromiumBrowser.Edge),
+        new StartupBoost(),
         new DoNotTrack(ChromiumBrowser.Chrome),
         new BackgroundApps(ChromiumBrowser.Chrome),
         new ImproveSearchSuggestions(),
