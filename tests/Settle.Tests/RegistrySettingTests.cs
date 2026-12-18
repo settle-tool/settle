@@ -37,6 +37,9 @@ public class RegistrySettingTests
         { "search.workOrSchoolContent", "false", "SearchSettings IsAADCloudSearchEnabled=0" },
         { "search.deviceHistory", "true", "SearchSettings IsDeviceSearchHistoryEnabled=1" },
         { "search.deviceHistory", "false", "SearchSettings IsDeviceSearchHistoryEnabled=0" },
+        { "shareAcrossDevices", "false", "CDP RomeSdkChannelUserAuthzPolicy=0, CDP CdpSessionUserAuthzPolicy=0" },
+        { "shareAcrossDevices", "\"myDevicesOnly\"", "CDP RomeSdkChannelUserAuthzPolicy=1, CDP CdpSessionUserAuthzPolicy=1" },
+        { "shareAcrossDevices", "\"everyoneNearby\"", "CDP RomeSdkChannelUserAuthzPolicy=2, CDP CdpSessionUserAuthzPolicy=2" },
     };
 
     /// <summary>What applies where Windows stores nothing, as on a new account.</summary>
@@ -50,6 +53,15 @@ public class RegistrySettingTests
         { "search.microsoftAccountContent", "true" },
         { "search.workOrSchoolContent", "true" },
         { "search.deviceHistory", "true" },
+        { "shareAcrossDevices", "false" },
+    };
+
+    /// <summary>Other states Windows leaves, and the value Settings shows for them.</summary>
+    public static TheoryData<string, string, string> AlsoRead => new()
+    {
+        { "shareAcrossDevices", "false", "CDP RomeSdkChannelUserAuthzPolicy=0" },
+        { "shareAcrossDevices", "\"myDevicesOnly\"", "CDP RomeSdkChannelUserAuthzPolicy=1" },
+        { "shareAcrossDevices", "\"everyoneNearby\"", "CDP RomeSdkChannelUserAuthzPolicy=2" },
     };
 
     /// <summary>States settle cannot tell the value of.</summary>
@@ -63,6 +75,9 @@ public class RegistrySettingTests
         { "notifications.onLockScreen", $"{Toasts}=0, {LockScreenToasts}=1" },
         { "notifications.onLockScreen", $"{Toasts}=1, {LockScreenToasts}=1" },
         { "notifications.remindersAndVoipCallsOnLockScreen", $"{CriticalToasts}=1" },
+        { "shareAcrossDevices", "CDP RomeSdkChannelUserAuthzPolicy=0, CDP CdpSessionUserAuthzPolicy=2" },
+        { "shareAcrossDevices", "CDP CdpSessionUserAuthzPolicy=0" },
+        { "shareAcrossDevices", "CDP RomeSdkChannelUserAuthzPolicy=3" },
     };
 
     const string ExplorerPolicy = @"Software\Policies\Microsoft\Windows\Explorer ";
@@ -81,6 +96,7 @@ public class RegistrySettingTests
         { "taskbar.search", $"{SearchPolicy}DisableSearch=1", "false" },
         { "start.recentlyAddedApps", $"HKLM\\{ExplorerPolicy}HideRecentlyAddedApps=1", "false" },
         { "start.recentlyAddedApps", $"HKCU\\{ExplorerPolicy}HideRecentlyAddedApps=1", "false" },
+        { "shareAcrossDevices", @"HKLM\SOFTWARE\Policies\Microsoft\Windows\System EnableCdp=0", "false" },
         { "search.microsoftAccountContent", $"{SearchPolicy}AllowCloudSearch=0", "false" },
         { "search.workOrSchoolContent", $"{SearchPolicy}AllowCloudSearch=0", "false" },
         { "search.workOrSchoolContent", $"{SearchPolicy}AllowCloudSearch=1", "true" },
@@ -97,6 +113,7 @@ public class RegistrySettingTests
         { "taskbar.search", $"HKCU\\Software\\Policies\\Microsoft\\Windows\\Windows Search SearchOnTaskbarMode=0" },
         { "taskbar.search", $"{SearchPolicy}DisableSearch=0" },
         { "start.recentlyAddedApps", $"HKLM\\{ExplorerPolicy}HideRecentlyAddedApps=0" },
+        { "shareAcrossDevices", @"HKLM\SOFTWARE\Policies\Microsoft\Windows\System EnableCdp=1" },
         { "search.microsoftAccountContent", $"{SearchPolicy}AllowCloudSearch=1" },
         { "notifications.onLockScreen", $"HKLM\\{PushPolicy}NoToastApplicationNotificationOnLockScreen=0" },
         { "notifications.remindersAndVoipCallsOnLockScreen", $"HKLM\\{PushPolicy}NoToastApplicationNotificationOnLockScreen=1" },
@@ -158,6 +175,13 @@ public class RegistrySettingTests
         Assert.Equal(Parse(state), Stored(env, state));
         Assert.Equal(ExitCodes.Success, env.Run("check", "u.json"));
         Assert.Empty(env.Stderr.ToString());
+    }
+
+    [Theory]
+    [MemberData(nameof(AlsoRead))]
+    public void Other_states_Windows_leaves_read_as_their_value(string key, string value, string state)
+    {
+        Assert.Equal(ExitCodes.Success, With(key, value, state).Run("check", "u.json"));
     }
 
     [Theory]

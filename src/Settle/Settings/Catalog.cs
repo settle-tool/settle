@@ -23,6 +23,7 @@ internal static class Catalog
         .. Notifications.Settings,
         .. Start.Settings,
         .. Search.Settings,
+        new ShareAcrossDevices(),
         new DoNotTrack(ChromiumBrowser.Edge),
         new DoNotTrack(ChromiumBrowser.Chrome),
         new GoogleDocsOffline(),

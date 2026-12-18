@@ -307,6 +307,31 @@
       "type": "object",
       "additionalProperties": false
     },
+    "shareAcrossDevices": {
+      "enum": [
+        false,
+        "myDevicesOnly",
+        "everyoneNearby"
+      ],
+      "markdownDescription": "Which devices apps on this PC may share with and open apps on: none (`false`), devices signed in to your account (`\"myDevicesOnly\"`), or any device nearby (`\"everyoneNearby\"`).",
+      "x-settle": {
+        "manual": {
+          "uri": "ms-settings:advanced-apps",
+          "steps": [
+            "Settings",
+            "Apps",
+            "Advanced app settings",
+            "Share across devices"
+          ]
+        },
+        "sources": [
+          "Windows Sandbox, build 26100: the options Off, My devices only, and Everyone nearby set both HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\CDP RomeSdkChannelUserAuthzPolicy and CdpSessionUserAuthzPolicy (REG_DWORD) to 0, 1, and 2. Settings shows the option the first value names whatever the second holds, and Off when the first is missing. A clean install stores only the first, as 1. Everyone nearby also adds a copy of the first value in the key's SettingsPage subkey, which settle leaves alone",
+          "Same setup: the Connected Devices Platform service reads RomeSdkChannelUserAuthzPolicy again as soon as another program writes it",
+          "Same setup: HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\System EnableCdp = 0 selects Off and greys out the options. 1 has no effect"
+        ]
+      },
+      "description": "Which devices apps on this PC may share with and open apps on: none (`false`), devices signed in to your account (`\"myDevicesOnly\"`), or any device nearby (`\"everyoneNearby\"`)."
+    },
     "start": {
       "markdownDescription": "What Start shows.",
       "properties": {

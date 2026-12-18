@@ -232,7 +232,7 @@ A state file holds two settings files, `original` and `applied`, each complete w
 }
 ```
 
-`applied` holds only the keys settle wrote, and its keys are the tracked keys. `original` holds their stored values before settle's first write, in file terms; a key missing from it was absent, so no file value for "absent" is needed. Restore puts back the stored value, not just the effective one, so a stored value must map to exactly one file value; settings already treat any other stored form as unreadable. settle writes the state file in one atomic replace before the run's first setting write, so a crash at any point leaves restore correct: a key whose write never happened still holds its original, which restore drops silently. When `applied` is empty, the file is deleted. Browser state is split the same way: browser-wide settings in `edge.state.json`, and each profile's settings in a file named by its folder (`edge.Default.state.json`), which is already a valid file name.
+`applied` holds only the keys settle wrote, and its keys are the tracked keys. `original` holds their stored values before settle's first write, in file terms; a key missing from it was absent, so no file value for "absent" is needed. Restore puts back the stored value, not just the effective one, so a stored value must map to exactly one file value; settings already treat any other stored form as unreadable. The reverse need not hold: Windows may leave a value in more than one stored form (a clean install stores only one of the two values behind `shareAcrossDevices`, while Settings writes both), and settle reads each as that value but writes only the form Settings writes, so restore may put back the same value in that form. settle writes the state file in one atomic replace before the run's first setting write, so a crash at any point leaves restore correct: a key whose write never happened still holds its original, which restore drops silently. When `applied` is empty, the file is deleted. Browser state is split the same way: browser-wide settings in `edge.state.json`, and each profile's settings in a file named by its folder (`edge.Default.state.json`), which is already a valid file name.
 
 Rationale: reusing the settings file format reuses its validation and keeps one vocabulary for values; one file per file type keeps every state file the same shape, browsers included. One file holding both sections, rather than separate original and applied files, makes recording state a single atomic write; there is no separate state schema, because nobody edits state files by hand. There is no format version: each section's `$schema` versions its values, and an unknown key in the wrapper is an error.
 
@@ -456,7 +456,6 @@ Draft key names for the settings in `docs/notes/` that settle does not implement
       "snippingTool": false
     }
   },
-  "shareAcrossDevices": false,
   "startupApps": { "microsoftEdge": false },
   "gameBar": { "openWithController": false },
   "windowsSecurity": { "accountProtectionNotifications": false },

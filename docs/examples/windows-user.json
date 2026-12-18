@@ -8,6 +8,7 @@
   "start": { "recentlyAddedApps": false },
   "autoPlay": false,
   "taskbar": { "search": false, "taskView": false, "widgets": false },
+  "shareAcrossDevices": false,
   "search": {
     "microsoftAccountContent": false,
     "workOrSchoolContent": false,
