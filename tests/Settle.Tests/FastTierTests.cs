@@ -777,7 +777,10 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
     public void Edge_preferences() => PreferencesRoundTrip(
         "edge", "msedge", @"Microsoft\Edge\User Data",
         new Stored("browser.startupBoost", "false", "Local State", "startup_boost.enabled"),
-        new Stored("browser.backgroundApps", "false", "Local State", "background_mode.enabled"));
+        new Stored("browser.backgroundApps", "false", "Local State", "background_mode.enabled"),
+        new Stored("profile.passwords.offerToSave", "false", "Preferences", "credentials_enable_service"),
+        new Stored("profile.payments.saveAndFill", "false", "Preferences", "autofill.credit_card_enabled"),
+        new Stored("profile.addresses.saveAndFill", "false", "Preferences", "autofill.profile_enabled"));
 
     /// <summary>
     /// --allow-browser-close against real Edge: settle never ends it while it shows a window, and ends it when it runs only in

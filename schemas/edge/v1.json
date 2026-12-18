@@ -56,6 +56,34 @@
     },
     "profile": {
       "properties": {
+        "addresses": {
+          "properties": {
+            "saveAndFill": {
+              "type": "boolean",
+              "markdownDescription": "Whether Edge saves addresses and fills them in on forms.",
+              "x-settle": {
+                "manual": {
+                  "uri": "edge://settings/autofill/personalInfo",
+                  "steps": [
+                    "Settings",
+                    "Passwords and autofill",
+                    "Addresses and more",
+                    "Save and autofill addresses"
+                  ]
+                },
+                "syncs": true,
+                "sources": [
+                  "Edge 159 in Windows Sandbox, build 26100, signed out: the switch writes autofill.profile_enabled in the profile's Preferences file; a new profile has none, which means on. It also turns off autofill.edge_autofill_advanced_ml_enabled, which settle leaves alone",
+                  "Chromium 159 source: the preference is syncable and not among the preferences protected by a hash. Edge keeps it in the same place",
+                  "Not observed, from Microsoft's documentation: the AutofillAddressEnabled policy only ever turns it off"
+                ]
+              },
+              "description": "Whether Edge saves addresses and fills them in on forms."
+            }
+          },
+          "type": "object",
+          "additionalProperties": false
+        },
         "doNotTrack": {
           "type": "boolean",
           "markdownDescription": "Whether Edge asks websites not to track you, by sending \"Do Not Track\" requests. Websites decide whether to honor them.",
@@ -79,6 +107,62 @@
             ]
           },
           "description": "Whether Edge asks websites not to track you, by sending \"Do Not Track\" requests. Websites decide whether to honor them."
+        },
+        "passwords": {
+          "properties": {
+            "offerToSave": {
+              "type": "boolean",
+              "markdownDescription": "Whether Edge offers to save the passwords and passkeys you enter on websites.",
+              "x-settle": {
+                "manual": {
+                  "uri": "edge://settings/autofill/passwords",
+                  "steps": [
+                    "Settings",
+                    "Passwords and autofill",
+                    "Microsoft Password Manager",
+                    "Ask to save passwords and passkeys"
+                  ]
+                },
+                "syncs": true,
+                "sources": [
+                  "Edge 159 in Windows Sandbox, build 26100, signed out: the switch writes credentials_enable_service in the profile's Preferences file; a new profile has none, which means on",
+                  "Chromium 159 source: the preference is syncable and not among the preferences protected by a hash. Edge keeps it in the same place",
+                  "Not observed, from Microsoft's documentation: the PasswordManagerEnabled policy sets it"
+                ]
+              },
+              "description": "Whether Edge offers to save the passwords and passkeys you enter on websites."
+            }
+          },
+          "type": "object",
+          "additionalProperties": false
+        },
+        "payments": {
+          "properties": {
+            "saveAndFill": {
+              "type": "boolean",
+              "markdownDescription": "Whether Edge saves payment methods and fills them in on forms.",
+              "x-settle": {
+                "manual": {
+                  "uri": "edge://settings/autofill/paymentMethods",
+                  "steps": [
+                    "Settings",
+                    "Passwords and autofill",
+                    "Payment methods",
+                    "Save and fill payment methods"
+                  ]
+                },
+                "syncs": true,
+                "sources": [
+                  "Edge 159 in Windows Sandbox, build 26100, signed out: the switch writes autofill.credit_card_enabled in the profile's Preferences file; a new profile has none, which means on",
+                  "Chromium 159 source: the preference is syncable and not among the preferences protected by a hash. Edge keeps it in the same place",
+                  "Not observed, from Microsoft's documentation: the AutofillCreditCardEnabled policy only ever turns it off"
+                ]
+              },
+              "description": "Whether Edge saves payment methods and fills them in on forms."
+            }
+          },
+          "type": "object",
+          "additionalProperties": false
         }
       },
       "type": "object",

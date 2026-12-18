@@ -22,6 +22,9 @@ public class ProfilePreferenceTests
 
     public static TheoryData<Pref> Cases => [.. All];
 
+    /// <summary>Edge keeps no account values; what it does while it syncs is tested with doNotTrack.</summary>
+    public static TheoryData<Pref> ChromeCases => [.. All.Where(p => p.Type == "chrome")];
+
     static Pref[] All =>
     [
         new Pref("chrome", "profile.addressBar.improveSearchSuggestions", "search.suggest_enabled", true, "SearchSuggestEnabled"),
@@ -31,6 +34,9 @@ public class ProfilePreferenceTests
         new Pref("chrome", "profile.payments.saveAndFill", "autofill.credit_card_enabled", true, "AutofillCreditCardEnabled", OnlyForcesOff: true),
         new Pref("chrome", "profile.payments.allowSitesToCheck", "payments.can_make_payment_enabled", true, "PaymentMethodQueryEnabled"),
         new Pref("chrome", "profile.addresses.saveAndFill", "autofill.profile_enabled", true, "AutofillAddressEnabled", OnlyForcesOff: true),
+        new Pref("edge", "profile.passwords.offerToSave", "credentials_enable_service", true, "PasswordManagerEnabled"),
+        new Pref("edge", "profile.payments.saveAndFill", "autofill.credit_card_enabled", true, "AutofillCreditCardEnabled", OnlyForcesOff: true),
+        new Pref("edge", "profile.addresses.saveAndFill", "autofill.profile_enabled", true, "AutofillAddressEnabled", OnlyForcesOff: true),
     ];
 
     const string SignedIn = "\"account_info\":[{}]";
@@ -92,7 +98,7 @@ public class ProfilePreferenceTests
 
     /// <summary>The account value is in objects named by the preference's parts too, under account_values.</summary>
     [Theory]
-    [MemberData(nameof(Cases))]
+    [MemberData(nameof(ChromeCases))]
     public void While_signed_in_an_account_value_wins_and_changing_it_needs_allow_sync(Pref c)
     {
         var b = ChromiumTests.Named(c.Type);
@@ -139,7 +145,7 @@ public class ProfilePreferenceTests
     [InlineData("profile.addresses.saveAndFill")]
     internal void Chromes_old_autofill_policy_forces_off_unless_a_newer_one_is_set(string key)
     {
-        var c = All.Single(p => p.Key == key);
+        var c = All.Single(p => p.Type == "chrome" && p.Key == key);
         var b = ChromiumTests.Named(c.Type);
         var old = new RegistryValueName(RegistryRoot.CurrentUser, b.PolicyKey, "AutoFillEnabled");
         var env = With(c, true, "{}");

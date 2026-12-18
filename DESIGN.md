@@ -454,14 +454,13 @@ Draft key names for the settings in `docs/notes/` that settle does not implement
       "buyNowPayLater": false
     },
     "windowsIntegration": { "shareBrowsingData": false },
-    "passwords": { "offerToSave": false, "autofill": false },
+    "passwords": { "autofill": false },
     "payments": {
-      "saveAndFill": false,
       "saveAutomatically": false,
       "expressCheckout": false,
       "allowSitesToCheck": false
     },
-    "addresses": { "saveAndFill": false, "fillSignUpForms": false },
+    "addresses": { "fillSignUpForms": false },
     "memberships": { "saveAndFill": false },
     "navigationErrors": { "useWebService": false, "suggestSimilarSites": false },
     "tabOrganization": false,

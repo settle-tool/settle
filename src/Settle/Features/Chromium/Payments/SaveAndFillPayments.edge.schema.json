@@ -1,0 +1,30 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "edge",
+  "properties": {
+    "profile": {
+      "properties": {
+        "payments": {
+          "properties": {
+            "saveAndFill": {
+              "type": "boolean",
+              "markdownDescription": "Whether Edge saves payment methods and fills them in on forms.",
+              "x-settle": {
+                "manual": {
+                  "uri": "edge://settings/autofill/paymentMethods",
+                  "steps": ["Settings", "Passwords and autofill", "Payment methods", "Save and fill payment methods"]
+                },
+                "syncs": true,
+                "sources": [
+                  "Edge 159 in Windows Sandbox, build 26100, signed out: the switch writes autofill.credit_card_enabled in the profile's Preferences file; a new profile has none, which means on",
+                  "Chromium 159 source: the preference is syncable and not among the preferences protected by a hash. Edge keeps it in the same place",
+                  "Not observed, from Microsoft's documentation: the AutofillCreditCardEnabled policy only ever turns it off"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

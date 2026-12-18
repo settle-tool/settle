@@ -5,6 +5,9 @@
     "backgroundApps": false
   },
   "profile": {
-    "doNotTrack": true
+    "doNotTrack": true,
+    "passwords": { "offerToSave": false },
+    "payments": { "saveAndFill": false },
+    "addresses": { "saveAndFill": false }
   }
 }

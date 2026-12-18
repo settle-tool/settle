@@ -1,0 +1,30 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "edge",
+  "properties": {
+    "profile": {
+      "properties": {
+        "addresses": {
+          "properties": {
+            "saveAndFill": {
+              "type": "boolean",
+              "markdownDescription": "Whether Edge saves addresses and fills them in on forms.",
+              "x-settle": {
+                "manual": {
+                  "uri": "edge://settings/autofill/personalInfo",
+                  "steps": ["Settings", "Passwords and autofill", "Addresses and more", "Save and autofill addresses"]
+                },
+                "syncs": true,
+                "sources": [
+                  "Edge 159 in Windows Sandbox, build 26100, signed out: the switch writes autofill.profile_enabled in the profile's Preferences file; a new profile has none, which means on. It also turns off autofill.edge_autofill_advanced_ml_enabled, which settle leaves alone",
+                  "Chromium 159 source: the preference is syncable and not among the preferences protected by a hash. Edge keeps it in the same place",
+                  "Not observed, from Microsoft's documentation: the AutofillAddressEnabled policy only ever turns it off"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
