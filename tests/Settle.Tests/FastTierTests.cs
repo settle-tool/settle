@@ -759,6 +759,8 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
     public void Chrome_preferences() => PreferencesRoundTrip(
         "chrome", "chrome", @"Google\Chrome\User Data",
         new Stored("browser.backgroundApps", "false", "Local State", "background_mode.enabled"),
+        new Stored("profile.signIn", "false", "Preferences", "signin.allowed_on_next_startup"),
+        new Stored("profile.signIn", "false", "Preferences", "signin.allowed_on_next_startup_cache"),
         new Stored("profile.addressBar.improveSearchSuggestions", "false", "Preferences", "search.suggest_enabled"),
         new Stored("profile.passwords.offerToSave", "false", "Preferences", "credentials_enable_service"),
         new Stored("profile.passwords.signInAutomatically", "false", "Preferences", "credentials_enable_autosignin"),

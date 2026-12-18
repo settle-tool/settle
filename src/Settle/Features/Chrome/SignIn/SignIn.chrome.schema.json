@@ -1,0 +1,24 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "chrome",
+  "properties": {
+    "profile": {
+      "properties": {
+        "signIn": {
+          "type": "boolean",
+          "markdownDescription": "Whether you can sign in to Chrome with a Google account. Takes effect when Chrome next starts. While someone is signed in, settle leaves turning it off to you, because that signs them out.",
+          "x-settle": {
+            "manual": {
+              "uri": "chrome://settings/googleServices",
+              "steps": ["Settings", "You and Google", "Google services", "Allow Chrome sign-in"]
+            },
+            "sources": [
+              "Chrome 159 in Windows Sandbox, build 26100, signed out: the switch writes signin.allowed_on_next_startup in the profile's Preferences file",
+              "Chromium 159 source: signin.allowed_on_next_startup is a boolean that does not sync, true by default, and not among the preferences protected by a hash. Chrome also keeps signin.allowed_on_next_startup_cache, and while the two differ it goes by the cache for one more start. At a start with sign-in not allowed, Chrome signs out the signed-in account. The BrowserSignin policy (0 off, 1 allowed, 2 forced) wins over the older SigninAllowed"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

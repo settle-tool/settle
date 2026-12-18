@@ -4,6 +4,7 @@
     "backgroundApps": false
   },
   "profile": {
+    "signIn": false,
     "addressBar": { "improveSearchSuggestions": false },
     "passwords": { "offerToSave": false, "signInAutomatically": false, "breachWarnings": false },
     "payments": { "saveAndFill": false, "allowSitesToCheck": false },

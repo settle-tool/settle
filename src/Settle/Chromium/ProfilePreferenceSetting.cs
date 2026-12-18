@@ -28,6 +28,12 @@ internal abstract class ProfilePreferenceSetting(ChromiumBrowser browser) : Sett
     /// <summary>The preference's dotted name in the Preferences file.</summary>
     protected abstract Preference Preference { get; }
 
+    /// <summary>
+    /// Preferences that must hold the same value as the main one, such as a cache the browser goes by instead. settle writes and
+    /// removes them with the main one, but reads only the main one.
+    /// </summary>
+    protected virtual IReadOnlyList<Preference> Mirrors => [];
+
     /// <summary>The value that applies when the preference is not stored.</summary>
     protected abstract Value Missing { get; }
 
@@ -79,10 +85,12 @@ internal abstract class ProfilePreferenceSetting(ChromiumBrowser browser) : Sett
     {
         var text = context.Env.ReadAllText(path);
         string[] owner = HasAccountValue(ChromiumBrowser.ReadObject(path, context), path) ? [AccountValues] : [];
-        context.Env.WriteAllTextAtomically(path, stored is null ? Preference.Remove(text, owner) : Preference.Set(text, ToStored(stored), owner));
+        foreach (var preference in (Preference[])[.. Mirrors, Preference])
+            text = stored is null ? preference.Remove(text, owner) : preference.Set(text, ToStored(stored), owner);
+        context.Env.WriteAllTextAtomically(path, text);
     }
 
-    public sealed override WritePath WritePathTo(SettingContext context, Value? stored) =>
+    public override WritePath WritePathTo(SettingContext context, Value? stored) =>
         SyncUndoesEdits(Preferences(context, out var path), path) ? WritePath.Uia : WritePath.Direct;
 
     public sealed override bool WouldSync(SettingContext context) => WouldSync(Preferences(context, out var path), path);

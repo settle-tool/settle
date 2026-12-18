@@ -47,6 +47,7 @@ internal static class Catalog
         new SaveAndFillAddresses(ChromiumBrowser.Chrome),
         new Location(),
         new PreloadPages(),
+        new SignIn(),
         new DefaultEngine(),
         new GoogleDocsOffline(),
     ];
