@@ -10,6 +10,9 @@ namespace Settle.Tests;
 /// </summary>
 public class RegistrySettingTests
 {
+    const string Toasts = @"Notifications\Settings NOC_GLOBAL_SETTING_ALLOW_TOASTS_ABOVE_LOCK";
+    const string CriticalToasts = @"Notifications\Settings NOC_GLOBAL_SETTING_ALLOW_CRITICAL_TOASTS_ABOVE_LOCK";
+    const string LockScreenToasts = "PushNotifications LockScreenToastEnabled";
 
     /// <summary>Each value, and what Windows stores for it, which is what settle writes.</summary>
     public static TheoryData<string, string, string> Written => new()
@@ -20,12 +23,18 @@ public class RegistrySettingTests
         { "taskbar.search", "\"iconOnly\"", "Search SearchboxTaskbarMode=1" },
         { "taskbar.search", "\"box\"", "Search SearchboxTaskbarMode=2" },
         { "taskbar.search", "\"iconAndLabel\"", "Search SearchboxTaskbarMode=3" },
+        { "notifications.onLockScreen", "true", $"{Toasts}=-, {LockScreenToasts}=1" },
+        { "notifications.onLockScreen", "false", $"{Toasts}=0, {LockScreenToasts}=0" },
+        { "notifications.remindersAndVoipCallsOnLockScreen", "true", $"{CriticalToasts}=-" },
+        { "notifications.remindersAndVoipCallsOnLockScreen", "false", $"{CriticalToasts}=0" },
     };
 
     /// <summary>What applies where Windows stores nothing, as on a new account.</summary>
     public static TheoryData<string, string> WhenAbsent => new()
     {
         { "taskbar.taskView", "true" },
+        { "notifications.onLockScreen", "true" },
+        { "notifications.remindersAndVoipCallsOnLockScreen", "true" },
     };
 
     /// <summary>States settle cannot tell the value of.</summary>
@@ -34,9 +43,15 @@ public class RegistrySettingTests
         { "taskbar.taskView", @"Explorer\Advanced ShowTaskViewButton=2" },
         { "taskbar.taskView", @"Explorer\Advanced ShowTaskViewButton=q1" },
         { "taskbar.search", "Search SearchboxTaskbarMode=4" },
+        { "notifications.onLockScreen", $"{Toasts}=0" },
+        { "notifications.onLockScreen", $"{LockScreenToasts}=0" },
+        { "notifications.onLockScreen", $"{Toasts}=0, {LockScreenToasts}=1" },
+        { "notifications.onLockScreen", $"{Toasts}=1, {LockScreenToasts}=1" },
+        { "notifications.remindersAndVoipCallsOnLockScreen", $"{CriticalToasts}=1" },
     };
 
     const string ExplorerPolicy = @"Software\Policies\Microsoft\Windows\Explorer ";
+    const string PushPolicy = @"Software\Policies\Microsoft\Windows\CurrentVersion\PushNotifications ";
     const string SearchPolicy = @"HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search ";
 
     /// <summary>Policies, and the value each forces.</summary>
@@ -49,6 +64,10 @@ public class RegistrySettingTests
         { "taskbar.search", $"{SearchPolicy}SearchOnTaskbarMode=2", "\"iconAndLabel\"" },
         { "taskbar.search", $"{SearchPolicy}SearchOnTaskbarMode=3", "\"box\"" },
         { "taskbar.search", $"{SearchPolicy}DisableSearch=1", "false" },
+        { "notifications.onLockScreen", $"HKLM\\{PushPolicy}NoToastApplicationNotificationOnLockScreen=1", "false" },
+        { "notifications.onLockScreen", $"HKCU\\{PushPolicy}NoToastApplicationNotificationOnLockScreen=1", "false" },
+        { "notifications.onLockScreen", $"HKCU\\{PushPolicy}NoToastApplicationNotification=1", "false" },
+        { "notifications.remindersAndVoipCallsOnLockScreen", $"HKCU\\{PushPolicy}NoToastApplicationNotification=1", "false" },
     };
 
     /// <summary>Policy values that leave the setting alone.</summary>
@@ -57,6 +76,8 @@ public class RegistrySettingTests
         { "taskbar.taskView", $"HKLM\\{ExplorerPolicy}HideTaskViewButton=0" },
         { "taskbar.search", $"HKCU\\Software\\Policies\\Microsoft\\Windows\\Windows Search SearchOnTaskbarMode=0" },
         { "taskbar.search", $"{SearchPolicy}DisableSearch=0" },
+        { "notifications.onLockScreen", $"HKLM\\{PushPolicy}NoToastApplicationNotificationOnLockScreen=0" },
+        { "notifications.remindersAndVoipCallsOnLockScreen", $"HKLM\\{PushPolicy}NoToastApplicationNotificationOnLockScreen=1" },
     };
 
     [Theory]

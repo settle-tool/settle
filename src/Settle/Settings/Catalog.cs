@@ -20,6 +20,7 @@ internal static class Catalog
         .. RegionalFormat.Settings,
         new Widgets(),
         .. Taskbar.Settings,
+        .. Notifications.Settings,
         new DoNotTrack(ChromiumBrowser.Edge),
         new DoNotTrack(ChromiumBrowser.Chrome),
         new GoogleDocsOffline(),

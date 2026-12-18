@@ -29,6 +29,62 @@
       },
       "description": "Whether AutoPlay runs when you insert media or connect a device."
     },
+    "notifications": {
+      "markdownDescription": "Notifications from apps and other senders.",
+      "x-settle": {
+        "sources": [
+          "Windows Sandbox, build 26100: HKCU\\Software\\Policies\\Microsoft\\Windows\\CurrentVersion\\PushNotifications NoToastApplicationNotification = 1, which turns off every notification, greys out both check boxes. It clears the first and leaves the second as it was, but no notification can reach the lock screen, so settle counts both as off",
+          "Same setup: no process reads the values again when another program writes them; Windows reads them when a notification arrives. Whether a lock screen then follows a direct write was not observed, because the sandbox never locks"
+        ]
+      },
+      "properties": {
+        "onLockScreen": {
+          "type": "boolean",
+          "markdownDescription": "Whether notifications appear on the lock screen.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:notifications",
+              "steps": [
+                "Settings",
+                "System",
+                "Notifications",
+                "Notifications",
+                "Show notifications on the lock screen"
+              ],
+              "automationId": "SystemSettings_Notifications_ToastsAboveLock_CheckBox"
+            },
+            "sources": [
+              "Windows Sandbox, build 26100: clearing the check box sets HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Notifications\\Settings NOC_GLOBAL_SETTING_ALLOW_TOASTS_ABOVE_LOCK and HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\PushNotifications LockScreenToastEnabled (REG_DWORD) to 0; checking it deletes the first and sets the second to 1. Settings shows only the first: cleared when it is 0, whatever the second holds. A clean install stores neither",
+              "Same setup: NoToastApplicationNotificationOnLockScreen = 1 under Software\\Policies\\Microsoft\\Windows\\CurrentVersion\\PushNotifications, in HKLM or HKCU, clears the check box and greys it out. DisableLockScreenAppNotifications under HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\System does not"
+            ]
+          },
+          "description": "Whether notifications appear on the lock screen."
+        },
+        "remindersAndVoipCallsOnLockScreen": {
+          "type": "boolean",
+          "markdownDescription": "Whether reminders and incoming calls from calling apps appear on the lock screen.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:notifications",
+              "steps": [
+                "Settings",
+                "System",
+                "Notifications",
+                "Notifications",
+                "Show reminders and incoming VoIP calls on the lock screen"
+              ],
+              "automationId": "SystemSettings_Notifications_CriticalToastsAboveLock_CheckBox"
+            },
+            "sources": [
+              "Windows Sandbox, build 26100: clearing the check box sets HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Notifications\\Settings NOC_GLOBAL_SETTING_ALLOW_CRITICAL_TOASTS_ABOVE_LOCK (REG_DWORD) to 0, and checking it deletes the value, as on a clean install. NoToastApplicationNotificationOnLockScreen does not grey it out"
+            ]
+          },
+          "description": "Whether reminders and incoming calls from calling apps appear on the lock screen."
+        }
+      },
+      "type": "object",
+      "additionalProperties": false
+    },
     "regionalFormat": {
       "markdownDescription": "How Windows and apps write dates and times for this account. Changing the account's regional format (its locale) in Settings resets these.",
       "x-settle": {

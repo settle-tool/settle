@@ -438,10 +438,6 @@ Draft key names for the settings in `docs/notes/` that settle does not implement
     "finishSetup": false,
     "welcomeExperience": false
   },
-  "notifications": {
-    "onLockScreen": false,
-    "remindersAndVoipCallsOnLockScreen": false
-  },
   "clipboard": { "suggestedActions": false },
   "lockScreen": {
     "background": "picture",
