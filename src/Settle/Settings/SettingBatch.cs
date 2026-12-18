@@ -28,11 +28,13 @@ internal sealed class SettingWrite(Setting setting, Value? stored, WritePath pat
     public Exception? Error { get; private set; }
 
     /// <summary>Writes the value, keeping an error so that it does not stop the other writes.</summary>
-    public void Attempt(SettingContext context)
+    /// <param name="first">What a batch must do before this write, which fails the write the same way if it fails.</param>
+    public void Attempt(SettingContext context, Action? first = null)
     {
         try
         {
             Target = Setting.DescribeTarget(context);
+            first?.Invoke();
             Setting.Write(context, Stored);
         }
         catch (Exception e) when (e is ByHandException || Engine.IsStorageError(e))

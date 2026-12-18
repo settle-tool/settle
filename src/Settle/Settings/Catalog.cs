@@ -16,11 +16,13 @@ internal static class Catalog
     [
         new WindowsSecurityNotificationIcon(),
         .. SystemRegionalFormat.Settings,
+        .. SystemInputLanguageHotkeys.All,
         .. NewUserRegionalFormat.Settings,
         .. OptionalFeatures.Settings,
         .. WindowsFeatures.Settings,
         new AutoPlay(),
         .. RegionalFormat.Settings,
+        .. InputLanguageHotkeys.All,
         new Widgets(),
         .. Taskbar.Settings,
         .. Notifications.Settings,

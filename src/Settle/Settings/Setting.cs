@@ -56,6 +56,12 @@ internal abstract class Setting
     /// <summary>The stored value that restoring an original leaves. An original "absent" may have to become the value it means.</summary>
     public virtual Value? Restorable(SettingContext context, Value? original) => original;
 
+    /// <summary>
+    /// What is wrong with this setting's value together with the rest of its file, or null if nothing. A rule that spans
+    /// keys lives on one of them, so that it is reported once.
+    /// </summary>
+    public virtual string? Invalid(SettingEntry entry, IReadOnlyList<SettingEntry> file) => null;
+
     /// <summary>The batch that writes this setting together with others, or null if it is written on its own.</summary>
     public virtual SettingBatch? Batch => null;
 

@@ -23,6 +23,10 @@
       "longDate": "dddd, dd MMMM yyyy",
       "shortTime": "HH:mm",
       "longTime": "HH:mm:ss"
+    },
+    "inputLanguageHotkeys": {
+      "switchInputLanguage": false,
+      "switchKeyboardLayout": false
     }
   },
   "newUserAccounts": {

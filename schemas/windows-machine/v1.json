@@ -426,8 +426,69 @@
       "additionalProperties": false
     },
     "systemAccounts": {
-      "markdownDescription": "Settings of the welcome screen and of the accounts that Windows services run as.",
       "properties": {
+        "inputLanguageHotkeys": {
+          "markdownDescription": "The key combinations that switch between input languages, and between the keyboard layouts of one language, on the welcome screen. Each of your own accounts has its own, in `inputLanguageHotkeys` in a `windows-user` file. One combination can switch only one of them.",
+          "x-settle": {
+            "sources": [
+              "Copy settings, for the welcome screen and system accounts, copies all of your account's regional settings to HKU\\.DEFAULT (LocalSystem), HKU\\S-1-5-19 (LocalService), and HKU\\S-1-5-20 (NetworkService), including input language hotkeys (see systemAccounts.regionalFormat)",
+              "Windows Sandbox, build 26100: stock, none of the three hives has a Keyboard Layout\\Toggle key. Their values mean what they mean in an account's own Toggle key (see inputLanguageHotkeys in the windows-user schema)",
+              "Not observed: the welcome screen switching languages with a changed hotkey"
+            ]
+          },
+          "properties": {
+            "switchInputLanguage": {
+              "enum": [
+                false,
+                "leftAltShift",
+                "ctrlShift",
+                "graveAccent"
+              ],
+              "markdownDescription": "The key combination that switches between input languages on the welcome screen: none (`false`), Left Alt + Shift (`\"leftAltShift\"`), Ctrl + Shift (`\"ctrlShift\"`), or the grave accent key (`\"graveAccent\"`).",
+              "x-settle": {
+                "manual": {
+                  "steps": [
+                    "Set this hotkey for your own account first",
+                    "Control Panel",
+                    "Clock and Region",
+                    "Change date, time, or number formats",
+                    "Administrative",
+                    "Copy settings...",
+                    "Welcome screen and system accounts"
+                  ],
+                  "automationId": "1055"
+                }
+              },
+              "description": "The key combination that switches between input languages on the welcome screen: none (`false`), Left Alt + Shift (`\"leftAltShift\"`), Ctrl + Shift (`\"ctrlShift\"`), or the grave accent key (`\"graveAccent\"`)."
+            },
+            "switchKeyboardLayout": {
+              "enum": [
+                false,
+                "leftAltShift",
+                "ctrlShift",
+                "graveAccent"
+              ],
+              "markdownDescription": "The key combination that switches between the keyboard layouts of the current input language on the welcome screen: none (`false`), Left Alt + Shift (`\"leftAltShift\"`), Ctrl + Shift (`\"ctrlShift\"`), or the grave accent key (`\"graveAccent\"`).",
+              "x-settle": {
+                "manual": {
+                  "steps": [
+                    "Set this hotkey for your own account first",
+                    "Control Panel",
+                    "Clock and Region",
+                    "Change date, time, or number formats",
+                    "Administrative",
+                    "Copy settings...",
+                    "Welcome screen and system accounts"
+                  ],
+                  "automationId": "1055"
+                }
+              },
+              "description": "The key combination that switches between the keyboard layouts of the current input language on the welcome screen: none (`false`), Left Alt + Shift (`\"leftAltShift\"`), Ctrl + Shift (`\"ctrlShift\"`), or the grave accent key (`\"graveAccent\"`)."
+            }
+          },
+          "type": "object",
+          "additionalProperties": false
+        },
         "regionalFormat": {
           "markdownDescription": "How the welcome screen and Windows services write dates and times. Each of your own accounts has its formats in `regionalFormat` in a `windows-user` file. A service that is already running may keep the old formats until it restarts.",
           "x-settle": {

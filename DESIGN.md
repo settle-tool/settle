@@ -298,7 +298,7 @@ Shared base classes cover the common patterns, so simple registry settings stay 
 
 **Batching.** A batch is one implementation that owns several keys. Use one only when the writes must happen in a set order or together:
 - `regionalFormat`: running apps are told once, after the last write, and a future `locale` must be written before the formats, because changing it resets them.
-- `inputLanguageHotkeys`: moving a key combination from one hotkey to the other passes through an invalid state if written one at a time.
+- `inputLanguageHotkeys`: moving a key combination from one hotkey to the other passes through an invalid state if written one at a time, and while the layout's hotkey is unset, Windows derives it from the language's. When a run changes only one hotkey, settle first writes the other's current value if it is unset, so that its effect stays the same; restore leaves that value, which means what the unset one did. If the other hotkey already uses the wanted combination, settle changes neither and lists the manual steps, because the dialog would take the combination from the other hotkey, which the file did not ask for. The same combination for both in one file is invalid. Rationale: absent means don't touch, and the effect is what the user sees.
 - A parent toggle and the children the UI greys out when it is off: UIA must change the children before turning the parent off, and may need to turn the parent on briefly to change a child.
 
 A rule about which combinations are valid is validation, not a batch (for example, Spotlight with `ads.lockScreen: false`). A batch may own any set of keys, not only a subtree; a parent and its children can span groups (Edge's "buy now, pay later" appears to be a child of "Save and fill payment info" but lives under `ads`). Ownership never overlaps. Batches are invisible outside the code: files, the state file, and CLI keys always name individual keys, and restoring one key of a batch is the batch's job.
@@ -391,12 +391,6 @@ Draft key names for the settings in `docs/notes/` that settle does not implement
     "informationalNotifications": false,
     "cloudDeliveredProtection": false,
     "automaticSampleSubmission": false
-  },
-  "systemAccounts": {
-    "inputLanguageHotkeys": {
-      "switchInputLanguage": false,
-      "switchKeyboardLayout": false
-    }
   }
 }
 ```
@@ -437,11 +431,7 @@ Draft key names for the settings in `docs/notes/` that settle does not implement
   "gameBar": { "openWithController": false },
   "windowsSecurity": { "accountProtectionNotifications": false },
   "activityHistory": { "storeOnDevice": false },
-  "appPermissions": { "unpairedDevices": false },
-  "inputLanguageHotkeys": {
-    "switchInputLanguage": false,
-    "switchKeyboardLayout": false
-  }
+  "appPermissions": { "unpairedDevices": false }
 }
 ```
 

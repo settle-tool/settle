@@ -89,6 +89,13 @@ internal static partial class SettingsFileLoader
         var ofType = settings.Where(s => s.FileType == type).ToList();
         var entries = new List<SettingEntry>();
         var valid = Walk(root, prefix: "", ofType, path, type, entries, report);
+        foreach (var entry in valid ? entries : [])
+        {
+            if (entry.Setting.Invalid(entry, entries) is not { } message)
+                continue;
+            Invalid(report, path, message);
+            valid = false;
+        }
         return valid ? new SettingsFile(path, type, entries) : null;
     }
 

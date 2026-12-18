@@ -409,6 +409,106 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         Assert.Equal(own, InternationalValues());
     }
 
+    const string Toggle = @"Keyboard Layout\Toggle";
+    static readonly string[] ToggleValues = ["Language Hotkey", "Hotkey", "Layout Hotkey"];
+    const string BothHotkeysOff = "\"inputLanguageHotkeys\": { \"switchInputLanguage\": false, \"switchKeyboardLayout\": false }";
+
+    /// <summary>The account's Toggle values, by name, with null for absent ones, or null if the key does not exist.</summary>
+    static Dictionary<string, string?>? ToggleState(string key)
+    {
+        using var toggle = Microsoft.Win32.Registry.Users.OpenSubKey(key);
+        return toggle is null ? null : ToggleValues.ToDictionary(n => n, n => (string?)toggle.GetValue(n));
+    }
+
+    /// <summary>Puts back what <see cref="ToggleState"/> read, removing a key that did not exist.</summary>
+    static void PutToggleState(string key, Dictionary<string, string?>? state)
+    {
+        if (state is null)
+        {
+            Microsoft.Win32.Registry.Users.DeleteSubKey(key, throwOnMissingSubKey: false);
+            return;
+        }
+        using var toggle = Microsoft.Win32.Registry.Users.CreateSubKey(key);
+        foreach (var (name, value) in state)
+        {
+            if (value is null)
+                toggle.DeleteValue(name, throwOnMissingValue: false);
+            else
+                toggle.SetValue(name, value);
+        }
+    }
+
+    static string OwnToggle => $@"{System.Security.Principal.WindowsIdentity.GetCurrent().User}\{Toggle}";
+
+    /// <summary>Both hotkeys off, from the stock values and from stored ones, ending exactly where each started.</summary>
+    [DisposableFact]
+    public void Input_language_hotkeys()
+    {
+        RefuseUnlessDisposable();
+        var stock = ToggleState(OwnToggle);
+        output.WriteLine($"Stock: {(stock is null ? "no key" : string.Join("; ", stock.Select(v => $"{v.Key}={v.Value ?? "absent"}")))}");
+        try
+        {
+            foreach (var start in (Dictionary<string, string?>[])[
+                new() { ["Language Hotkey"] = null, ["Hotkey"] = null, ["Layout Hotkey"] = null },
+                new() { ["Language Hotkey"] = "2", ["Hotkey"] = "2", ["Layout Hotkey"] = "1" },
+                new() { ["Language Hotkey"] = null, ["Hotkey"] = "4", ["Layout Hotkey"] = null }])
+            {
+                PutToggleState(OwnToggle, start);
+                RoundTrip(WriteFile(BothHotkeysOff));
+                Assert.Equal(start, ToggleState(OwnToggle));
+            }
+        }
+        finally
+        {
+            PutToggleState(OwnToggle, stock);
+        }
+    }
+
+    /// <summary>Changing the language's hotkey alone keeps the layout's, which Windows derives while it is absent.</summary>
+    [DisposableFact]
+    public void Input_language_hotkey_alone()
+    {
+        RefuseUnlessDisposable();
+        var stock = ToggleState(OwnToggle);
+        try
+        {
+            PutToggleState(OwnToggle, new() { ["Language Hotkey"] = null, ["Hotkey"] = null, ["Layout Hotkey"] = null });
+            var layout = WriteFile("\"inputLanguageHotkeys\": { \"switchKeyboardLayout\": \"ctrlShift\" }");
+            Assert.Equal(ExitCodes.Success, Run("check", layout));
+            RoundTrip(WriteFile("\"inputLanguageHotkeys\": { \"switchInputLanguage\": \"graveAccent\" }"));
+            Assert.Equal(ExitCodes.Success, Run("check", WriteFile("\"inputLanguageHotkeys\": { \"switchKeyboardLayout\": \"ctrlShift\" }")));
+            Assert.Equal(new Dictionary<string, string?> { ["Language Hotkey"] = null, ["Hotkey"] = null, ["Layout Hotkey"] = "2" }, ToggleState(OwnToggle));
+        }
+        finally
+        {
+            PutToggleState(OwnToggle, stock);
+        }
+    }
+
+    [DisposableFact]
+    public void System_accounts_input_language_hotkeys()
+    {
+        RefuseUnlessDisposable();
+        var stock = SystemHives.Select(h => ToggleState($@"{h}\{Toggle}")).ToList();
+        foreach (var (hive, state) in SystemHives.Zip(stock))
+            output.WriteLine($"Stock, {hive}: {(state is null ? "no key" : string.Join("; ", state.Select(v => $"{v.Key}={v.Value ?? "absent"}")))}");
+        var own = ToggleState(OwnToggle);
+        try
+        {
+            RoundTrip(WriteFile($"\"systemAccounts\": {{ {BothHotkeysOff} }}", "windows-machine"), "windows-machine.state.json");
+            // Restore leaves a key it created, which holds what a missing one does.
+            foreach (var (hive, state) in SystemHives.Zip(stock))
+                Assert.Equal(state ?? ToggleValues.ToDictionary(n => n, _ => (string?)null), ToggleState($@"{hive}\{Toggle}"));
+            Assert.Equal(own, ToggleState(OwnToggle));
+        }
+        finally
+        {
+            foreach (var (hive, state) in SystemHives.Zip(stock))
+                PutToggleState($@"{hive}\{Toggle}", state);
+        }
+    }
+
     [DisposableFact]
     public void New_user_accounts_regional_format()
     {

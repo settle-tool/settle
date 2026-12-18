@@ -1,0 +1,39 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "windows-user",
+  "properties": {
+    "inputLanguageHotkeys": {
+      "markdownDescription": "The key combinations that switch between input languages, and between the keyboard layouts of one language. One combination can switch only one of them. The welcome screen and system accounts have their own, in `systemAccounts.inputLanguageHotkeys` in a `windows-machine` file.",
+      "x-settle": {
+        "sources": [
+          "Process Monitor, build 26100 in Windows Sandbox: OK in Change Key Sequence makes rundll32.exe write Language Hotkey, Hotkey, and Layout Hotkey (REG_SZ) in HKCU\\Keyboard Layout\\Toggle. Not assigned is 3, Ctrl + Shift 2, Left Alt + Shift 1, and Grave Accent 4, for both hotkeys. Hotkey repeats Language Hotkey; ctfmon.exe, Explorer, and the Settings app read only Language Hotkey and Layout Hotkey, so settle writes only those",
+          "Same setup: a clean install has the Toggle key without values. The dialog shows Left Alt + Shift for languages while Language Hotkey and Hotkey are absent, and uses Hotkey while only Language Hotkey is absent. While Layout Hotkey is absent, it shows Ctrl + Shift for layouts if languages use Left Alt + Shift, and Left Alt + Shift otherwise. It shows 5 as not assigned for either, but never writes it",
+          "Same setup: choosing a combination the other hotkey uses sets the other to not assigned",
+          "Same setup: ctfmon.exe reads the values as soon as they change. After writing Language Hotkey = 3, Left Alt + Shift stopped switching languages, and it switched them again once the value was deleted"
+        ]
+      },
+      "properties": {
+        "switchInputLanguage": {
+          "enum": [false, "leftAltShift", "ctrlShift", "graveAccent"],
+          "markdownDescription": "The key combination that switches between input languages: none (`false`), Left Alt + Shift (`\"leftAltShift\"`), Ctrl + Shift (`\"ctrlShift\"`), or the grave accent key (`\"graveAccent\"`).",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:typing",
+              "steps": ["Settings", "Time & language", "Typing", "Advanced keyboard settings", "Input language hot keys", "Between input languages", "Change Key Sequence...", "Switch Input Language"]
+            }
+          }
+        },
+        "switchKeyboardLayout": {
+          "enum": [false, "leftAltShift", "ctrlShift", "graveAccent"],
+          "markdownDescription": "The key combination that switches between the keyboard layouts of the current input language: none (`false`), Left Alt + Shift (`\"leftAltShift\"`), Ctrl + Shift (`\"ctrlShift\"`), or the grave accent key (`\"graveAccent\"`).",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:typing",
+              "steps": ["Settings", "Time & language", "Typing", "Advanced keyboard settings", "Input language hot keys", "Between input languages", "Change Key Sequence...", "Switch Keyboard Layout"]
+            }
+          }
+        }
+      }
+    }
+  }
+}
