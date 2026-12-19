@@ -6,8 +6,9 @@ using Windows.Win32.UI.Accessibility;
 namespace Settle.Chromium;
 
 /// <summary>
-/// Drives the browser's own pages, whatever its language. What is not on a page is found by class. On Chrome's pages the controls
-/// have IDs. On Edge's they have none, so Edge is opened in English and its switches are found by label.
+/// Drives the browser's own pages, whatever its language. The browser is opened in English, because settle chooses among the address
+/// bar's suggestions by name. What is not on a page is found by class. On Chrome's pages the controls have IDs. On Edge's they have
+/// none, so its switches are found by their English labels.
 /// </summary>
 [SupportedOSPlatform("windows10.0.22000")]
 internal sealed class WindowsChromiumUi : IChromiumUi
@@ -46,7 +47,7 @@ internal sealed class WindowsChromiumUi : IChromiumUi
     static readonly TimeSpan SyncStart = TimeSpan.FromSeconds(60);
 
     public void RemoveExtension(string program, string profile, string uri, string automationId, Func<bool> removed) =>
-        InBrowser(program, profile, "", (ui, window, open) =>
+        InBrowser(program, profile, InEnglish, (ui, window, open) =>
         {
             open(uri);
             var name = UiAutomation.WaitFor(
@@ -195,14 +196,15 @@ internal sealed class WindowsChromiumUi : IChromiumUi
                 Long,
                 "the browser did not open");
             // The start page can clear the address as it finishes loading.
-            // The first suggestion for an address opens it. Others search for it.
+            // Among the suggestions for an address, one searches the web for it, and a page in history whose address starts with
+            // it can come first. Only the one named for the address opens it.
             // A page counts as open when it shows the address settle asked for, so that must be the page's own address. The browser
             // opens some older addresses at a new one, such as Edge 159's edge://settings/content/protectedContent, and then the
             // page never shows the old one.
             void Open(string uri)
             {
                 IUIAutomationElement? Suggestion() =>
-                    ui.Find(window, UIA_CONTROLTYPE_ID.UIA_ListItemControlTypeId, i => UiAutomation.Name(i).StartsWith(uri, StringComparison.Ordinal));
+                    ui.Find(window, UIA_CONTROLTYPE_ID.UIA_ListItemControlTypeId, i => OpensAddress(UiAutomation.Name(i), uri));
                 UiAutomation.RepeatUntil(
                     () => Suggestion() is not null,
                     () => Do(() => UiAutomation.SetValue(address, uri)),
@@ -224,6 +226,27 @@ internal sealed class WindowsChromiumUi : IChromiumUi
             Close(Opened);
         }
     });
+
+    /// <summary>
+    /// Whether the address bar's suggestion with a name opens an address, rather than searching the web for it or opening a page from
+    /// history whose address starts with it. In English, the browser names it by the address alone, or, when the page is in
+    /// history, followed by how to remove the suggestion. Chrome adds the suggestion's position.
+    /// </summary>
+    internal static bool OpensAddress(string name, string uri) =>
+        name.StartsWith(uri, StringComparison.Ordinal) && WithoutPosition(name[uri.Length..]) is "" or RemoveSuggestion;
+
+    const string RemoveSuggestion = ", press Tab then Enter to Remove Suggestion.";
+
+    /// <summary>A suggestion's name without the position that Chrome ends it with, such as ", 1 of 2".</summary>
+    static string WithoutPosition(string name)
+    {
+        var comma = name.LastIndexOf(", ", StringComparison.Ordinal);
+        return comma >= 0 && name[(comma + 2)..].Split(" of ") is [var position, var count] && IsNumber(position) && IsNumber(count)
+            ? name[..comma]
+            : name;
+    }
+
+    static bool IsNumber(string text) => text.Length > 0 && text.All(char.IsAsciiDigit);
 
     /// <summary>
     /// Closes the browser and waits until it has exited, so that another run of settle finds it closed. If it restored

@@ -974,12 +974,17 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         if (!installed)
             return;
 
+        // Chrome is set to German, because settle opens it in English to choose among the address bar's suggestions.
+        var localState = Path.Combine(userData, "Local State");
+        File.WriteAllText(localState, JsonText.Set(File.ReadAllText(localState), ["intl"], "{\"app_locale\":\"de\"}"));
         Assert.Equal(ExitCodes.Success, Run("apply", "--allow-uia", Asking(false)));
         Assert.Equal(ExitCodes.Success, Run("check", Asking(false)));
         Assert.True(File.Exists(state));
         using (var closed = Env.HoldFile(Path.Combine(userData, "lockfile")))
             Assert.NotNull(closed); // so that settle can run again at once
         WaitUntil(() => Process.GetProcessesByName("chrome").Length == 0, "the rest of Chrome exits");
+        using (var chromeState = JsonDocument.Parse(File.ReadAllText(localState)))
+            Assert.Equal("de", chromeState.RootElement.GetProperty("intl").GetProperty("app_locale").GetString());
         Assert.Equal(ExitCodes.Incomplete, Run("restore", "--allow-uia"));
         Assert.Contains("Add to Chrome (https://", lastStderr, StringComparison.Ordinal);
         Assert.True(File.Exists(state));
