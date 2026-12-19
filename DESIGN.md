@@ -449,13 +449,6 @@ Draft key names for the settings in `docs/notes/` that settle does not implement
     "ads": { "newTabPage": false, "buyNowPayLater": false },
     "windowsIntegration": { "shareBrowsingData": false },
     "passwords": { "autofill": false },
-    "payments": {
-      "saveAutomatically": false,
-      "expressCheckout": false,
-      "allowSitesToCheck": false
-    },
-    "addresses": { "fillSignUpForms": false },
-    "memberships": { "saveAndFill": false },
     "addressBar": {
       "searchAndSiteSuggestions": false,
       "localSuggestions": true,
@@ -565,7 +558,7 @@ Registry paths above are under `HKCU\Software\Microsoft\Windows\CurrentVersion` 
 | `newTabPage.preload` | `ntp.enable_prerender` | Preferences |
 | `siteSettings.protectedContentIds` | `profile.default_content_setting_values.protected_media_identifier`, so it is per profile | Preferences |
 
-A signed-out profile does not show `payments.saveAutomatically`, `payments.expressCheckout`, `payments.allowSitesToCheck`, `addresses.fillSignUpForms`, or `memberships.saveAndFill`, and greys out `ads.buyNowPayLater`. `msedge.dll` still names their likely preferences (`edge_wallet.wallet_checkout_enabled`, `payments.can_make_payment_enabled`, `autofill.autostuff_enabled`, `autofill.memberships_enabled`, `autofill.bnpl_enabled`). Step 15 checks them signed in. None of Edge's drafted keys is integrity-protected. All look direct while settings sync is off.
+A signed-out profile does not show `payments.saveAutomatically`, `payments.expressCheckout`, `payments.allowSitesToCheck`, `addresses.fillSignUpForms`, or `memberships.saveAndFill`, and greys out `ads.buyNowPayLater`. A signed-in, syncing Edge 159 profile showed none of the five either, with payment and address autofill on or off, so they are unsupported (see below). Its payment methods page has only "Save and fill payment methods", "Save security codes", and "Show Buy now, pay later option on sites when you shop", which stays greyed out signed in and signed out, with payment autofill on or off. That switch goes by `edge_wallet_bnpl_enabled` (not `autofill.bnpl_enabled`, which `msedge.dll` also names): a new profile has none, which means on, and an edit made while Edge is closed shows on the page. A signed-in profile received the account's `false`, and an edit there was put back within 90 seconds of a launch. None of Edge's drafted keys is integrity-protected. All look direct while settings sync is off.
 
 **chrome**
 
@@ -593,6 +586,7 @@ Gone from the current builds, so settle does not offer them; the notes' lines fo
 - `windows-machine` `windowsFeatures.windowsPowerShell2`: removed from Windows 11 24H2 in August 2025 (Microsoft's list of removed features). Build 26300 no longer lists it among its features.
 - `windows-user` `start.layout`: the current Start menu, on both builds, has no layout choice. "Layout options" switches (Pinned, Recent, All) and "Start menu size" replaced it.
 - `edge` `ads.discover`, `ads.nonprofitCauses`, and `findOnPage.relatedMatches`: Edge 159 has no label for them and shows them on no page.
+- `edge` `payments.saveAutomatically`, `payments.expressCheckout`, `payments.allowSitesToCheck`, `addresses.fillSignUpForms`, and `memberships.saveAndFill`: Edge 159 shows none of them, signed in or out. `edge://settings/autofill/memberships` opens the profiles page. Edge still keeps Chromium's `payments.can_make_payment_enabled`, but offers no switch for it.
 - `edge` `passwords.saveAutomatically`: Edge 159's password settings have only "Ask to save passwords and passkeys" and "Autofill passwords and passkeys".
 - `edge` `sidebar.*`, except the Copilot button and page access, which moved to `copilot`, and `ads.copilotShopping`, which was on the sidebar's Copilot page: Edge retired the sidebar's apps in version 149, as Edge 159's own notice says. Its sidebar page is empty, and searching Edge's settings for "sidebar" finds nothing.
 - `edge` `newTabPage.weather`: the new tab page's settings have no weather switch.
