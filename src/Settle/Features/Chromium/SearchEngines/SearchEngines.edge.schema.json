@@ -22,7 +22,7 @@
                   "markdownDescription": "Whether Edge lists Google among its search engines.",
                   "x-settle": {
                     "manual": {
-                      "uri": "edge://settings/searchEngines",
+                      "uri": "edge://settings/privacy/services/search/searchEngines",
                       "steps": ["Settings", "Privacy, search, and services", "Search and connected experiences", "Address bar and search", "Manage search engines", "Google", "More actions", "Delete"]
                     },
                     "syncs": true
@@ -33,7 +33,7 @@
                   "markdownDescription": "Whether Edge lists Yahoo! among its search engines.",
                   "x-settle": {
                     "manual": {
-                      "uri": "edge://settings/searchEngines",
+                      "uri": "edge://settings/privacy/services/search/searchEngines",
                       "steps": ["Settings", "Privacy, search, and services", "Search and connected experiences", "Address bar and search", "Manage search engines", "Yahoo!", "More actions", "Delete"]
                     },
                     "syncs": true
@@ -44,7 +44,7 @@
                   "markdownDescription": "Whether Edge lists Bing among its search engines.",
                   "x-settle": {
                     "manual": {
-                      "uri": "edge://settings/searchEngines",
+                      "uri": "edge://settings/privacy/services/search/searchEngines",
                       "steps": ["Settings", "Privacy, search, and services", "Search and connected experiences", "Address bar and search", "Manage search engines", "Bing", "More actions", "Delete"]
                     },
                     "syncs": true
@@ -55,7 +55,7 @@
                   "markdownDescription": "Whether Edge lists Yandex among its search engines.",
                   "x-settle": {
                     "manual": {
-                      "uri": "edge://settings/searchEngines",
+                      "uri": "edge://settings/privacy/services/search/searchEngines",
                       "steps": ["Settings", "Privacy, search, and services", "Search and connected experiences", "Address bar and search", "Manage search engines", "Yandex", "More actions", "Delete"]
                     },
                     "syncs": true
@@ -66,7 +66,7 @@
                   "markdownDescription": "Whether Edge lists DuckDuckGo among its search engines.",
                   "x-settle": {
                     "manual": {
-                      "uri": "edge://settings/searchEngines",
+                      "uri": "edge://settings/privacy/services/search/searchEngines",
                       "steps": ["Settings", "Privacy, search, and services", "Search and connected experiences", "Address bar and search", "Manage search engines", "DuckDuckGo", "More actions", "Delete"]
                     },
                     "syncs": true

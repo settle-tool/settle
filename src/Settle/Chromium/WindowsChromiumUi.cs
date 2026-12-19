@@ -196,6 +196,9 @@ internal sealed class WindowsChromiumUi : IChromiumUi
                 "the browser did not open");
             // The start page can clear the address as it finishes loading.
             // The first suggestion for an address opens it. Others search for it.
+            // A page counts as open when it shows the address settle asked for, so that must be the page's own address. The browser
+            // opens some older addresses at a new one, such as Edge 159's edge://settings/content/protectedContent, and then the
+            // page never shows the old one.
             void Open(string uri)
             {
                 IUIAutomationElement? Suggestion() =>

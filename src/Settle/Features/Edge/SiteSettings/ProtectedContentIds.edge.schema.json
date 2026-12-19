@@ -12,7 +12,7 @@
               "markdownDescription": "Whether websites may use identifiers for your device to play protected content, such as streamed films. Windows may need a restart before a change takes effect.",
               "x-settle": {
                 "manual": {
-                  "uri": "edge://settings/content/protectedContent",
+                  "uri": "edge://settings/privacy/sitePermissions/allPermissions/protectedContent",
                   "steps": ["Settings", "Privacy, search, and services", "Site permissions", "Protected content", "Allow identifiers for protected content (computer restart may be required)"]
                 },
                 "sources": [

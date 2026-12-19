@@ -397,7 +397,7 @@
                   "markdownDescription": "Whether Edge lists Bing among its search engines.",
                   "x-settle": {
                     "manual": {
-                      "uri": "edge://settings/searchEngines",
+                      "uri": "edge://settings/privacy/services/search/searchEngines",
                       "steps": [
                         "Settings",
                         "Privacy, search, and services",
@@ -418,7 +418,7 @@
                   "markdownDescription": "Whether Edge lists DuckDuckGo among its search engines.",
                   "x-settle": {
                     "manual": {
-                      "uri": "edge://settings/searchEngines",
+                      "uri": "edge://settings/privacy/services/search/searchEngines",
                       "steps": [
                         "Settings",
                         "Privacy, search, and services",
@@ -439,7 +439,7 @@
                   "markdownDescription": "Whether Edge lists Google among its search engines.",
                   "x-settle": {
                     "manual": {
-                      "uri": "edge://settings/searchEngines",
+                      "uri": "edge://settings/privacy/services/search/searchEngines",
                       "steps": [
                         "Settings",
                         "Privacy, search, and services",
@@ -460,7 +460,7 @@
                   "markdownDescription": "Whether Edge lists Yahoo! among its search engines.",
                   "x-settle": {
                     "manual": {
-                      "uri": "edge://settings/searchEngines",
+                      "uri": "edge://settings/privacy/services/search/searchEngines",
                       "steps": [
                         "Settings",
                         "Privacy, search, and services",
@@ -481,7 +481,7 @@
                   "markdownDescription": "Whether Edge lists Yandex among its search engines.",
                   "x-settle": {
                     "manual": {
-                      "uri": "edge://settings/searchEngines",
+                      "uri": "edge://settings/privacy/services/search/searchEngines",
                       "steps": [
                         "Settings",
                         "Privacy, search, and services",
@@ -513,7 +513,7 @@
               "markdownDescription": "Whether websites may use identifiers for your device to play protected content, such as streamed films. Windows may need a restart before a change takes effect.",
               "x-settle": {
                 "manual": {
-                  "uri": "edge://settings/content/protectedContent",
+                  "uri": "edge://settings/privacy/sitePermissions/allPermissions/protectedContent",
                   "steps": [
                     "Settings",
                     "Privacy, search, and services",
