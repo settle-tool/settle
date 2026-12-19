@@ -1,25 +1,54 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using Settle.Windows;
 
 namespace Settle.Tests;
 
 /// <summary>
-/// Makes Settings show the Widgets toggle where Widgets is missing, as in Windows Sandbox, by registering a package with
-/// the name of the one that provides Widgets. It has no widget board, so only the toggle works.
+/// Stands in for a package that Windows Sandbox lacks, by registering one with its name and publisher, which give it the same
+/// package family. Where the real package is installed, nothing is registered, and the real one is used.
 /// </summary>
 [System.Runtime.Versioning.SupportedOSPlatform("windows")]
-internal sealed class WidgetsStandIn : IDisposable
+internal sealed class StandInPackage : IDisposable
 {
-    readonly string folder;
+    readonly string name;
     readonly bool registered;
 
+    /// <summary>Makes Settings show the Widgets toggle. The stand-in has no widget board, so only the toggle works.</summary>
     /// <param name="folder">A new folder for the package.</param>
-    public WidgetsStandIn(string folder)
+    public static StandInPackage Widgets(string folder) => new(
+        folder,
+        "MicrosoftWindows.Client.WebExperience",
+        "CN=Microsoft Windows, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+        UiaTests.Package,
+        "Widgets stand-in",
+        """AppListEntry="none" """,
+        """
+        <Extensions>
+          <uap3:Extension Category="windows.appExtension">
+            <uap3:AppExtension Name="com.microsoft.windows.extension.widgetboard" Id="WidgetBoard" DisplayName="Widgets stand-in" />
+          </uap3:Extension>
+        </Extensions>
+        """);
+
+    /// <summary>An app in Start's list with Calculator's ID, which Start pins and unpins like the real one.</summary>
+    /// <inheritdoc cref="Widgets"/>
+    public static StandInPackage Calculator(string folder) => new(
+        folder,
+        "Microsoft.WindowsCalculator",
+        "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+        "Microsoft.WindowsCalculator_8wekyb3d8bbwe",
+        "Calculator stand-in",
+        "",
+        "");
+
+    StandInPackage(string folder, string name, string publisher, string family, string displayName, string visualElements, string extensions)
     {
-        this.folder = Directory.CreateDirectory(folder).FullName;
-        if (AppEnvironment.Real().PackageInstalled(UiaTests.Package))
+        this.name = name;
+        folder = Directory.CreateDirectory(folder).FullName;
+        if (AppEnvironment.Real().PackageInstalled(family))
             return;
-        File.WriteAllText(Path.Combine(folder, "AppxManifest.xml"), Manifest);
+        File.WriteAllText(Path.Combine(folder, "AppxManifest.xml"), Manifest(name, publisher, displayName, visualElements, extensions));
         File.Copy(Path.Combine(Environment.SystemDirectory, "where.exe"), Path.Combine(folder, "app.exe"));
         File.WriteAllBytes(Path.Combine(folder, "logo.png"), Convert.FromBase64String(Pixel));
         Microsoft.Win32.Registry.SetValue(
@@ -33,7 +62,7 @@ internal sealed class WidgetsStandIn : IDisposable
     public void Dispose()
     {
         if (registered)
-            PowerShell("Get-AppxPackage MicrosoftWindows.Client.WebExperience | Remove-AppxPackage");
+            PowerShell($"Get-AppxPackage {name} | Remove-AppxPackage");
     }
 
     static void PowerShell(string command)
@@ -51,18 +80,17 @@ internal sealed class WidgetsStandIn : IDisposable
 
     const string Pixel = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
 
-    static readonly string Manifest = $"""
+    static string Manifest(string name, string publisher, string displayName, string visualElements, string extensions) => $"""
         <?xml version="1.0" encoding="utf-8"?>
         <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
                  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
                  xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
                  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
                  IgnorableNamespaces="uap uap3 rescap">
-          <Identity Name="MicrosoftWindows.Client.WebExperience" Version="1.0.0.0"
-                    Publisher="CN=Microsoft Windows, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"
-                    ProcessorArchitecture="{(System.Runtime.InteropServices.RuntimeInformation.OSArchitecture == System.Runtime.InteropServices.Architecture.Arm64 ? "arm64" : "x64")}" />
+          <Identity Name="{name}" Version="1.0.0.0" Publisher="{publisher}"
+                    ProcessorArchitecture="{(RuntimeInformation.OSArchitecture == Architecture.Arm64 ? "arm64" : "x64")}" />
           <Properties>
-            <DisplayName>Widgets stand-in</DisplayName>
+            <DisplayName>{displayName}</DisplayName>
             <PublisherDisplayName>settle tests</PublisherDisplayName>
             <Logo>logo.png</Logo>
           </Properties>
@@ -72,13 +100,9 @@ internal sealed class WidgetsStandIn : IDisposable
           <Resources><Resource Language="en-us" /></Resources>
           <Applications>
             <Application Id="App" Executable="app.exe" EntryPoint="Windows.FullTrustApplication">
-              <uap:VisualElements DisplayName="Widgets stand-in" Description="Widgets stand-in" BackgroundColor="transparent"
-                                  Square150x150Logo="logo.png" Square44x44Logo="logo.png" AppListEntry="none" />
-              <Extensions>
-                <uap3:Extension Category="windows.appExtension">
-                  <uap3:AppExtension Name="com.microsoft.windows.extension.widgetboard" Id="WidgetBoard" DisplayName="Widgets stand-in" />
-                </uap3:Extension>
-              </Extensions>
+              <uap:VisualElements DisplayName="{displayName}" Description="{displayName}" BackgroundColor="transparent"
+                                  Square150x150Logo="logo.png" Square44x44Logo="logo.png" {visualElements}/>
+              {extensions}
             </Application>
           </Applications>
           <Capabilities><rescap:Capability Name="runFullTrust" /></Capabilities>

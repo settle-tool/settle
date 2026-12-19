@@ -324,7 +324,7 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
             Assert.Contains("this PC does not have the feature", lastStderr, StringComparison.Ordinal);
             return;
         }
-        using var widgets = new WidgetsStandIn(Path.Combine(folder, "widgets"));
+        using var widgets = StandInPackage.Widgets(Path.Combine(folder, "widgets"));
         var stock = registry.Read(UiaTests.TaskbarDa);
         output.WriteLine($"Widgets from {widgets}. Stock {UiaTests.TaskbarDa}: {stock?.ToString() ?? "absent"}");
         Assert.Throws<UnauthorizedAccessException>(() => registry.Write(UiaTests.TaskbarDa, new DwordData(0)));
@@ -345,6 +345,53 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         finally
         {
             registry.Delete(UiaTests.TaskbarDa);
+        }
+    }
+
+    /// <summary>
+    /// Unpins and pins Edge, a desktop app, through Explorer: once unpinned, only its shortcut offers to pin it again. Then
+    /// Calculator, a packaged app, which a stand-in replaces where it is missing, as in Windows Sandbox: Explorer unpins it,
+    /// and true pins it directly, without --allow-uia.
+    /// </summary>
+    [DisposableFact]
+    [SupportedOSPlatform("windows10.0.22000")]
+    public void Start_pins()
+    {
+        RefuseUnlessDisposable();
+        var start = new WindowsStartMenu();
+        UiAutomation.WaitUntil(
+            () => start.Offer(FakeStartMenu.Settings) is PinOffer.Pin or PinOffer.Unpin, TimeSpan.FromSeconds(60), "Start is not answering");
+        using var calculator = StandInPackage.Calculator(Path.Combine(folder, "calculator"));
+        output.WriteLine($"Calculator from {calculator}. Edge offers {start.Offer(StartPinsTests.Edge)}, Calculator {start.Offer(StartPinsTests.Calculator)}.");
+
+        if (Pinned(StartPinsTests.Edge))
+        {
+            Assert.Equal(ExitCodes.Incomplete, Run("apply", Pins("microsoftEdge", false)));
+            Assert.Contains("Add --allow-uia", lastStderr, StringComparison.Ordinal);
+        }
+        PinRoundTrips("microsoftEdge", StartPinsTests.Edge);
+
+        PinRoundTrips("calculator", StartPinsTests.Calculator);
+        Assert.Equal(ExitCodes.Success, Run("apply", "--allow-uia", Pins("calculator", false)));
+        Assert.Equal(ExitCodes.Success, Run("apply", Pins("calculator", true)));
+        Assert.True(Pinned(StartPinsTests.Calculator));
+        Assert.Equal(ExitCodes.Success, Run("forget", "--all"));
+
+        bool Pinned(string app) => start.Offer(app) == PinOffer.Unpin;
+
+        string Pins(string key, bool pinned) => WriteFile($"\"start\": {{ \"pins\": {{ \"{key}\": {(pinned ? "true" : "false")} }} }}");
+
+        // Round trips to the other value, then from it, so that both values are applied and restored.
+        void PinRoundTrips(string key, string app)
+        {
+            var pinned = Pinned(app);
+            var other = Pins(key, !pinned);
+            RoundTrip(other, flag: "--allow-uia");
+            Assert.Equal(pinned, Pinned(app));
+            Assert.Equal(ExitCodes.Success, Run("apply", "--allow-uia", other));
+            Assert.Equal(ExitCodes.Success, Run("forget", "--all"));
+            RoundTrip(Pins(key, pinned), flag: "--allow-uia");
+            Assert.Equal(!pinned, Pinned(app));
         }
     }
 

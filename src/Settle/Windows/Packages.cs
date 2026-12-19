@@ -22,4 +22,30 @@ internal static unsafe class Packages
                 $"cannot tell whether the package {family} is installed: {new Win32Exception((int)error).Message}"),
         };
     }
+
+    /// <summary>The full names of this account's packages of a package family, usually one.</summary>
+    public static List<string> FullNames(string family)
+    {
+        uint count = 0, length = 0;
+        WIN32_ERROR error;
+        fixed (char* name = family)
+        {
+            error = PInvoke.GetPackagesByPackageFamily(name, &count, null, &length, null);
+            if (error == WIN32_ERROR.ERROR_INSUFFICIENT_BUFFER)
+            {
+                var names = new PWSTR[count];
+                var buffer = new char[length];
+                fixed (PWSTR* n = names)
+                fixed (char* b = buffer)
+                {
+                    error = PInvoke.GetPackagesByPackageFamily(name, &count, n, &length, b);
+                    if (error == WIN32_ERROR.ERROR_SUCCESS)
+                        return [.. names.Take((int)count).Select(n => n.ToString())];
+                }
+            }
+        }
+        return error == WIN32_ERROR.ERROR_SUCCESS
+            ? []
+            : throw new IOException($"cannot list the packages of {family}: {new Win32Exception((int)error).Message}");
+    }
 }

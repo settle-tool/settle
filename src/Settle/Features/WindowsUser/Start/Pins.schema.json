@@ -1,0 +1,149 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "windows-user",
+  "properties": {
+    "start": {
+      "markdownDescription": "What Start shows.",
+      "properties": {
+        "pins": {
+          "markdownDescription": "Which apps are pinned to Start, anywhere in it; settle never moves a pin. List only the pins you want removed. Only Explorer may unpin an app, so settle does it through the app's context menu in an Explorer window it opens, which needs `--allow-uia`. It pins an app from the Microsoft Store directly, and Microsoft Edge through Explorer too, so restoring Edge's pin needs `--allow-uia` as well. An app that is not installed counts as not pinned.",
+          "x-settle": {
+            "sources": [
+              "Windows Sandbox, build 26100, and a build 26300 PC (read-only): an app's item in shell:AppsFolder offers the canonical verb UnpinFromStartScreen in its context menu while the app is pinned to Start, and PinToStartScreen while it can be pinned. An app that is not installed has no item there",
+              "Windows Sandbox, build 26100: Start keeps its pins in start2.bin in the LocalState of the Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy package: a 44-byte header (two GUIDs, a time stamp, and the payload's length), then an encrypted payload of 16-byte blocks with no readable strings. Copied to another PC, it works there unchanged",
+              "Windows Sandbox, build 26100: while Start's host restarts, every app offers neither verb, Settings included",
+              "Same setup: invoking either verb from any process but Explorer fails with E_ACCESSDENIED and changes nothing. In an Explorer window on shell:AppsFolder, the item's context menu, opened through UI Automation, pins and unpins, elevated with UAC off and at medium integrity with UAC on, in 4 to 6 seconds",
+              "Same setup: StartScreenManager.RequestAddAppListEntryAsync pinned another package's app in about 70 ms, with no prompt or window, elevated with UAC off and at medium integrity with UAC on. ContainsAppListEntryAsync agreed with the context menu. StartScreenManager cannot unpin"
+            ]
+          },
+          "properties": {
+            "microsoftEdge": {
+              "type": "boolean",
+              "markdownDescription": "Whether Microsoft Edge is pinned to Start.",
+              "x-settle": {
+                "manual": {
+                  "false": { "steps": ["Start", "Pinned", "Microsoft Edge", "Unpin from Start"] },
+                  "true": { "steps": ["Start", "All", "Microsoft Edge", "Pin to Start"] }
+                },
+                "sources": [
+                  "Windows Sandbox, build 26100, and a build 26300 PC: Edge is MSEdge in shell:AppsFolder",
+                  "Windows Sandbox, build 26100: once unpinned, MSEdge offers neither verb, while Settings does. Edge's shortcut in %ProgramData%\\Microsoft\\Windows\\Start Menu\\Programs, whose System.AppUserModel.ID is MSEdge, offers both, and pinning it there through Explorer, unelevated, pins MSEdge again"
+                ]
+              }
+            },
+            "outlook": {
+              "type": "boolean",
+              "markdownDescription": "Whether Outlook, the new one that Windows pins, is pinned to Start. Classic Outlook, from Microsoft Office, does not count.",
+              "x-settle": {
+                "manual": {
+                  "false": { "steps": ["Start", "Pinned", "Outlook", "Unpin from Start"] },
+                  "true": { "steps": ["Start", "All", "Outlook", "Pin to Start"] }
+                },
+                "sources": [
+                  "Build 26300 PC: Outlook is Microsoft.OutlookForWindows_8wekyb3d8bbwe!Microsoft.OutlookforWindows in shell:AppsFolder. Classic Outlook, Microsoft.Office.OUTLOOK.EXE.15, was not installed"
+                ]
+              }
+            },
+            "microsoftStore": {
+              "type": "boolean",
+              "markdownDescription": "Whether Microsoft Store is pinned to Start.",
+              "x-settle": {
+                "manual": {
+                  "false": { "steps": ["Start", "Pinned", "Microsoft Store", "Unpin from Start"] },
+                  "true": { "steps": ["Start", "All", "Microsoft Store", "Pin to Start"] }
+                },
+                "sources": ["Build 26300 PC: Microsoft Store is Microsoft.WindowsStore_8wekyb3d8bbwe!App in shell:AppsFolder"]
+              }
+            },
+            "photos": {
+              "type": "boolean",
+              "markdownDescription": "Whether Photos is pinned to Start: the OneDrive Photos app, or the Photos app of earlier builds, which build 26300 calls Photo Viewer. `false` unpins both, and `true` pins OneDrive Photos where it is installed.",
+              "x-settle": {
+                "manual": {
+                  "false": { "steps": ["Start", "Pinned", "Photos", "Unpin from Start"] },
+                  "true": { "steps": ["Start", "All", "Photos", "Pin to Start"] }
+                },
+                "sources": [
+                  "Build 26300 PC: Photos is Microsoft.OneDrive.Photos_8wekyb3d8bbwe!OneDrive.App in shell:AppsFolder, and Microsoft.Windows.Photos_8wekyb3d8bbwe!App is Photo Viewer"
+                ]
+              }
+            },
+            "xbox": {
+              "type": "boolean",
+              "markdownDescription": "Whether Xbox is pinned to Start.",
+              "x-settle": {
+                "manual": {
+                  "false": { "steps": ["Start", "Pinned", "Xbox", "Unpin from Start"] },
+                  "true": { "steps": ["Start", "All", "Xbox", "Pin to Start"] }
+                },
+                "sources": [
+                  "Build 26300 PC: Xbox is Microsoft.GamingApp_8wekyb3d8bbwe!Microsoft.Xbox.App in shell:AppsFolder. The older Microsoft.XboxApp is not there"
+                ]
+              }
+            },
+            "solitaireAndCasualGames": {
+              "type": "boolean",
+              "markdownDescription": "Whether Solitaire & Casual Games, formerly Microsoft Solitaire Collection, is pinned to Start.",
+              "x-settle": {
+                "manual": {
+                  "false": { "steps": ["Start", "Pinned", "Solitaire & Casual Games", "Unpin from Start"] },
+                  "true": { "steps": ["Start", "All", "Solitaire & Casual Games", "Pin to Start"] }
+                },
+                "sources": [
+                  "Build 26300 PC: Solitaire & Casual Games is Microsoft.MicrosoftSolitaireCollection_8wekyb3d8bbwe!App in shell:AppsFolder"
+                ]
+              }
+            },
+            "paint": {
+              "type": "boolean",
+              "markdownDescription": "Whether Paint is pinned to Start.",
+              "x-settle": {
+                "manual": {
+                  "false": { "steps": ["Start", "Pinned", "Paint", "Unpin from Start"] },
+                  "true": { "steps": ["Start", "All", "Paint", "Pin to Start"] }
+                },
+                "sources": ["Build 26300 PC: Paint is Microsoft.Paint_8wekyb3d8bbwe!App in shell:AppsFolder"]
+              }
+            },
+            "calculator": {
+              "type": "boolean",
+              "markdownDescription": "Whether Calculator is pinned to Start.",
+              "x-settle": {
+                "manual": {
+                  "false": { "steps": ["Start", "Pinned", "Calculator", "Unpin from Start"] },
+                  "true": { "steps": ["Start", "All", "Calculator", "Pin to Start"] }
+                },
+                "sources": [
+                  "Build 26300 PC: Calculator is Microsoft.WindowsCalculator_8wekyb3d8bbwe!App in shell:AppsFolder",
+                  "Windows Sandbox, build 26100, which lacks Calculator: a development package with Calculator's name and Microsoft's publisher gets the same ID, and pins and unpins like a real app"
+                ]
+              }
+            },
+            "clock": {
+              "type": "boolean",
+              "markdownDescription": "Whether Clock is pinned to Start.",
+              "x-settle": {
+                "manual": {
+                  "false": { "steps": ["Start", "Pinned", "Clock", "Unpin from Start"] },
+                  "true": { "steps": ["Start", "All", "Clock", "Pin to Start"] }
+                },
+                "sources": ["Build 26300 PC: Clock is Microsoft.WindowsAlarms_8wekyb3d8bbwe!App in shell:AppsFolder"]
+              }
+            },
+            "snippingTool": {
+              "type": "boolean",
+              "markdownDescription": "Whether Snipping Tool is pinned to Start.",
+              "x-settle": {
+                "manual": {
+                  "false": { "steps": ["Start", "Pinned", "Snipping Tool", "Unpin from Start"] },
+                  "true": { "steps": ["Start", "All", "Snipping Tool", "Pin to Start"] }
+                },
+                "sources": ["Build 26300 PC: Snipping Tool is Microsoft.ScreenSketch_8wekyb3d8bbwe!App in shell:AppsFolder"]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

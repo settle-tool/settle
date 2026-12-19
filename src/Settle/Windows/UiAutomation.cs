@@ -36,6 +36,16 @@ internal sealed class UiAutomation
         TreeScope.TreeScope_Descendants,
         automation.CreatePropertyCondition(UIA_PROPERTY_ID.UIA_AutomationIdPropertyId, ComVariant.Create(automationId)));
 
+    /// <summary>The first control of a type with this ID anywhere in an element, or null.</summary>
+    public IUIAutomationElement? Find(IUIAutomationElement within, UIA_CONTROLTYPE_ID type, string automationId) => within.FindFirst(
+        TreeScope.TreeScope_Descendants,
+        automation.CreateAndCondition(
+            automation.CreatePropertyCondition(UIA_PROPERTY_ID.UIA_ControlTypePropertyId, ComVariant.Create((int)type)),
+            automation.CreatePropertyCondition(UIA_PROPERTY_ID.UIA_AutomationIdPropertyId, ComVariant.Create(automationId))));
+
+    /// <summary>The window with this handle.</summary>
+    public unsafe IUIAutomationElement Window(nint handle) => automation.ElementFromHandle(new HWND((void*)handle));
+
     /// <summary>The first control of a class anywhere in a window, or null.</summary>
     public IUIAutomationElement? FindByClass(IUIAutomationElement window, string className) => window.FindFirst(
         TreeScope.TreeScope_Descendants,

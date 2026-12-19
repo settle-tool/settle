@@ -30,6 +30,7 @@ internal sealed record AppEnvironment(
     IRegistry Registry,
     IRegionalFormats RegionalFormats,
     ISettingsApp SettingsApp,
+    IStartMenu StartMenu,
     IChromiumUi ChromiumUi,
     ISearchEngines SearchEngines,
     IComponents Components,
@@ -54,6 +55,7 @@ internal sealed record AppEnvironment(
         OperatingSystem.IsWindows() ? new WindowsRegistry() : new NoRegistry(),
         OperatingSystem.IsWindows() ? new WindowsRegionalFormats() : new NoRegionalFormats(),
         OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? new WindowsSettingsApp() : new NoSettingsApp(),
+        OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? new WindowsStartMenu() : new NoStartMenu(),
         OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? new WindowsChromiumUi() : new NoChromiumUi(),
         new WebDataSearchEngines(),
         OperatingSystem.IsWindows() ? new WindowsComponents() : new NoComponents(),
@@ -117,6 +119,14 @@ internal sealed record AppEnvironment(
     sealed class NoSettingsApp : ISettingsApp
     {
         public void Flip(string uri, string automationId, bool on, Func<bool> changed) => throw new PlatformNotSupportedException();
+    }
+
+    /// <inheritdoc cref="NoRegistry"/>
+    sealed class NoStartMenu : IStartMenu
+    {
+        public PinOffer? Offer(string appUserModelId) => throw new PlatformNotSupportedException();
+        public void ChangeInExplorer(string appUserModelId, bool pin, Func<bool> changed) => throw new PlatformNotSupportedException();
+        public void RequestPin(string appUserModelId, Func<bool> changed) => throw new PlatformNotSupportedException();
     }
 
     /// <inheritdoc cref="NoRegistry"/>

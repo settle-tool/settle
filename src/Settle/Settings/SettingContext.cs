@@ -9,6 +9,7 @@ internal sealed class SettingContext(AppEnvironment env)
     public IRegistry Registry { get; } = env.Registry;
     public IRegionalFormats RegionalFormats { get; } = env.RegionalFormats;
     public ISettingsApp SettingsApp { get; } = env.SettingsApp;
+    public IStartMenu StartMenu { get; } = env.StartMenu;
     public IComponents Components { get; } = env.Components;
 
     /// <summary>The settings whose writes this run need a restart of Windows to finish.</summary>

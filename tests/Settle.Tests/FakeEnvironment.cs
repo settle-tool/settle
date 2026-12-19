@@ -12,6 +12,7 @@ internal sealed class FakeEnvironment
     public FakeRegistry Registry { get; } = new();
     public FakeRegionalFormats RegionalFormats { get; }
     public FakeSettingsApp SettingsApp { get; } = new();
+    public FakeStartMenu StartMenu { get; } = new();
     public FakeChromiumUi ChromiumUi { get; } = new();
     public FakeSearchEngines SearchEngines { get; } = new();
     public FakeComponents Components { get; } = new();
@@ -58,6 +59,7 @@ internal sealed class FakeEnvironment
         Registry,
         RegionalFormats,
         SettingsApp,
+        StartMenu,
         ChromiumUi,
         SearchEngines,
         Components,

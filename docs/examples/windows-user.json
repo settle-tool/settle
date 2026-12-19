@@ -5,7 +5,21 @@
     "onLockScreen": false,
     "remindersAndVoipCallsOnLockScreen": false
   },
-  "start": { "recentlyAddedApps": false },
+  "start": {
+    "recentlyAddedApps": false,
+    "pins": {
+      "microsoftEdge": false,
+      "outlook": false,
+      "microsoftStore": false,
+      "photos": false,
+      "xbox": false,
+      "solitaireAndCasualGames": false,
+      "paint": false,
+      "calculator": false,
+      "clock": false,
+      "snippingTool": false
+    }
+  },
   "autoPlay": false,
   "taskbar": { "search": false, "taskView": false, "widgets": false },
   "shareAcrossDevices": false,

@@ -28,6 +28,7 @@ internal static class Catalog
         .. Taskbar.Settings,
         .. Notifications.Settings,
         .. Start.Settings,
+        .. StartPins.Settings,
         .. Search.Settings,
         new ShareAcrossDevices(),
         new FeedbackFrequency(),
