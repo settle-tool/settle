@@ -1,0 +1,29 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "edge",
+  "properties": {
+    "profile": {
+      "properties": {
+        "ads": {
+          "properties": {
+            "buyNowPayLater": {
+              "type": "boolean",
+              "markdownDescription": "Whether Edge offers to pay later, in installments, when you check out on shopping sites. While Edge syncs settings, settle cannot change it, because sync puts back the account's value and Edge greys out the switch; turning off \"Settings\" in Edge's sync settings lets settle change it.",
+              "x-settle": {
+                "manual": {
+                  "uri": "edge://settings/autofill/paymentMethods",
+                  "steps": ["Settings", "Passwords and autofill", "Payment methods", "Show Buy now, pay later option on sites when you shop"]
+                },
+                "syncs": true,
+                "sources": [
+                  "Edge 159 in Windows Sandbox, build 26100, signed out: the switch goes by edge_wallet_bnpl_enabled in the profile's Preferences file; a new profile has none, which means on. Edited to false or true while Edge was closed, it showed on the page. The switch was greyed out signed in and signed out, with payment autofill on or off",
+                  "Edge 159 in Windows Sandbox, build 26100, signed in with settings sync on: it syncs. A new profile received the account's false, and an edit made while Edge was closed was put back within 90 seconds of the next launch"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

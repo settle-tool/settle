@@ -108,6 +108,9 @@ internal abstract class ProfilePreferenceSetting(ChromiumBrowser browser) : Sett
     JsonElement Preferences(SettingContext context, out string path) =>
         ChromiumBrowser.ReadObject(path = Browser.PreferencesPath(context), context);
 
+    /// <summary>Whether the browser would replace an edited value with the server's at its next launch.</summary>
+    protected bool SyncUndoesEdits(SettingContext context) => SyncUndoesEdits(Preferences(context, out var path), path);
+
     bool WouldSync(JsonElement preferences, string path) => Syncs && (HasAccountValue(preferences, path) || SyncUndoesEdits(preferences, path));
 
     /// <summary>Whether the browser would replace an edited value with the server's at its next launch.</summary>

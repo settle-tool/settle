@@ -787,6 +787,7 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         new Stored("profile.navigationErrors.suggestSimilarSites", "false", "Preferences", "alternate_error_pages.enabled"),
         new Stored("profile.ads.shopping", "false", "Preferences", "edge_shopping_assistant_enabled"),
         new Stored("profile.ads.rewards", "false", "Preferences", "edge_rewards.show"),
+        new Stored("profile.ads.buyNowPayLater", "false", "Preferences", "edge_wallet_bnpl_enabled"),
         new Stored("profile.tabOrganization", "false", "Preferences", "edge_tab_services_enabled"),
         new Stored("profile.copilot.showButton", "false", "Preferences", "browser.show_discover_toolbar_button"),
         new Stored("profile.newTabPage.preload", "false", "Preferences", "ntp.enable_prerender"),

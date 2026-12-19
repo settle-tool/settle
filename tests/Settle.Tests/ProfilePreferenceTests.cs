@@ -43,6 +43,7 @@ public class ProfilePreferenceTests
         new Pref("edge", "profile.ads.rewards", "edge_rewards.show", true, "ShowMicrosoftRewards"),
         new Pref("edge", "profile.tabOrganization", "edge_tab_services_enabled", true, "TabServicesEnabled"),
         new Pref("edge", "profile.newTabPage.preload", "ntp.enable_prerender", true, "NewTabPagePrerenderEnabled"),
+        new Pref("edge", "profile.ads.buyNowPayLater", "edge_wallet_bnpl_enabled", true, null),
     ];
 
     const string SignedIn = "\"account_info\":[{}]";
@@ -68,7 +69,8 @@ public class ProfilePreferenceTests
         return json;
     }
 
-    public static TheoryData<Pref> EdgeCases => [.. All.Where(p => p.Type == "edge")];
+    /// <summary>ads.buyNowPayLater, whose switch Edge greys out, is tested in EdgeProfileTests.</summary>
+    public static TheoryData<Pref> EdgeCases => [.. All.Where(p => p.Type == "edge" && p.Key != "profile.ads.buyNowPayLater")];
 
     /// <summary>Edge's preferences that a signed-in profile showed to sync; its own others did not.</summary>
     static readonly string[] EdgeSyncs =

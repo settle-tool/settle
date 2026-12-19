@@ -8,7 +8,7 @@
   },
   "profile": {
     "doNotTrack": true,
-    "ads": { "shopping": false, "rewards": false },
+    "ads": { "shopping": false, "rewards": false, "buyNowPayLater": false },
     "passwords": { "offerToSave": false },
     "payments": { "saveAndFill": false },
     "addresses": { "saveAndFill": false },

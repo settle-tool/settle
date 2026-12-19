@@ -45,6 +45,7 @@ internal static class Catalog
         new SuggestSimilarSites(),
         new Shopping(),
         new Rewards(),
+        new BuyNowPayLater(),
         new TabOrganization(),
         new CopilotButton(),
         new PreloadNewTabPage(),
