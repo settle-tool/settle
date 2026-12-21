@@ -3,7 +3,7 @@ namespace Settle.Tests;
 /// <summary>An in-memory environment: no test touches the real file system or machine.</summary>
 internal sealed class FakeEnvironment
 {
-    public FakeEnvironment() => RegionalFormats = new(Registry);
+    public FakeEnvironment() => (RegionalFormats, Defender) = (new(Registry), new(Registry));
 
     public Dictionary<string, string> Files { get; } = [];
     public StringWriter Stdout { get; } = new();
@@ -16,6 +16,7 @@ internal sealed class FakeEnvironment
     public FakeChromiumUi ChromiumUi { get; } = new();
     public FakeSearchEngines SearchEngines { get; } = new();
     public FakeComponents Components { get; } = new();
+    public FakeDefender Defender { get; }
     public FakeRunningPrograms Programs { get; } = new();
 
     /// <summary>The package families the account has.</summary>
@@ -63,6 +64,7 @@ internal sealed class FakeEnvironment
         ChromiumUi,
         SearchEngines,
         Components,
+        Defender,
         Programs,
         Packages.Contains,
         () => new Accounts(ProcessAccount, SessionAccount, Elevated),

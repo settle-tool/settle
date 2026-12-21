@@ -34,6 +34,7 @@ internal sealed record AppEnvironment(
     IChromiumUi ChromiumUi,
     ISearchEngines SearchEngines,
     IComponents Components,
+    IDefender Defender,
     IRunningPrograms Programs,
     Func<string, bool> PackageInstalled,
     Func<Accounts> GetAccounts,
@@ -59,6 +60,7 @@ internal sealed record AppEnvironment(
         OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? new WindowsChromiumUi() : new NoChromiumUi(),
         new WebDataSearchEngines(),
         OperatingSystem.IsWindows() ? new WindowsComponents() : new NoComponents(),
+        OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? new WindowsDefender() : new NoDefender(),
         OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? new WindowsRunningPrograms() : new NoRunningPrograms(),
         family => OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? Packages.IsInstalled(family) : throw new PlatformNotSupportedException(),
         () => OperatingSystem.IsWindows() ? Session.Accounts() : throw new PlatformNotSupportedException(),
@@ -146,6 +148,12 @@ internal sealed record AppEnvironment(
         public IReadOnlyDictionary<string, ComponentState> List(ComponentKind kind) => throw new PlatformNotSupportedException();
         public bool Add(ComponentKind kind, string name) => throw new PlatformNotSupportedException();
         public bool Remove(ComponentKind kind, string name) => throw new PlatformNotSupportedException();
+    }
+
+    /// <inheritdoc cref="NoRegistry"/>
+    sealed class NoDefender : IDefender
+    {
+        public void Set(string preference, byte? value) => throw new PlatformNotSupportedException();
     }
 
     /// <inheritdoc cref="NoRegistry"/>

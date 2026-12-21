@@ -17,6 +17,10 @@
     "workFoldersClient": false
   },
   "startupApps": { "windowsSecurityNotificationIcon": false },
+  "windowsSecurity": {
+    "cloudDeliveredProtection": false,
+    "automaticSampleSubmission": false
+  },
   "systemAccounts": {
     "regionalFormat": {
       "shortDate": "yyyy-MM-dd",

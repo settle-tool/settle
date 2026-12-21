@@ -11,6 +11,7 @@ internal sealed class SettingContext(AppEnvironment env)
     public ISettingsApp SettingsApp { get; } = env.SettingsApp;
     public IStartMenu StartMenu { get; } = env.StartMenu;
     public IComponents Components { get; } = env.Components;
+    public IDefender Defender { get; } = env.Defender;
 
     /// <summary>The settings whose writes this run need a restart of Windows to finish.</summary>
     public HashSet<Setting> RestartNeeded { get; } = [];

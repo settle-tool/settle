@@ -21,6 +21,8 @@ internal static class Catalog
         .. NewUserRegionalFormat.Settings,
         .. OptionalFeatures.Settings,
         .. WindowsFeatures.Settings,
+        new CloudDeliveredProtection(),
+        new AutomaticSampleSubmission(),
         new AutoPlay(),
         .. RegionalFormat.Settings,
         .. InputLanguageHotkeys.All,

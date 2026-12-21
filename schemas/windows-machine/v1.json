@@ -685,6 +685,65 @@
       },
       "type": "object",
       "additionalProperties": false
+    },
+    "windowsSecurity": {
+      "markdownDescription": "Settings of the Windows Security app that apply to every account.",
+      "x-settle": {
+        "sources": [
+          "Build 26300 PC, Defender platform 4.18.26110.10, where both switches had been turned off in Windows Security: HKLM\\SOFTWARE\\Microsoft\\Windows Defender\\Spynet holds SpyNetReporting = 0 and SubmitSamplesConsent = 0, and Get-MpPreference reports the same as MAPSReporting and SubmitSamplesConsent",
+          "Windows Sandbox, build 26100, the values a clean install stores: SpyNetReporting = 2 and SubmitSamplesConsent = 1. The sandbox has no Windows Security app, so turning the switches there was not observed",
+          "Same sandbox, with Defender started: the Set method of MSFT_MpPreference, which Set-MpPreference calls, writes either value at once, and its Remove method deletes it. Defender then uses 2 for MAPSReporting and 0 for SubmitSamplesConsent. An administrator can neither write nor delete the values directly. With Defender's service stopped, nothing changes; PowerShell reports 0x800106BA, but through COM, which settle uses, Set reports success",
+          "Same sandbox, with Defender up to date (platform 4.18.26110.10) and Tamper Protection on from its signatures: Set and Remove still change both values, while Set reports success for turning off real-time protection and changes nothing. Microsoft's documentation says that Tamper Protection keeps cloud protection on",
+          "Policies, same sandbox, from what Get-MpPreference reports: values under HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Spynet win over Defender's own, and over AllowCloudProtection and SubmitSamplesConsent under Policy Manager beside it, which device management sets"
+        ]
+      },
+      "properties": {
+        "automaticSampleSubmission": {
+          "type": "boolean",
+          "markdownDescription": "Whether Microsoft Defender Antivirus sends samples of suspicious files to Microsoft without asking, unless they are likely to hold personal information. When it is off, Defender asks first.\n\nPowerShell can also make Defender never send samples or send all of them. Windows Security has no choice for these, so if one is set, settle reports an error and leaves it alone.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:windowsdefender",
+              "steps": [
+                "Settings",
+                "Privacy & security",
+                "Windows Security",
+                "Virus & threat protection",
+                "Manage settings",
+                "Automatic sample submission"
+              ]
+            },
+            "sources": [
+              "Microsoft's documentation of MSFT_MpPreference and the Defender policy CSP: SubmitSamplesConsent is 0 to always ask, 1 to send safe samples automatically, 2 to never send, and 3 to send all samples automatically"
+            ]
+          },
+          "description": "Whether Microsoft Defender Antivirus sends samples of suspicious files to Microsoft without asking, unless they are likely to hold personal information. When it is off, Defender asks first.\n\nPowerShell can also make Defender never send samples or send all of them. Windows Security has no choice for these, so if one is set, settle reports an error and leaves it alone."
+        },
+        "cloudDeliveredProtection": {
+          "type": "boolean",
+          "markdownDescription": "Whether Microsoft Defender Antivirus checks suspicious files with Microsoft's cloud service, which finds new threats faster and sends Microsoft information about them.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:windowsdefender",
+              "steps": [
+                "Settings",
+                "Privacy & security",
+                "Windows Security",
+                "Virus & threat protection",
+                "Manage settings",
+                "Cloud-delivered protection"
+              ]
+            },
+            "sources": [
+              "Microsoft's documentation of MSFT_MpPreference and the Defender policy CSP: MAPSReporting is 0 for off, 1 for basic, and 2 for advanced membership, and since Windows 10, 1 means the same as 2",
+              "Policies in Windows Sandbox: SpynetReporting takes the same values. With LocalSettingOverrideSpynetReporting = 1, Defender's own value wins over it, unless it is absent"
+            ]
+          },
+          "description": "Whether Microsoft Defender Antivirus checks suspicious files with Microsoft's cloud service, which finds new threats faster and sends Microsoft information about them."
+        }
+      },
+      "type": "object",
+      "additionalProperties": false
     }
   },
   "required": [

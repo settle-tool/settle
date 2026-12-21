@@ -41,3 +41,7 @@ ShellWindows
 WindowsCreateString
 WindowsDeleteString
 WindowsGetStringRawBuffer
+WbemLocator
+IWbemLocator
+IWbemServices
+IWbemClassObject

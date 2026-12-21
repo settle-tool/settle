@@ -830,6 +830,80 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         Assert.True(IsOn(group, key));
     }
 
+    /// <summary>
+    /// Defender's cloud settings, from each value a PC can start with. Windows Sandbox has Defender stopped, which shows what
+    /// settle says then, and lets an administrator start it. CI's images change these values, so each start is set first.
+    /// </summary>
+    [DisposableTheory]
+    [SupportedOSPlatform("windows10.0.22000")]
+    [InlineData("cloudDeliveredProtection", "MAPSReporting", "SpyNetReporting", 2, true)]
+    [InlineData("automaticSampleSubmission", "SubmitSamplesConsent", "SubmitSamplesConsent", 1, false)]
+    public void Defender_setting(string key, string preference, string name, int on, bool whenAbsent)
+    {
+        RefuseUnlessDisposable();
+        var location = new RegistryValueName(RegistryRoot.LocalMachine, @"SOFTWARE\Microsoft\Windows Defender\Spynet", name);
+        var stock = registry.Read(location);
+        output.WriteLine($"Stock {location}: {stock?.ToString() ?? "absent"}");
+        var defender = new WindowsDefender();
+        if (Environment.UserName == "WDAGUtilityAccount" && Process.GetProcessesByName("MsMpEng").Length == 0)
+        {
+            Assert.Equal(ExitCodes.Incomplete, Run("apply", Setting(!(stock is DwordData { Value: not 0 }))));
+            Assert.Contains("because Microsoft Defender Antivirus did not make the change", lastStderr, StringComparison.Ordinal);
+            Assert.Equal(ExitCodes.Success, Run("restore"));
+            StartDefender(() =>
+            {
+                defender.Set(preference, 0);
+                return registry.Read(location) == new DwordData(0);
+            });
+        }
+        try
+        {
+            foreach (var start in (byte?[])[null, (byte)on, 0])
+            {
+                defender.Set(preference, start);
+                RegistryData? original = start is { } s ? new DwordData(s) : null;
+                Assert.Equal(original, registry.Read(location));
+                RoundTrip(Setting(!(start is null ? whenAbsent : start != 0)), "windows-machine.state.json");
+                Assert.Equal(original, registry.Read(location));
+            }
+        }
+        finally
+        {
+            defender.Set(preference, stock is DwordData { Value: var value } ? (byte)value : null);
+        }
+
+        string Setting(bool value) => WriteFile($"\"windowsSecurity\": {{ \"{key}\": {(value ? "true" : "false")} }}", "windows-machine");
+    }
+
+    /// <summary>Starts the Defender that Windows Sandbox has but leaves off, and waits until it makes a change.</summary>
+    static void StartDefender(Func<bool> change)
+    {
+        foreach (var arguments in (string[])["config WdFilter start= boot", "config WinDefend start= auto", "start WdFilter", "start WinDefend"])
+        {
+            using var sc = Process.Start(new ProcessStartInfo("sc.exe", arguments) { RedirectStandardOutput = true })!;
+            sc.StandardOutput.ReadToEnd();
+            sc.WaitForExit();
+        }
+        var waited = Stopwatch.StartNew();
+        while (!Changed())
+        {
+            Assert.True(waited.Elapsed < TimeSpan.FromSeconds(60), "Defender did not start.");
+            Thread.Sleep(500);
+        }
+
+        bool Changed()
+        {
+            try
+            {
+                return change();
+            }
+            catch (IOException)
+            {
+                return false;
+            }
+        }
+    }
+
     /// <summary>settle derives values from a format for the system accounts, as Windows does for the signed-in one.</summary>
     [DisposableFact]
     public void Derived_values_match_Windows()
