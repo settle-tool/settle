@@ -36,6 +36,28 @@ internal sealed class FakeRegistry : IRegistry
     public IReadOnlyList<string> ValueNames(RegistryRoot root, string key) =>
         keys.TryGetValue((root, key), out var values) ? [.. values.Keys] : [];
 
+    public IReadOnlyList<string> SubKeyNames(RegistryRoot root, string key)
+    {
+        var (r, k) = Resolve(root, key);
+        return [.. keys.Keys
+            .Where(e => e.Item1 == r && e.Item2.StartsWith(k + @"\", StringComparison.OrdinalIgnoreCase))
+            .Select(e => e.Item2[(k.Length + 1)..].Split('\\')[0])
+            .Distinct(StringComparer.OrdinalIgnoreCase)];
+    }
+
+    public void DeleteKey(RegistryRoot root, string key)
+    {
+        if (FailWrites)
+            throw new UnauthorizedAccessException("Access is denied.");
+        var (r, k) = Resolve(root, key);
+        Changes.Add($@"delete key {RegistryValueName.RootName(r)}\{k}");
+        foreach (var gone in keys.Keys.Where(e => e.Item1 == r
+            && (string.Equals(e.Item2, k, StringComparison.OrdinalIgnoreCase) || e.Item2.StartsWith(k + @"\", StringComparison.OrdinalIgnoreCase))).ToList())
+        {
+            keys.Remove(gone);
+        }
+    }
+
     public RegistryData? Read(RegistryValueName value) =>
         keys.TryGetValue(Resolve(value.Root, value.Key), out var values) && values.TryGetValue(value.Name, out var data) ? data : null;
 

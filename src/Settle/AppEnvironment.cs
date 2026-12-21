@@ -100,9 +100,11 @@ internal sealed record AppEnvironment(
     {
         public bool KeyExists(RegistryRoot root, string key) => throw new PlatformNotSupportedException();
         public IReadOnlyList<string> ValueNames(RegistryRoot root, string key) => throw new PlatformNotSupportedException();
+        public IReadOnlyList<string> SubKeyNames(RegistryRoot root, string key) => throw new PlatformNotSupportedException();
         public RegistryData? Read(RegistryValueName value) => throw new PlatformNotSupportedException();
         public void Write(RegistryValueName value, RegistryData data) => throw new PlatformNotSupportedException();
         public void Delete(RegistryValueName value) => throw new PlatformNotSupportedException();
+        public void DeleteKey(RegistryRoot root, string key) => throw new PlatformNotSupportedException();
         public IDisposable LoadHive(string file, string name) => throw new PlatformNotSupportedException();
     }
 

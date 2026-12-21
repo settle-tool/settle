@@ -41,6 +41,23 @@
               "Same setup: no policy tried greys out the check box: HideRecommendedSection, HideRecommendedPersonalizedSites, DisableWindowsSpotlightFeatures, and DisableWindowsConsumerFeatures"
             ]
           }
+        },
+        "startPins": {
+          "type": "boolean",
+          "markdownDescription": "Whether Start shows the pins Windows adds during setup for promoted apps that are not installed, such as WhatsApp or LinkedIn, which install when you select them. They change over time, so this covers them all. `false` hides them: settle deletes the list Windows downloads them from and restarts Start's host, which closes Start if it is open. Pins for apps that are installed stay. The pins come back if Windows downloads the list again, which `settle check` reveals. Only Windows can bring them back, so restoring `true` waits until it does; `settle forget windows-user:ads.startPins` stops waiting.",
+          "x-settle": {
+            "manual": {
+              "steps": ["Start", "Pinned", "Each app that is not installed", "Unpin from Start"]
+            },
+            "sources": [
+              "A PC on build 26300, read-only: Start showed pins for WhatsApp, Adobe Express, and LinkedIn, which were not installed. The list behind them is the Data value (REG_BINARY) of HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\CloudStore\\Store\\Cache\\DefaultAccount\\<prefix>$$windows.data.placeholdertilecollection\\Current. The prefix, $de$ and a GUID, differs between PCs. Data is a 20-byte header (a version, the time written, and \"CB\" with version 1 for Bond's compact binary format) and a struct whose field 0 maps each pin's ID (P~ and the app user model ID) to its name, Store product ID, and package family. It also named Outlook, which was installed, and Photo Viewer",
+              "Windows Sandbox, build 26100: a new account's list is an empty struct, 21 bytes in all. Start keeps a sibling, $$windows.data.placeholdertilecollectionlocal, for the apps the list names that are installed",
+              "Same setup, with that PC's Start layout (start2.bin) and list copied in: Start showed the placeholder pins, which UI Automation shows in Start's window even while it is closed (IDs such as tile-P~5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App). Deleting the list's Current key while Start's host ran, then ending the host once, hid all of them. Windows left an empty list in its place, and the pin for Outlook, installed as a stand-in with its package family, stayed. Writing the list back showed them again, so the pins stay in the layout",
+              "Same setup: a list written into a layout without placeholder pins added none. Uninstalling an app the list names removed its pin and its entry. A layout saved while a stand-in app was pinned, put back after uninstalling it with a list naming it, showed it as a placeholder",
+              "Same setup: Explorer starts Start's host again within about 2 seconds of its end, five times, also a minute or six minutes apart; after the sixth end it stayed down until Start was opened (the Start button's toggle), which started it. Nothing was logged. A host started directly, without Explorer, showed no pins",
+              "Same setup, offline: whether and when Windows downloads the list again was not observed"
+            ]
+          }
         }
       }
     }

@@ -20,6 +20,12 @@ internal sealed partial class WindowsRegistry : IRegistry
         return opened?.GetValueNames() ?? [];
     }
 
+    public IReadOnlyList<string> SubKeyNames(RegistryRoot root, string key)
+    {
+        using var opened = Open(root).OpenSubKey(key);
+        return opened?.GetSubKeyNames() ?? [];
+    }
+
     public RegistryData? Read(RegistryValueName value)
     {
         using var key = Open(value.Root).OpenSubKey(value.Key);
@@ -62,6 +68,8 @@ internal sealed partial class WindowsRegistry : IRegistry
         using var key = Open(value.Root).OpenSubKey(value.Key, writable: true);
         key?.DeleteValue(value.Name, throwOnMissingValue: false);
     }
+
+    public void DeleteKey(RegistryRoot root, string key) => Open(root).DeleteSubKeyTree(key, throwOnMissingSubKey: false);
 
     public IDisposable LoadHive(string file, string name)
     {

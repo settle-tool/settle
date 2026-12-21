@@ -395,6 +395,124 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         }
     }
 
+    /// <summary>
+    /// Makes Start show a placeholder pin, as Windows does for a promoted app that is not installed: a stand-in app is pinned,
+    /// then uninstalled, and Start's layout from before the uninstall comes back with a collection that names the app. false
+    /// hides the pin, and restore cannot bring it back.
+    /// </summary>
+    [DisposableFact]
+    [SupportedOSPlatform("windows10.0.22000")]
+    public void Ads_start_pins()
+    {
+        RefuseUnlessDisposable();
+        var off = WriteFile("\"ads\": { \"startPins\": false }");
+        if (!Env.PackageInstalled(StartHostPackage))
+        {
+            Assert.Equal(ExitCodes.Success, Run("apply", off));
+            return;
+        }
+        var app = $"{StandInPackage.PromotedFamily}!App";
+        var tile = $"tile-P~{app}";
+        var collection = registry.SubKeyNames(RegistryRoot.CurrentUser, PlaceholderCollection.Cache)
+            .Where(k => k.EndsWith("$$windows.data.placeholdertilecollection", StringComparison.OrdinalIgnoreCase))
+            .Select(k => new RegistryValueName(RegistryRoot.CurrentUser, $@"{PlaceholderCollection.Cache}\{k}\Current", "Data"))
+            .DefaultIfEmpty(PlaceholderCollection.Data())
+            .First();
+        var stock = registry.Read(collection);
+        var layout = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            @"Packages\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\LocalState\start2.bin");
+        var pinnedLayout = Path.Combine(folder, "start2.bin");
+        output.WriteLine($"Stock {collection}: {stock?.ToString() ?? "absent"}. Tiles: {string.Join(", ", StartTiles())}");
+        using (StandInPackage.Promoted(Path.Combine(folder, "promoted")))
+        {
+            var requested = DateTime.UtcNow;
+            Assert.True(StartScreen.RequestAdd(app));
+            WaitUntil(() => StartTiles().Contains(tile), "Start pins the stand-in");
+            WaitUntil(() => File.GetLastWriteTimeUtc(layout) > requested, "Start saves its layout with the stand-in");
+            Thread.Sleep(TimeSpan.FromSeconds(1)); // in case it is still writing
+            File.Copy(layout, pinnedLayout);
+        }
+        WaitUntil(() => !StartTiles().Contains(tile), "Start unpins the uninstalled stand-in");
+        Thread.Sleep(TimeSpan.FromSeconds(3)); // for Start to save the layout without it
+        try
+        {
+            RestartStartHost(() =>
+            {
+                File.Copy(pinnedLayout, layout, overwrite: true);
+                registry.Write(collection, PlaceholderCollection.With(app));
+            });
+            WaitUntil(() => StartTiles().Contains(tile), "Start shows the placeholder");
+
+            Assert.Equal(ExitCodes.Incomplete, Run("check", off));
+            Assert.Equal(ExitCodes.Success, Run("apply", off));
+            WaitUntil(() => StartTiles() is var tiles && tiles.Contains(SettingsTile) && !tiles.Contains(tile), "Start hides the placeholder");
+            var left = registry.Read(collection);
+            Assert.True(left is null || PlaceholderCollection.IsEmpty(left), $"{collection} holds {left}");
+            Assert.Equal(ExitCodes.Success, Run("check", off));
+            Assert.Equal(ExitCodes.Success, Run("apply", "-v", off));
+            Assert.Equal("", lastStdout);
+
+            Assert.Equal(ExitCodes.Incomplete, Run("restore"));
+            Assert.Contains("only Windows can bring back Start's pins", lastStderr, StringComparison.Ordinal);
+            Assert.DoesNotContain(tile, StartTiles());
+            Assert.Equal(ExitCodes.Success, Run("forget", "--all"));
+        }
+        finally
+        {
+            if (stock is null)
+                registry.Delete(collection);
+            else
+                registry.Write(collection, stock);
+        }
+    }
+
+    const string StartHostPackage = "Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy";
+    const string SettingsTile = $"tile-P~{FakeStartMenu.Settings}";
+
+    /// <summary>
+    /// The IDs of Start's pins, from its window, which UI Automation shows even while Start is closed, or none while Start's host
+    /// restarts.
+    /// </summary>
+    [SupportedOSPlatform("windows10.0.22000")]
+    static List<string> StartTiles()
+    {
+        nint window = global::Windows.Win32.PInvoke.FindWindowEx(default, default, "Windows.UI.Core.CoreWindow", "Start");
+        if (window == 0)
+            return [];
+        try
+        {
+            var ui = new UiAutomation();
+            return [.. ui.FindAll(ui.Window(window), global::Windows.Win32.UI.Accessibility.UIA_CONTROLTYPE_ID.UIA_ListItemControlTypeId)
+                .Select(UiAutomation.AutomationId)
+                .Where(id => id.StartsWith("tile-", StringComparison.Ordinal))];
+        }
+        catch (System.Runtime.InteropServices.COMException)
+        {
+            return []; // the window closed
+        }
+    }
+
+    /// <summary>
+    /// Changes what Start's host reads when it starts, then ends it, and waits until Explorer has started it again and Start shows
+    /// Settings. The host writes its layout only when the layout changes, and Explorer starts it again within seconds, so the change
+    /// comes first.
+    /// </summary>
+    [SupportedOSPlatform("windows10.0.22000")]
+    static void RestartStartHost(Action change)
+    {
+        change();
+        foreach (var host in Process.GetProcessesByName("StartMenuExperienceHost"))
+        {
+            using (host)
+            {
+                host.Kill();
+                host.WaitForExit();
+            }
+        }
+        WaitUntil(() => StartTiles().Contains(SettingsTile), "Start's host starts again");
+    }
+
     static readonly string[] SystemHives = [".DEFAULT", "S-1-5-19", "S-1-5-20"];
 
     [DisposableFact]

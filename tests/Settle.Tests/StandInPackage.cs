@@ -42,6 +42,19 @@ internal sealed class StandInPackage : IDisposable
         "",
         "");
 
+    /// <summary>A made-up app for Start to pin, so that a test can uninstall it and leave its pin behind.</summary>
+    /// <inheritdoc cref="Widgets"/>
+    public static StandInPackage Promoted(string folder) => new(
+        folder,
+        "Contoso.PromotedApp",
+        "CN=Contoso",
+        PromotedFamily,
+        "Promoted app stand-in",
+        "",
+        "");
+
+    public const string PromotedFamily = "Contoso.PromotedApp_h91ms92gdsmmt";
+
     StandInPackage(string folder, string name, string publisher, string family, string displayName, string visualElements, string extensions)
     {
         this.name = name;

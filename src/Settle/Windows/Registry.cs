@@ -60,6 +60,9 @@ internal interface IRegistry
     /// <returns>The names of the key's values, or none if the key does not exist.</returns>
     IReadOnlyList<string> ValueNames(RegistryRoot root, string key);
 
+    /// <returns>The names of the key's subkeys, or none if the key does not exist.</returns>
+    IReadOnlyList<string> SubKeyNames(RegistryRoot root, string key);
+
     /// <returns>The value's data, or null if the value does not exist.</returns>
     RegistryData? Read(RegistryValueName value);
 
@@ -68,6 +71,9 @@ internal interface IRegistry
 
     /// <summary>Deletes the value. Deleting a value that does not exist is not an error.</summary>
     void Delete(RegistryValueName value);
+
+    /// <summary>Deletes the key with its values and subkeys. Deleting a key that does not exist is not an error.</summary>
+    void DeleteKey(RegistryRoot root, string key);
 
     /// <summary>
     /// Loads a hive file under HKU, as reg load does, until the result is disposed, which saves and unloads it. A hive
