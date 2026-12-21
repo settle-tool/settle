@@ -328,6 +328,8 @@ A rule about which combinations are valid is validation, not a batch (for exampl
 
 **Low-upkeep cadence.** Windows Sandbox always matches the host's build, so running the UI tier there after each monthly update verifies the current build with no VM maintenance. It covers only the host's edition and needs Pro or higher. Other editions and builds need VMs.
 
+**A Hyper-V VM for what the sandbox cannot show.** Windows Sandbox hides the controls for `ads.lockScreen`, `ads.search`, `ads.settingsApp`, `ads.tips`, `ads.finishSetup`, `ads.welcomeExperience`, `clipboard.suggestedActions`, `gameBar.openWithController`, `activityHistory.storeOnDevice`, and `appPermissions.unpairedDevices`, has no Windows Security app (for `windowsSecurity.accountProtectionNotifications` and `windows-machine` `windowsSecurity.informationalNotifications`), and is not activated (for `lockScreen`). Research and tests for these run in a Windows 11 Pro VM on the maintainer's PC, set up by a script that Claude writes and the maintainer reads and runs: it turns on Hyper-V (one restart) and creates a Generation 2 VM with a virtual TPM from an ISO the maintainer downloads, downloads and runs nothing itself, asks before restarting or deleting anything, and can be run again. Each research run starts from a clean checkpoint, so every change it makes is discarded, and the maintainer's PC changes only by Hyper-V and the VM. `lockScreen` also needs the VM activated, which takes a license of its own; until then it stays drafted. Rationale: a CI runner means pushing work in progress, and its Enterprise edition may hide consumer ads; a script keeps the maintainer's part short and reviewable.
+
 **Final proof is real use.** The bug template asks for the build, edition, and `settle check -v` output.
 
 ## Implementation notes
@@ -355,7 +357,7 @@ Milestones are ordered by risk, not by file type and write path. Edge and Chrome
 
 ### From here to the original notes
 
-Steps 1 to 10, 14, and 16 are done; of steps 11, 12, 13, and 15, only the keys still drafted in the [appendix](#appendix-draft-settings-for-the-original-notes) are left, about half of them waiting on a test machine (see [Open questions](#open-questions)). Steps 1 to 8 proved each mechanism with 14 of the settings in the original notes, now in `docs/examples/`; the steps below cover the rest. With the mechanisms known, they are ordered by how soon settle becomes useful, and the settings with the most unknowns come last.
+Steps 1 to 10, 14, and 16 are done; of steps 11, 12, 13, and 15, only the keys still drafted in the [appendix](#appendix-draft-settings-for-the-original-notes) are left, about half of them waiting on a VM (see [Testing and verification](#testing-and-verification)). Steps 1 to 8 proved each mechanism with 14 of the settings in the original notes, now in `docs/examples/`; the steps below cover the rest. With the mechanisms known, they are ordered by how soon settle becomes useful, and the settings with the most unknowns come last.
 
 The goal is that every line in `docs/notes/` is one of: applied by settle, listed by settle with manual steps, recorded as unsupported with the reason, or a one-off action. The proof is the maintainer applying their own files on a real PC, with nothing left over except manual settings.
 
@@ -385,7 +387,6 @@ MIT license for the whole repository, including schema fragments, manual steps, 
 | Browser channels | Beta, Dev, and Canary have separate profile folders; v1 is Stable only. A `channel` key can be added later without breaking files |
 | State file | Name of the opt-out flag |
 | Snapshot | Whether `settle snapshot <file>` is worth adding |
-| Test machine | Keys Windows Sandbox cannot show need another machine: `ads.lockScreen`, `ads.search`, `ads.settingsApp`, `ads.tips`, `ads.finishSetup`, `ads.welcomeExperience`, `clipboard.suggestedActions`, `gameBar.openWithController`, `activityHistory.storeOnDevice`, and `appPermissions.unpairedDevices`, whose controls it hides; `windowsSecurity.accountProtectionNotifications` and `windows-machine` `windowsSecurity.informationalNotifications`, because it has no Windows Security app; and `lockScreen`, because Windows there is not activated. Options: a Pro VM, which needs Hyper-V turned on (a restart) and, for `lockScreen`, a license to activate it; research on a CI `windows-11-arm` runner, which means pushing the branch, and whose Enterprise edition may hide consumer ads; or leaving these keys for later |
 | Unset as a file value | Whether a file may ask for a setting's stored value to be absent (leading spelling: `null`), reversing "No `default` value" for settings whose storage can be absent. `check` can verify absence, and restore already writes it. Caveats: absent is not stock (a clean install stores `DisableAutoplay = 0`, while turning the toggle on deletes it), some settings may fall back to values that vary by region or rollout, and `null` reads close to a missing key, which means don't touch |
 
 ## Appendix: draft settings for the original notes
