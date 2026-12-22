@@ -20,6 +20,24 @@
               "Same setup: HideRecentlyAddedApps = 1 under Software\\Policies\\Microsoft\\Windows\\Explorer, in HKLM or HKCU, clears the check box and greys it out. 0 has no effect"
             ]
           }
+        },
+        "allAppsView": {
+          "type": "string",
+          "enum": ["category", "grid", "list"],
+          "markdownDescription": "How Start lists all apps: in groups by category (`\"category\"`), or by name in a grid (`\"grid\"`) or a list (`\"list\"`). Start reads the choice only when it starts, so settle restarts Start's host, which closes Start if it is open.",
+          "x-settle": {
+            "manual": {
+              "steps": ["Start", "All", "View"],
+              "automationId": "ViewSelectionButton"
+            },
+            "sources": [
+              "Windows Sandbox, build 26100: HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Start AllAppsViewMode (REG_DWORD) is the view's position in Start's View menu: 0 Category, 1 Grid, 2 List. Start's View button named each view after the value was written and Start's host, StartMenuExperienceHost.exe, ended. A missing value, as on a clean install, and 3 show Category",
+              "Same setup: Start's host reads the value only when it starts. A value written while Start was open or closed did not show, not even once Start was opened again",
+              "Same setup: with HideCategoryView = 1 under Software\\Policies\\Microsoft\\Windows\\Explorer, in HKLM or HKCU, the menu loses Category and the positions move up: 0, 2, and a missing value show Grid, and 1 shows List. 0 has no effect",
+              "Same setup: what choosing a view in the menu writes was not observed, because the menu does not open through UI Automation there",
+              "Builds 26100 and 26300 register SystemSettings_Start_LayoutOptions_All under HKLM\\SOFTWARE\\Microsoft\\SystemSettings\\SettingId, one of the switches that came with the Start menu that has the choice. An earlier Start menu was not checked"
+            ]
+          }
         }
       }
     },

@@ -4,10 +4,10 @@ using Settle.Windows;
 
 namespace Settle.Features.WindowsUser;
 
-/// <summary>What Start shows. Its host notices a change at once, except to its placeholders.</summary>
+/// <summary>What Start shows. Its host notices a change at once, except to its placeholders and the view of all apps.</summary>
 internal static class Start
 {
-    const string ExplorerPolicy = @"Software\Policies\Microsoft\Windows\Explorer";
+    internal const string ExplorerPolicy = @"Software\Policies\Microsoft\Windows\Explorer";
 
     public static IReadOnlyList<Setting> Settings { get; } =
     [
@@ -23,8 +23,57 @@ internal static class Start
             "ads.start",
             new(RegistryRoot.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "Start_IrisRecommendations"),
             whenMissing: true),
+        new AllAppsView(),
         new StartPlaceholders(),
     ];
+}
+
+/// <summary>
+/// How Start lists all apps. Start stores the view's position in its menu and reads it only when its host starts, so settle ends
+/// the host, which Explorer starts again.
+/// </summary>
+internal sealed class AllAppsView : RegistrySetting
+{
+    /// <summary>Windows registers this switch with the Start menu that has the choice; earlier ones have only a list.</summary>
+    const string Registration = @"SOFTWARE\Microsoft\SystemSettings\SettingId\SystemSettings_Start_LayoutOptions_All";
+
+    static readonly TextValue Category = new("category");
+    static readonly TextValue Grid = new("grid");
+    static readonly TextValue List = new("list");
+
+    public override FileType FileType => FileType.WindowsUser;
+    public override string Key => "start.allAppsView";
+    public override SettingType Type { get; } = SettingType.Choice("a way to list all apps", orFalse: false, "category", "grid", "list");
+
+    public override bool IsPresent(SettingContext context) => context.Registry.KeyExists(RegistryRoot.LocalMachine, Registration);
+
+    protected override IReadOnlyList<RegistryValueName> Locations { get; } =
+        [new(RegistryRoot.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Start", "AllAppsViewMode")];
+
+    protected override IReadOnlyList<Form> Forms { get; } =
+        [new(Category, new DwordData(0)), new(Grid, new DwordData(1)), new(List, new DwordData(2))];
+
+    protected override Value WhenMissing => Category;
+
+    /// <summary>
+    /// Hiding the category view moves the others up in the menu, so the stored number means another view. Fail safe: settle neither
+    /// reads nor writes the choice then.
+    /// </summary>
+    public override PolicyReading? ReadPolicy(SettingContext context) =>
+        RegistryPolicy.Read(context, HideCategoryView) is { } policy ? policy with { Forces = null, Prevents = [Category, Grid, List] } : null;
+
+    /// <summary>The policies, when on. The value they force stands for the whole choice; see <see cref="ReadPolicy"/>.</summary>
+    static readonly IReadOnlyList<RegistryPolicy> HideCategoryView =
+    [
+        .. ((RegistryRoot[])[RegistryRoot.LocalMachine, RegistryRoot.CurrentUser]).Select(root =>
+            RegistryPolicy.When(new(root, Start.ExplorerPolicy, "HideCategoryView"), 1, Grid, otherwise: 0)),
+    ];
+
+    public override void Write(SettingContext context, Value? stored)
+    {
+        base.Write(context, stored);
+        context.Env.Programs.End(StartPlaceholders.Host);
+    }
 }
 
 /// <summary>

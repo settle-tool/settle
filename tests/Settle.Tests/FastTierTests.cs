@@ -467,6 +467,73 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         }
     }
 
+    /// <summary>
+    /// Against the real Start, whose view button names the view it shows, also while Start is closed. One change and its restore,
+    /// because Explorer starts Start's host again only five times, which other tests need too.
+    /// </summary>
+    [DisposableFact]
+    [SupportedOSPlatform("windows10.0.22000")]
+    public void Start_all_apps_view()
+    {
+        RefuseUnlessDisposable();
+        var list = WriteFile("\"start\": { \"allAppsView\": \"list\" }");
+        if (!registry.KeyExists(RegistryRoot.LocalMachine, @"SOFTWARE\Microsoft\SystemSettings\SettingId\SystemSettings_Start_LayoutOptions_All"))
+        {
+            Assert.Equal(ExitCodes.Incomplete, Run("apply", list));
+            Assert.Contains("this PC does not have the feature", lastStderr, StringComparison.Ordinal);
+            return;
+        }
+        var view = new RegistryValueName(RegistryRoot.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Start", "AllAppsViewMode");
+        var stock = registry.Read(view);
+        WaitUntil(() => StartView().Length > 0, "Start has its view button");
+        output.WriteLine($"Stock {view}: {stock?.ToString() ?? "absent"}. Start: {StartView()}");
+        try
+        {
+            Assert.EndsWith("Category", StartView(), StringComparison.Ordinal);
+            Assert.Equal(ExitCodes.Success, Run("check", WriteFile("\"start\": { \"allAppsView\": \"category\" }")));
+
+            list = WriteFile("\"start\": { \"allAppsView\": \"list\" }");
+            Assert.Equal(ExitCodes.Incomplete, Run("check", list));
+            Assert.Equal(ExitCodes.Success, Run("apply", list));
+            WaitUntil(() => StartView().EndsWith("List", StringComparison.Ordinal), "Start shows the list");
+            Assert.Equal(ExitCodes.Success, Run("check", list));
+            Assert.Equal(ExitCodes.Success, Run("apply", "-v", list));
+            Assert.Equal("", lastStdout);
+
+            Assert.Equal(ExitCodes.Success, Run("restore"));
+            Assert.Equal(stock, registry.Read(view));
+            WaitUntil(() => StartView().EndsWith("Category", StringComparison.Ordinal), "Start shows categories again");
+        }
+        finally
+        {
+            if (stock is null)
+                registry.Delete(view);
+            else
+                registry.Write(view, stock);
+        }
+    }
+
+    /// <summary>The name of the button that chooses Start's view, which ends in the view, or empty while Start's host restarts.</summary>
+    [SupportedOSPlatform("windows10.0.22000")]
+    static string StartView()
+    {
+        nint window = global::Windows.Win32.PInvoke.FindWindowEx(default, default, "Windows.UI.Core.CoreWindow", "Start");
+        if (window == 0)
+            return "";
+        try
+        {
+            var ui = new UiAutomation();
+            return ui.FindAll(ui.Window(window), global::Windows.Win32.UI.Accessibility.UIA_CONTROLTYPE_ID.UIA_ButtonControlTypeId)
+                .Where(b => UiAutomation.AutomationId(b) == "ViewSelectionButton")
+                .Select(UiAutomation.Name)
+                .FirstOrDefault("");
+        }
+        catch (System.Runtime.InteropServices.COMException)
+        {
+            return ""; // the window closed
+        }
+    }
+
     const string StartHostPackage = "Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy";
     const string SettingsTile = $"tile-P~{FakeStartMenu.Settings}";
 
