@@ -14,7 +14,7 @@ installed there by copying them, so the sandbox tests this PC's version. Otherwi
 Nothing runs on this PC except the build. Safe to rerun: each run starts from an empty work folder.
 
 .PARAMETER Method
-Runs only the tests with these method names, which may start or end with a wildcard (*). The whole fast tier takes
+Runs only the tests with these method names, which may start or end with a wildcard (*). The whole fast tier takes about 20
 minutes in the sandbox, so run what a change needs.
 
 .PARAMETER Property
@@ -37,7 +37,7 @@ $work = Join-Path ([IO.Path]::GetTempPath()) 'settle-fast-tier'
 $tests = Join-Path $work 'tests'
 $results = Join-Path $work 'results'
 $sandboxFolder = 'C:\FastTier'
-$timeout = [TimeSpan]::FromMinutes(10)
+$timeout = [TimeSpan]::FromMinutes(30)
 
 if (Get-Process WindowsSandbox, WindowsSandboxClient, WindowsSandboxRemoteSession -ErrorAction SilentlyContinue) {
     throw 'Windows Sandbox is already running, and only one can run at a time. Close it, then run this again.'
