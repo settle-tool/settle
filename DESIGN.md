@@ -227,7 +227,9 @@ Rationale: targeting by context matches user files, keeps profile names and keyw
 
 While a Chrome profile syncs, its `Preferences` file holds a second copy of each synced preference under `account_values`, and that copy takes effect. settle reads and writes only the value in effect, so each key still has one stored value and restore returns exactly what settle changed. The browser's own page writes both copies, so after a sign-out the older one can take effect again, which `check` reveals. When restore would remove an account value, it writes the browser's default instead, because the browser would fetch a removed one from the server again. A preference counts as syncing when its account value is in effect, rather than whenever sync is on, because Chrome sends nothing else.
 
-Edge has no account values (observed in version 159). While an Edge profile syncs its settings, it puts the server's value back soon after each launch, so an edit to the file does not last, but a change on Edge's own page does: the browser hands it to sync. Such a setting is therefore `uia` and needs both `--allow-uia` and `--allow-sync`, and a message that lacks both names both. settle first edits the file to the wanted value while Edge is closed, then opens the page and waits until the switch shows another value for a few seconds, which means sync has started and put its value back; a change made before that would be lost (Chromium's source; not observed, because Edge took longer to show the page than sync took to start). It then turns the switch. If no other value appears within 60 seconds, sync already had the wanted value or none, and takes over the one in the file. Several such settings share one launch: settle edits them all in the file, then opens each page in turn, and the 60 seconds count from the launch. Restore works the same way. A switch cannot remove a value, so restoring an original "absent" turns the switch to what absent means, and restore also accepts that value from the user. Only Edge's "Settings" sync switch matters: with it off, the direct edit works. Any signed-in Edge profile whose switch is not clearly off counts as syncing. `check` works either way. Rationale: changing settings is the point of settle, and the user's alternatives, the same switch by hand or giving up settings sync, are worse. Whether Edge's own preferences sync is not in Chromium's source, so each counts as syncing until a signed-in profile shows otherwise; a wrong guess costs a launch, while the other guess would lose an edit silently. A signed-in Edge 159 profile showed that of Edge's own profile keys only `navigationErrors.useWebService` syncs: sync put back its account value within 90 seconds of a launch, while edits to `navigationErrors.suggestSimilarSites`, `ads.shopping`, `ads.rewards`, `tabOrganization`, `newTabPage.preload`, `siteSettings.protectedContentIds`, and `copilot.showButton` survived the same launch, so those are direct. `ads.buyNowPayLater` syncs, but Edge greys out its switch, signed in or not, so while Edge syncs settings settle cannot change it at all: like a value that needs a feature the PC lacks, a differing value is reported with the current one, and the message says that turning off "Settings" in Edge's sync settings lets settle change it. `check` still reads it. Rationale: the file still shows the value, and only the user should decide to give up settings sync.
+Edge has no account values (observed in version 159). While an Edge profile syncs its settings, it puts the server's value back soon after each launch, so an edit to the file does not last, but a change on Edge's own page does: the browser hands it to sync. Such a setting is therefore `uia` and needs both `--allow-uia` and `--allow-sync`, and a message that lacks both names both. A switch that Edge greys out fails with that reason: `copilot.pageContentAccess` does while the Copilot button is hidden, if sync puts back another value. Whether settle should show the button for a moment to get past that is an [open question](#open-questions). settle first edits the file to the wanted value while Edge is closed, then opens the page and waits until the switch shows another value for a few seconds, which means sync has started and put its value back; a change made before that would be lost (Chromium's source; not observed, because Edge took longer to show the page than sync took to start). It then turns the switch. If no other value appears within 60 seconds, sync already had the wanted value or none, and takes over the one in the file. Several such settings share one launch: settle edits them all in the file, then opens each page in turn, and the 60 seconds count from the launch. Restore works the same way. A switch cannot remove a value, so restoring an original "absent" turns the switch to what absent means, and restore also accepts that value from the user. Only Edge's "Settings" sync switch matters: with it off, the direct edit works. Any signed-in Edge profile whose switch is not clearly off counts as syncing. `check` works either way. Rationale: changing settings is the point of settle, and the user's alternatives, the same switch by hand or giving up settings sync, are worse. Whether Edge's own preferences sync is not in Chromium's source, so each counts as syncing until a signed-in profile shows otherwise; a wrong guess costs a launch, while the other guess would lose an edit silently. A signed-in Edge 159 profile showed that of the first of Edge's own profile keys only `navigationErrors.useWebService` syncs: sync put back its account value within 90 seconds of a launch, while edits to `navigationErrors.suggestSimilarSites`, `ads.shopping`, `ads.rewards`, `tabOrganization`, `newTabPage.preload`, `siteSettings.protectedContentIds`, and `copilot.showButton` survived the same launch, so those are direct. In a second signed-in check, so did edits to `windowsIntegration.shareBrowsingData`, `addressBar.localSuggestions`, and `addressBar.searchFilters`, while `copilot.pageContentAccess`, `passwords.autofill`, and the new tab page's `quickLinks`, `feed`, and `ads.newTabPage` turned out to sync. `ads.buyNowPayLater` syncs, but Edge greys out its switch, signed in or not, so while Edge syncs settings settle cannot change it at all: like a value that needs a feature the PC lacks, a differing value is reported with the current one, and the message says that turning off "Settings" in Edge's sync settings lets settle change it. `check` still reads it. Rationale: the file still shows the value, and only the user should decide to give up settings sync.
+
+**Edge's new tab page.** `newTabPage.quickLinks`, `newTabPage.feed`, and `ads.newTabPage` are chosen on the new tab page itself, a website that keeps the choices in the profile's `ntp.*` preferences. Signed out, or with settings sync off, settle edits them directly. They sync, and Edge's settings pages have no switch for them, so while Edge syncs settings they are `manual`. Rationale: driving a website that Microsoft changes at will would be fragile, and the change is a few clicks. The page goes by the feed's preference only in its custom layout (`ntp.layout_mode` 3); its older layouts each fix the feed (none in 0, compact in 1 and where nothing is stored, expanded in 2). So settle reads the layout first and writes the custom one with the feed, as the page itself does, which changed nothing else on the page. Restoring one of the older layouts brings back the feed it showed, but in the custom layout. The key is `feed`, not the notes' "Content", because the page now calls it that.
 
 **Signing out.** Chrome's `signIn` takes effect at the browser's next start, and turning it off then signs out whoever is signed in. While nobody is signed in, both values are direct: settle writes `signin.allowed_on_next_startup` and its cache `signin.allowed_on_next_startup_cache`, because Chrome goes by a cache that differs for one more start. While someone is signed in, `false` is manual and `true` stays direct, since it signs nobody in or out. Rationale: settle never signs anyone out (see Principles), so there is no flag for it, and Chrome's own page shows what signing out costs better than settle can.
 
@@ -361,7 +363,7 @@ Milestones are ordered by risk, not by file type and write path. Edge and Chrome
 
 ### From here to the original notes
 
-Steps 1 to 10, 14, and 16 are done; of steps 11, 12, 13, and 15, only the keys still drafted in the [appendix](#appendix-draft-settings-for-the-original-notes) are left, about half of them waiting on a VM (see [Testing and verification](#testing-and-verification)). Steps 1 to 8 proved each mechanism with 14 of the settings in the original notes, now in `docs/examples/`; the steps below cover the rest. With the mechanisms known, they are ordered by how soon settle becomes useful, and the settings with the most unknowns come last.
+Steps 1 to 10 and 14 to 16 are done; of steps 11, 12, and 13, only the keys still drafted in the [appendix](#appendix-draft-settings-for-the-original-notes) are left, all of them waiting on a VM (see [Testing and verification](#testing-and-verification)). Steps 1 to 8 proved each mechanism with 14 of the settings in the original notes, now in `docs/examples/`; the steps below cover the rest. With the mechanisms known, they are ordered by how soon settle becomes useful, and the settings with the most unknowns come last.
 
 The goal is that every line in `docs/notes/` is one of: applied by settle, listed by settle with manual steps, recorded as unsupported with the reason, or a one-off action. The proof is the maintainer applying their own files on a real PC, with nothing left over except manual settings.
 
@@ -391,6 +393,7 @@ MIT license for the whole repository, including schema fragments, manual steps, 
 | Browser channels | Beta, Dev, and Canary have separate profile folders; v1 is Stable only. A `channel` key can be added later without breaking files |
 | State file | Name of the opt-out flag |
 | Snapshot | Whether `settle snapshot <file>` is worth adding |
+| Greyed out switches | Edge greys out the switch for `copilot.pageContentAccess` while its Copilot button is hidden. If sync puts back another value then, settle cannot turn the switch and says so. It could show the button for that launch and hide it again, as [Batching](#settings-implementation) foresees for a parent and its children, at the cost of writing a setting that the file may not name and must get back even after a crash. Leaning toward leaving it to the user until it comes up |
 | Unset as a file value | Whether a file may ask for a setting's stored value to be absent (leading spelling: `null`), reversing "No `default` value" for settings whose storage can be absent. `check` can verify absence, and restore already writes it. Caveats: absent is not stock (a clean install stores `DisableAutoplay = 0`, while turning the toggle on deletes it), some settings may fall back to values that vary by region or rollout, and `null` reads close to a missing key, which means don't touch |
 
 ## Appendix: draft settings for the original notes
@@ -433,31 +436,11 @@ Draft key names for the settings in `docs/notes/` that settle does not implement
 }
 ```
 
-**edge**
-
-```json
-{
-  "$schema": "https://settle-tool.github.io/schemas/edge/v1.json",
-  "profile": {
-    "ads": { "newTabPage": false },
-    "windowsIntegration": { "shareBrowsingData": false },
-    "passwords": { "autofill": false },
-    "addressBar": {
-      "searchAndSiteSuggestions": false,
-      "localSuggestions": true,
-      "searchFilters": false
-    },
-    "copilot": { "pageContentAccess": false },
-    "newTabPage": { "quickLinks": false, "content": false }
-  }
-}
-```
-
 Notes on the drafts:
 
 - Of "Print and Document Services", only Internet Printing Client is on by default (see [Triage results](#triage-results)), so the draft names that one.
 - Edge's new tab page "Layout: Custom" follows from changing its options, so it is not a setting.
-- Edge's Copilot switches moved from the sidebar to their own page, `edge://settings/ai`, so `copilot` is a group of its own. Edge keeps SmartScreen and typo protection in `Local State`, SmartScreen with a copy in the registry, so they are browser-wide.
+- Edge's Copilot switches moved from the sidebar to their own page, `edge://settings/ai`, so `copilot` is a group of its own. Edge keeps SmartScreen, typo protection, and search and site suggestions in `Local State`, SmartScreen with a copy in the registry, so they are browser-wide.
 
 To verify when implementing (current beliefs, not findings):
 
@@ -522,24 +505,24 @@ Registry paths above are under `HKCU\Software\Microsoft\Windows\CurrentVersion` 
 | `browser.backgroundApps` | `background_mode.enabled` | Local State |
 | `browser.smartScreen` | `smartscreen.enabled`, which Edge copies at each launch from the default value of `HKCU\Software\Microsoft\Edge\SmartScreenEnabled` where that exists | Local State and registry |
 | `browser.typoProtection` | `typosquatting.enabled` | Local State |
-| `ads.newTabPage` | "Show sponsored links" on the new tab page, a web page whose settings write `ntp.*` preferences; which ones mean this switch is unclear | Preferences |
+| `ads.newTabPage` | `ntp.hide_default_top_sites` ("Show sponsored links" on the new tab page, inverted) | Preferences |
 | `ads.shopping` | `edge_shopping_assistant_enabled` | Preferences |
 | `ads.rewards` | `edge_rewards.show` | Preferences |
 | `windowsIntegration.shareBrowsingData` | `local_browser_data_share.enabled` | Preferences |
 | `passwords.offerToSave` | `credentials_enable_service` ("Ask to save passwords and passkeys") | Preferences |
-| `passwords.autofill` | `credentials_enable_autofill_passwords`; turning it off also turned off `credentials_enable_autosignin` | Preferences |
+| `passwords.autofill` | `credentials_enable_autofill_passwords` and `credentials_enable_autosignin`, which the switch always sets together | Preferences |
 | `payments.saveAndFill` | `autofill.credit_card_enabled` | Preferences |
 | `addresses.saveAndFill` | `autofill.profile_enabled` ("Save and autofill addresses") | Preferences |
 | `navigationErrors.useWebService` | `resolve_navigation_errors_use_web_service.enabled` | Preferences |
 | `navigationErrors.suggestSimilarSites` | `alternate_error_pages.enabled` | Preferences |
 | `tabOrganization` | `edge_tab_services_enabled` | Preferences |
-| `addressBar.searchAndSiteSuggestions` | Not found: the switch exists, but no profile preference changed; the one `Local State` value that did, `user_experience_metrics.reporting_keystrokes_omnibox_telemetry_enabled`, may be unrelated | Unknown |
+| `browser.addressBar.searchAndSiteSuggestions` | `user_experience_metrics.reporting_keystrokes_omnibox_telemetry_enabled`, despite its name: edited while Edge is closed, it turns the switch and the suggestions. Edge ignores `search.suggest_enabled`, which Chrome goes by | Local State |
 | `addressBar.localSuggestions` | `localsuggest.enabled` | Preferences |
 | `addressBar.searchFilters` | `omnibox.scope_search_enabled` | Preferences |
 | `copilot.showButton` | `browser.show_discover_toolbar_button`, which the switch and the button go by, and `browser.show_toolbar_edge_generic_sidebar_button`, which Edge sets to match ("Show Copilot button in toolbar") | Preferences |
-| `copilot.pageContentAccess` | Not observed: "Allow Copilot to read context clues on the web" is greyed out until sign-in | Unknown |
-| `newTabPage.quickLinks` | `ntp.quick_links_options` | Preferences |
-| `newTabPage.content` | Not observed; likely `ntp.news_feed_display`, under "Feed layout" | Preferences |
+| `copilot.pageContentAccess` | `browser.underside_chat_consent`: 1 on, 2 off, absent off ("Allow Copilot to read context clues on the web", greyed out while `copilot.showButton` is off) | Preferences |
+| `newTabPage.quickLinks` | `ntp.quick_links_options`: 0 off, 1 one row (stock), 2 two rows | Preferences |
+| `newTabPage.feed` (drafted as `newTabPage.content`) | `ntp.news_feed_display` (`off`, `peek`, `always`), which counts only while `ntp.layout_mode` is 3 | Preferences |
 | `newTabPage.preload` | `ntp.enable_prerender` | Preferences |
 | `siteSettings.protectedContentIds` | `profile.default_content_setting_values.protected_media_identifier`, so it is per profile | Preferences |
 
@@ -565,7 +548,7 @@ None of Chrome's drafted keys is integrity-protected except `search.defaultEngin
 
 ### Unsupported settings
 
-Gone from the current builds, so settle does not offer them; the notes' lines for them are recorded here instead. None of the drafted settings turned out unreadable, though `activityHistory.storeOnDevice` and Edge's `addressBar.searchAndSiteSuggestions` may yet.
+Gone from the current builds, so settle does not offer them; the notes' lines for them are recorded here instead. None of the drafted settings turned out unreadable, though `activityHistory.storeOnDevice` may yet.
 
 - `windows-machine` `optionalFeatures.wmic` and `optionalFeatures.wordPad`: Microsoft lists both as removed from Windows 11 24H2 and later. Build 26300's feature-on-demand catalog has no WordPad, and its conditions remove WMIC.
 - `windows-machine` `windowsFeatures.windowsPowerShell2`: removed from Windows 11 24H2 in August 2025 (Microsoft's list of removed features). Build 26300 no longer lists it among its features.

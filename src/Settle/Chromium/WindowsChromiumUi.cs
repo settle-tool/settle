@@ -111,10 +111,9 @@ internal sealed class WindowsChromiumUi : IChromiumUi
     static void SetSynced(UiAutomation ui, IUIAutomationElement window, string label, bool on, TimeSpan syncStart)
     {
         var wanted = on ? ToggleState.ToggleState_On : ToggleState.ToggleState_Off;
+        IUIAutomationElement? Find() => ui.Find(window, UIA_CONTROLTYPE_ID.UIA_ButtonControlTypeId, b => UiAutomation.Name(b) == label);
         IUIAutomationTogglePattern? Switch() =>
-            ui.Find(window, UIA_CONTROLTYPE_ID.UIA_ButtonControlTypeId, b => UiAutomation.Name(b) == label) is { } found
-                ? UiAutomation.Pattern<IUIAutomationTogglePattern>(found, UIA_PATTERN_ID.UIA_TogglePatternId)
-                : null;
+            Find() is { } found ? UiAutomation.Pattern<IUIAutomationTogglePattern>(found, UIA_PATTERN_ID.UIA_TogglePatternId) : null;
         UiAutomation.WaitUntil(() => Switch() is not null, Short, $"the browser did not show \"{label}\"");
         // The file has the wanted value, so another one comes from sync. A change made before that would be lost. The page can
         // show a switch before it has read its value, so the other one must last.
@@ -129,6 +128,8 @@ internal sealed class WindowsChromiumUi : IChromiumUi
         }
         if (!Happens(PutBack, syncStart))
             return;
+        // Turning a greyed out switch does nothing.
+        UiAutomation.WaitUntil(() => Find() is { } found && UiAutomation.IsEnabled(found), Short, $"the browser greys out \"{label}\"");
         UiAutomation.RepeatUntil(
             () => Switch() is { } s && s.get_CurrentToggleState() == wanted,
             () => Switch() is { } s && Do(s.Toggle),

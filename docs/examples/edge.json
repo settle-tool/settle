@@ -4,19 +4,22 @@
     "startupBoost": false,
     "backgroundApps": false,
     "smartScreen": true,
-    "typoProtection": false
+    "typoProtection": false,
+    "addressBar": { "searchAndSiteSuggestions": false }
   },
   "profile": {
     "doNotTrack": true,
-    "ads": { "shopping": false, "rewards": false, "buyNowPayLater": false },
-    "passwords": { "offerToSave": false },
+    "ads": { "newTabPage": false, "shopping": false, "rewards": false, "buyNowPayLater": false },
+    "windowsIntegration": { "shareBrowsingData": false },
+    "passwords": { "offerToSave": false, "autofill": false },
     "payments": { "saveAndFill": false },
     "addresses": { "saveAndFill": false },
     "search": { "engines": { "google": false, "yahoo": false, "bing": true, "duckDuckGo": false, "yandex": false } },
+    "addressBar": { "localSuggestions": true, "searchFilters": false },
     "navigationErrors": { "useWebService": false, "suggestSimilarSites": false },
     "tabOrganization": false,
-    "copilot": { "showButton": false },
-    "newTabPage": { "preload": false },
+    "copilot": { "showButton": false, "pageContentAccess": false },
+    "newTabPage": { "preload": false, "quickLinks": false, "feed": false },
     "siteSettings": { "protectedContentIds": false }
   }
 }

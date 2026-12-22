@@ -1,0 +1,29 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "edge",
+  "properties": {
+    "profile": {
+      "properties": {
+        "addressBar": {
+          "properties": {
+            "searchFilters": {
+              "type": "boolean",
+              "markdownDescription": "Whether the address bar offers filters, such as history or favorites, that limit its suggestions to one kind.",
+              "x-settle": {
+                "manual": {
+                  "uri": "edge://settings/privacy/services/search/searchFilters",
+                  "steps": ["Settings", "Privacy, search, and services", "Search and connected experiences", "Address bar and search", "Search suggestions and filters", "Search filters"]
+                },
+                "sources": [
+                  "Edge 159 in Windows Sandbox, build 26100, signed out: the switch writes omnibox.scope_search_enabled in the profile's Preferences file; a new profile has none, which means on",
+                  "Edge 159 in Windows Sandbox, build 26100, signed in with settings sync on: it does not sync. Turned on its page, then edited back while Edge was closed, the edit survived a launch in which sync put back three other preferences",
+                  "Not observed, from Microsoft's documentation: the SearchFiltersEnabled policy sets it"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

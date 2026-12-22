@@ -1,0 +1,31 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "edge",
+  "properties": {
+    "profile": {
+      "properties": {
+        "newTabPage": {
+          "properties": {
+            "feed": {
+              "enum": [false, "compact", "expanded"],
+              "markdownDescription": "Whether the new tab page shows its feed of news and ads: `false` for no feed, or a `compact` or `expanded` one.",
+              "x-settle": {
+                "manual": {
+                  "uri": "edge://newtab",
+                  "steps": ["New tab page", "Page settings", "Feed layout"]
+                },
+                "syncs": true,
+                "sources": [
+                  "Edge 159 in Windows Sandbox, build 26100, signed out: \"Show feed\" turned off writes ntp.news_feed_display \"off\" and ntp.layout_mode 3 (custom) in the profile's Preferences file. Expanded writes \"always\" and 2, and \"peek\" is Compact. A new profile has neither, which shows a compact feed",
+                  "The same Edge, with both edited while it was closed: the page went by the feed's value only in layout 3. Without a layout and in layout 1 it showed a compact feed, in layout 2 an expanded one, and in layout 0 none, whatever the feed's value. Layout 3 alone changed nothing else on the page",
+                  "Edge 159 in Windows Sandbox, build 26100: signing in with settings sync on brought the account's value to a new profile, so it syncs",
+                  "Not observed, from Microsoft's documentation: the NewTabPageContentEnabled policy can only turn the feed off"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

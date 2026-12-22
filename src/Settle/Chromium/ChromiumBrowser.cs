@@ -300,9 +300,9 @@ internal sealed class ChromiumBrowser : WritePrecondition
         ((RegistryRoot[])[RegistryRoot.LocalMachine, RegistryRoot.CurrentUser]).Any(root => context.Registry.Read(new(root, PolicyKey, name)) is not null);
 
     /// <summary>Reads one of this browser's policies that is a DWORD standing for a value. The machine's wins over the user's.</summary>
-    /// <param name="numbers">The numbers the policy takes, and the value each forces.</param>
+    /// <param name="numbers">The numbers the policy takes, and the value each forces, or null where it forces none.</param>
     /// <exception cref="SettingReadException">The policy holds something else.</exception>
-    public PolicyReading? ReadNumberPolicy(SettingContext context, string name, IReadOnlyList<(uint Number, Value Forces)> numbers)
+    public PolicyReading? ReadNumberPolicy(SettingContext context, string name, IReadOnlyList<(uint Number, Value? Forces)> numbers)
     {
         foreach (var root in (RegistryRoot[])[RegistryRoot.LocalMachine, RegistryRoot.CurrentUser])
         {
@@ -313,7 +313,7 @@ internal sealed class ChromiumBrowser : WritePrecondition
             foreach (var (number, forces) in numbers)
             {
                 if (data is DwordData dword && dword.Value == number)
-                    return new PolicyReading(forces, [], $"{value} is {dword}");
+                    return forces is null ? null : new PolicyReading(forces, [], $"{value} is {dword}");
             }
             var known = numbers.Select(n => n.Number.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToList();
             throw new SettingReadException($"{value} holds {data}; expected {string.Join(", ", known[..^1])}, or {known[^1]}.");

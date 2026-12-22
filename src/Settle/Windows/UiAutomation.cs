@@ -74,6 +74,9 @@ internal sealed class UiAutomation
 
     public static string AutomationId(IUIAutomationElement element) => Text(element.get_CurrentAutomationId());
 
+    /// <summary>Whether a control can be used, and is not greyed out.</summary>
+    public static bool IsEnabled(IUIAutomationElement element) => element.get_CurrentIsEnabled();
+
     /// <summary>Whether an input field holds a text, or a page an address. Not every page has one while it loads.</summary>
     public static bool HasValue(IUIAutomationElement element, string value)
     {

@@ -1,0 +1,29 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "edge",
+  "properties": {
+    "browser": {
+      "properties": {
+        "addressBar": {
+          "markdownDescription": "The address bar, in every profile.",
+          "properties": {
+            "searchAndSiteSuggestions": {
+              "type": "boolean",
+              "markdownDescription": "Whether the address bar sends what you type to your search engine to suggest searches and sites. It applies to every profile.",
+              "x-settle": {
+                "manual": {
+                  "uri": "edge://settings/privacy/services/search/searchFilters",
+                  "steps": ["Settings", "Privacy, search, and services", "Search and connected experiences", "Address bar and search", "Search suggestions and filters", "Show search and site suggestions using your typed characters"]
+                },
+                "sources": [
+                  "Edge 159 in Windows Sandbox, build 26100, signed out: the switch writes user_experience_metrics.reporting_keystrokes_omnibox_telemetry_enabled in Local State and nothing in the profile; a new installation has none, which means on. Edited while Edge was closed, it turned the switch, and at false the address bar offered only the typed text where at true it also offered searches. With it true, search.suggest_enabled set to false in the profile, which Chrome goes by, changed neither",
+                  "Not observed, from Microsoft's documentation: the SearchSuggestEnabled policy sets it"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

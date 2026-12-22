@@ -1,0 +1,30 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "edge",
+  "properties": {
+    "profile": {
+      "properties": {
+        "windowsIntegration": {
+          "markdownDescription": "What Edge shares with Windows.",
+          "properties": {
+            "shareBrowsingData": {
+              "type": "boolean",
+              "markdownDescription": "Whether Edge shares your browsing data, such as favorites and history, with other Windows features, such as Search.",
+              "x-settle": {
+                "manual": {
+                  "uri": "edge://settings/profiles/localBrowserDataShare",
+                  "steps": ["Settings", "Profiles", "Share browsing data with other Windows features", "Share browsing data with other Windows features"]
+                },
+                "sources": [
+                  "Edge 159 in Windows Sandbox, build 26100, signed out: the switch writes local_browser_data_share.enabled in the profile's Preferences file; a new profile has none, which means on. An edit made while Edge is closed survives its next launch",
+                  "Edge 159 in Windows Sandbox, build 26100, signed in with settings sync on: it does not sync. Turned on its page, then edited back while Edge was closed, the edit survived a launch in which sync put back three other preferences",
+                  "Not observed, from Microsoft's documentation: the LocalBrowserDataShareEnabled policy sets it, except in profiles signed in with a Microsoft account"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

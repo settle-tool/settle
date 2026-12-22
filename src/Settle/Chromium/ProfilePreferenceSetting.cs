@@ -29,10 +29,20 @@ internal abstract class ProfilePreferenceSetting(ChromiumBrowser browser) : Sett
     protected abstract Preference Preference { get; }
 
     /// <summary>
-    /// Preferences that must hold the same value as the main one, such as a cache the browser goes by instead. settle writes and
-    /// removes them with the main one, but reads only the main one.
+    /// Preferences that go with the main one, which settle writes and removes with it. They hold the same value, as a cache does that
+    /// the browser goes by instead, unless <see cref="ToMirror"/> says otherwise. settle does not read them, unless
+    /// <see cref="ReadStored"/> does.
     /// </summary>
     protected virtual IReadOnlyList<Preference> Mirrors => [];
+
+    /// <summary>What one of <see cref="Mirrors"/> holds while the main preference holds a value, as JSON.</summary>
+    protected virtual string ToMirror(Preference mirror, Value value) => ToStored(value);
+
+    /// <summary>
+    /// Whether Edge has a switch for the setting on its settings pages. Without one, settle cannot hand a change to sync, so it is
+    /// left to the user while the profile syncs.
+    /// </summary>
+    protected virtual bool HasSettingsSwitch => true;
 
     /// <summary>The value that applies when the preference is not stored.</summary>
     protected abstract Value Missing { get; }
@@ -41,6 +51,13 @@ internal abstract class ProfilePreferenceSetting(ChromiumBrowser browser) : Sett
     /// <param name="file">The file's path, for messages.</param>
     /// <exception cref="SettingReadException">settle does not know the stored value.</exception>
     protected abstract Value FromStored(JsonElement stored, string file);
+
+    /// <summary>The value the preferences stand for, or null if none is stored.</summary>
+    /// <param name="owner">The object that holds the preferences in effect.</param>
+    /// <param name="file">The file's path, for messages.</param>
+    /// <exception cref="SettingReadException">settle does not know the stored value.</exception>
+    protected virtual Value? ReadStored(JsonElement owner, string file) =>
+        Preference.TryGet(owner, file, out var json) ? FromStored(json, file) : null;
 
     /// <summary>The stored form of a file value, as JSON.</summary>
     protected abstract string ToStored(Value value);
@@ -60,7 +77,7 @@ internal abstract class ProfilePreferenceSetting(ChromiumBrowser browser) : Sett
     {
         var preferences = ChromiumBrowser.ReadObject(path, context);
         var owner = HasAccountValue(preferences, path) ? preferences.GetProperty(AccountValues) : preferences;
-        var stored = Preference.TryGet(owner, path, out var json) ? FromStored(json, path) : null;
+        var stored = ReadStored(owner, path);
         return new Reading(stored, stored ?? Missing);
     }
 
@@ -92,12 +109,13 @@ internal abstract class ProfilePreferenceSetting(ChromiumBrowser browser) : Sett
         var text = context.Env.ReadAllText(path);
         string[] owner = HasAccountValue(ChromiumBrowser.ReadObject(path, context), path) ? [AccountValues] : [];
         foreach (var preference in (Preference[])[.. Mirrors, Preference])
-            text = stored is null ? preference.Remove(text, owner) : preference.Set(text, ToStored(stored), owner);
+            text = stored is null ? preference.Remove(text, owner)
+                : preference.Set(text, preference == Preference ? ToStored(stored) : ToMirror(preference, stored), owner);
         context.Env.WriteAllTextAtomically(path, text);
     }
 
     public override WritePath WritePathTo(SettingContext context, Value? stored) =>
-        SyncUndoesEdits(Preferences(context, out var path), path) ? WritePath.Uia : WritePath.Direct;
+        !SyncUndoesEdits(Preferences(context, out var path), path) ? WritePath.Direct : HasSettingsSwitch ? WritePath.Uia : WritePath.Manual;
 
     public sealed override bool WouldSync(SettingContext context) => WouldSync(Preferences(context, out var path), path);
 

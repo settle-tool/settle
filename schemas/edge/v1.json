@@ -9,6 +9,35 @@
     },
     "browser": {
       "properties": {
+        "addressBar": {
+          "markdownDescription": "The address bar, in every profile.",
+          "properties": {
+            "searchAndSiteSuggestions": {
+              "type": "boolean",
+              "markdownDescription": "Whether the address bar sends what you type to your search engine to suggest searches and sites. It applies to every profile.",
+              "x-settle": {
+                "manual": {
+                  "uri": "edge://settings/privacy/services/search/searchFilters",
+                  "steps": [
+                    "Settings",
+                    "Privacy, search, and services",
+                    "Search and connected experiences",
+                    "Address bar and search",
+                    "Search suggestions and filters",
+                    "Show search and site suggestions using your typed characters"
+                  ]
+                },
+                "sources": [
+                  "Edge 159 in Windows Sandbox, build 26100, signed out: the switch writes user_experience_metrics.reporting_keystrokes_omnibox_telemetry_enabled in Local State and nothing in the profile; a new installation has none, which means on. Edited while Edge was closed, it turned the switch, and at false the address bar offered only the typed text where at true it also offered searches. With it true, search.suggest_enabled set to false in the profile, which Chrome goes by, changed neither",
+                  "Not observed, from Microsoft's documentation: the SearchSuggestEnabled policy sets it"
+                ]
+              },
+              "description": "Whether the address bar sends what you type to your search engine to suggest searches and sites. It applies to every profile."
+            }
+          },
+          "type": "object",
+          "additionalProperties": false
+        },
         "backgroundApps": {
           "type": "boolean",
           "markdownDescription": "Whether Edge keeps running in the background after its last window closes, so that apps and extensions can keep working.",
@@ -97,6 +126,59 @@
     },
     "profile": {
       "properties": {
+        "addressBar": {
+          "markdownDescription": "What the address bar suggests as you type.",
+          "properties": {
+            "localSuggestions": {
+              "type": "boolean",
+              "markdownDescription": "Whether the address bar suggests pages from your history, favorites, and other data in this profile as you type.",
+              "x-settle": {
+                "manual": {
+                  "uri": "edge://settings/privacy/services/search/searchFilters",
+                  "steps": [
+                    "Settings",
+                    "Privacy, search, and services",
+                    "Search and connected experiences",
+                    "Address bar and search",
+                    "Search suggestions and filters",
+                    "Show suggestions from history, favorites and other data on this profile using your typed characters."
+                  ]
+                },
+                "sources": [
+                  "Edge 159 in Windows Sandbox, build 26100, signed out: the switch writes localsuggest.enabled in the profile's Preferences file; a new profile has none, which means on",
+                  "Edge 159 in Windows Sandbox, build 26100, signed in with settings sync on: it does not sync. Turned on its page, then edited back while Edge was closed, the edit survived a launch in which sync put back three other preferences",
+                  "Not observed, from Microsoft's documentation: the LocalProvidersEnabled policy sets it"
+                ]
+              },
+              "description": "Whether the address bar suggests pages from your history, favorites, and other data in this profile as you type."
+            },
+            "searchFilters": {
+              "type": "boolean",
+              "markdownDescription": "Whether the address bar offers filters, such as history or favorites, that limit its suggestions to one kind.",
+              "x-settle": {
+                "manual": {
+                  "uri": "edge://settings/privacy/services/search/searchFilters",
+                  "steps": [
+                    "Settings",
+                    "Privacy, search, and services",
+                    "Search and connected experiences",
+                    "Address bar and search",
+                    "Search suggestions and filters",
+                    "Search filters"
+                  ]
+                },
+                "sources": [
+                  "Edge 159 in Windows Sandbox, build 26100, signed out: the switch writes omnibox.scope_search_enabled in the profile's Preferences file; a new profile has none, which means on",
+                  "Edge 159 in Windows Sandbox, build 26100, signed in with settings sync on: it does not sync. Turned on its page, then edited back while Edge was closed, the edit survived a launch in which sync put back three other preferences",
+                  "Not observed, from Microsoft's documentation: the SearchFiltersEnabled policy sets it"
+                ]
+              },
+              "description": "Whether the address bar offers filters, such as history or favorites, that limit its suggestions to one kind."
+            }
+          },
+          "type": "object",
+          "additionalProperties": false
+        },
         "addresses": {
           "properties": {
             "saveAndFill": {
@@ -148,6 +230,27 @@
               },
               "description": "Whether Edge offers to pay later, in installments, when you check out on shopping sites. While Edge syncs settings, settle cannot change it, because sync puts back the account's value and Edge greys out the switch; turning off \"Settings\" in Edge's sync settings lets settle change it."
             },
+            "newTabPage": {
+              "type": "boolean",
+              "markdownDescription": "Whether the new tab page shows sponsored links, and the other sites Edge suggests, among its quick links.",
+              "x-settle": {
+                "manual": {
+                  "uri": "edge://newtab",
+                  "steps": [
+                    "New tab page",
+                    "Page settings",
+                    "Show sponsored links"
+                  ]
+                },
+                "syncs": true,
+                "sources": [
+                  "Edge 159 in Windows Sandbox, build 26100, signed out: turning the switch off writes ntp.hide_default_top_sites true in the profile's Preferences file, along with a custom layout; a new profile has none, which means on. Edited to true alone while Edge was closed, it turned the switch off and removed the suggested links, sponsored ones included",
+                  "Edge 159 in Windows Sandbox, build 26100: signing in with settings sync on brought the account's value to a new profile, so it syncs",
+                  "Not observed, from Microsoft's documentation: the NewTabPageHideDefaultTopSites policy sets it"
+                ]
+              },
+              "description": "Whether the new tab page shows sponsored links, and the other sites Edge suggests, among its quick links."
+            },
             "rewards": {
               "type": "boolean",
               "markdownDescription": "Whether Edge shows Microsoft Rewards and earns points for searching and shopping.",
@@ -198,6 +301,28 @@
         "copilot": {
           "markdownDescription": "Copilot, Microsoft's AI assistant, in Edge.",
           "properties": {
+            "pageContentAccess": {
+              "type": "boolean",
+              "markdownDescription": "Whether Copilot in Edge may read the pages you visit to answer about them. While `showButton` is `false`, Edge greys out the switch for this, so if Edge also syncs its settings, settle may be unable to change it.",
+              "x-settle": {
+                "manual": {
+                  "uri": "edge://settings/ai",
+                  "steps": [
+                    "Settings",
+                    "Copilot and AI",
+                    "Copilot in Edge",
+                    "Allow Copilot to read context clues on the web"
+                  ]
+                },
+                "syncs": true,
+                "sources": [
+                  "Edge 159 in Windows Sandbox, build 26100, signed out: the switch writes browser.underside_chat_consent in the profile's Preferences file, 1 when turned on and 2 when turned off; a new profile has none, which means off. Edited while Edge was closed, 1 showed as on, and 2 and 0 as off. While its Copilot button is hidden, Edge greys out the switch but still shows the stored value",
+                  "Edge 159 in Windows Sandbox, build 26100, signed in with settings sync on: it syncs. Turned on its page, then edited back while Edge was closed, it was put back in the next launch",
+                  "Not observed, from Microsoft's documentation: the EdgeEntraCopilotPageContext and CopilotPageContext policies set it, in profiles signed in with a work or school account"
+                ]
+              },
+              "description": "Whether Copilot in Edge may read the pages you visit to answer about them. While `showButton` is `false`, Edge greys out the switch for this, so if Edge also syncs its settings, settle may be unable to change it."
+            },
             "showButton": {
               "type": "boolean",
               "markdownDescription": "Whether Edge shows the Copilot button in its toolbar.",
@@ -298,8 +423,33 @@
           "additionalProperties": false
         },
         "newTabPage": {
-          "markdownDescription": "The page Edge shows when you open a new tab.",
           "properties": {
+            "feed": {
+              "enum": [
+                false,
+                "compact",
+                "expanded"
+              ],
+              "markdownDescription": "Whether the new tab page shows its feed of news and ads: `false` for no feed, or a `compact` or `expanded` one.",
+              "x-settle": {
+                "manual": {
+                  "uri": "edge://newtab",
+                  "steps": [
+                    "New tab page",
+                    "Page settings",
+                    "Feed layout"
+                  ]
+                },
+                "syncs": true,
+                "sources": [
+                  "Edge 159 in Windows Sandbox, build 26100, signed out: \"Show feed\" turned off writes ntp.news_feed_display \"off\" and ntp.layout_mode 3 (custom) in the profile's Preferences file. Expanded writes \"always\" and 2, and \"peek\" is Compact. A new profile has neither, which shows a compact feed",
+                  "The same Edge, with both edited while it was closed: the page went by the feed's value only in layout 3. Without a layout and in layout 1 it showed a compact feed, in layout 2 an expanded one, and in layout 0 none, whatever the feed's value. Layout 3 alone changed nothing else on the page",
+                  "Edge 159 in Windows Sandbox, build 26100: signing in with settings sync on brought the account's value to a new profile, so it syncs",
+                  "Not observed, from Microsoft's documentation: the NewTabPageContentEnabled policy can only turn the feed off"
+                ]
+              },
+              "description": "Whether the new tab page shows its feed of news and ads: `false` for no feed, or a `compact` or `expanded` one."
+            },
             "preload": {
               "type": "boolean",
               "markdownDescription": "Whether Edge loads the new tab page in the background, so that a new tab opens faster.",
@@ -320,13 +470,62 @@
                 ]
               },
               "description": "Whether Edge loads the new tab page in the background, so that a new tab opens faster."
+            },
+            "quickLinks": {
+              "enum": [
+                false,
+                "oneRow",
+                "twoRows"
+              ],
+              "markdownDescription": "Whether the new tab page shows quick links to sites under its search box: `false` for none, or `oneRow` or `twoRows` of them.",
+              "x-settle": {
+                "manual": {
+                  "uri": "edge://newtab",
+                  "steps": [
+                    "New tab page",
+                    "Page settings",
+                    "Quick links"
+                  ]
+                },
+                "syncs": true,
+                "sources": [
+                  "Edge 159 in Windows Sandbox, build 26100, signed out: the switch writes ntp.quick_links_options in the profile's Preferences file, 0 when turned off and 1 when turned on, and the choice of rows writes 1 or 2; a new profile has none, which means one row. Edited to 0 alone while Edge was closed, it turned the switch off and removed the links",
+                  "Edge 159 in Windows Sandbox, build 26100: signing in with settings sync on brought the account's value to a new profile, so it syncs. An edit to it was put back in the next launch",
+                  "Not observed, from Microsoft's documentation: the NewTabPageQuickLinksEnabled policy can only turn them off"
+                ]
+              },
+              "description": "Whether the new tab page shows quick links to sites under its search box: `false` for none, or `oneRow` or `twoRows` of them."
             }
           },
+          "markdownDescription": "The page Edge shows when you open a new tab.",
           "type": "object",
           "additionalProperties": false
         },
         "passwords": {
           "properties": {
+            "autofill": {
+              "type": "boolean",
+              "markdownDescription": "Whether Edge fills in your saved passwords and passkeys. It also sets whether Edge signs in to sites automatically with them, which has no switch of its own.",
+              "x-settle": {
+                "manual": {
+                  "uri": "edge://settings/autofill/passwords/settings",
+                  "steps": [
+                    "Settings",
+                    "Passwords and autofill",
+                    "Microsoft Password Manager",
+                    "More settings",
+                    "Autofill passwords and passkeys"
+                  ]
+                },
+                "syncs": true,
+                "sources": [
+                  "Edge 159 in Windows Sandbox, build 26100, signed out: turning the switch off or on writes both credentials_enable_autofill_passwords and credentials_enable_autosignin in the profile's Preferences file; a new profile has neither, which means on. With only the first edited to false while Edge was closed, the switch showed off and Edge left the second on",
+                  "Edge 159 in Windows Sandbox, build 26100: signing in with settings sync on brought the account's values of both to a new profile, so they sync",
+                  "Not observed, from Microsoft's documentation, which does not name the switch: 3 (AutofillOff) in the PrimaryPasswordSetting policy stops Edge from filling in saved passwords, and its other values say whether to ask for a password first"
+                ]
+              },
+              "description": "Whether Edge fills in your saved passwords and passkeys. It also sets whether Edge signs in to sites automatically with them, which has no switch of its own."
+            },
             "offerToSave": {
               "type": "boolean",
               "markdownDescription": "Whether Edge offers to save the passwords and passkeys you enter on websites.",
@@ -556,6 +755,34 @@
             ]
           },
           "description": "Whether Edge suggests how to group your tabs, which sends their titles and addresses to Microsoft."
+        },
+        "windowsIntegration": {
+          "markdownDescription": "What Edge shares with Windows.",
+          "properties": {
+            "shareBrowsingData": {
+              "type": "boolean",
+              "markdownDescription": "Whether Edge shares your browsing data, such as favorites and history, with other Windows features, such as Search.",
+              "x-settle": {
+                "manual": {
+                  "uri": "edge://settings/profiles/localBrowserDataShare",
+                  "steps": [
+                    "Settings",
+                    "Profiles",
+                    "Share browsing data with other Windows features",
+                    "Share browsing data with other Windows features"
+                  ]
+                },
+                "sources": [
+                  "Edge 159 in Windows Sandbox, build 26100, signed out: the switch writes local_browser_data_share.enabled in the profile's Preferences file; a new profile has none, which means on. An edit made while Edge is closed survives its next launch",
+                  "Edge 159 in Windows Sandbox, build 26100, signed in with settings sync on: it does not sync. Turned on its page, then edited back while Edge was closed, the edit survived a launch in which sync put back three other preferences",
+                  "Not observed, from Microsoft's documentation: the LocalBrowserDataShareEnabled policy sets it, except in profiles signed in with a Microsoft account"
+                ]
+              },
+              "description": "Whether Edge shares your browsing data, such as favorites and history, with other Windows features, such as Search."
+            }
+          },
+          "type": "object",
+          "additionalProperties": false
         }
       },
       "type": "object",

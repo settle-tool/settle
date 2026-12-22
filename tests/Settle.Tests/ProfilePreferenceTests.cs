@@ -43,6 +43,9 @@ public class ProfilePreferenceTests
         new Pref("edge", "profile.ads.rewards", "edge_rewards.show", true, "ShowMicrosoftRewards"),
         new Pref("edge", "profile.tabOrganization", "edge_tab_services_enabled", true, "TabServicesEnabled"),
         new Pref("edge", "profile.newTabPage.preload", "ntp.enable_prerender", true, "NewTabPagePrerenderEnabled"),
+        new Pref("edge", "profile.windowsIntegration.shareBrowsingData", "local_browser_data_share.enabled", true, "LocalBrowserDataShareEnabled"),
+        new Pref("edge", "profile.addressBar.localSuggestions", "localsuggest.enabled", true, "LocalProvidersEnabled"),
+        new Pref("edge", "profile.addressBar.searchFilters", "omnibox.scope_search_enabled", true, "SearchFiltersEnabled"),
         new Pref("edge", "profile.ads.buyNowPayLater", "edge_wallet_bnpl_enabled", true, null),
     ];
 

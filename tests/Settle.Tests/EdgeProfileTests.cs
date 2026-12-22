@@ -4,8 +4,8 @@ using Settle.Windows;
 namespace Settle.Tests;
 
 /// <summary>
-/// Edge's profile preferences that are not a single boolean: copilot.showButton, which Edge keeps in two preferences, and
-/// siteSettings.protectedContentIds, a content setting whose number means on or off.
+/// Edge's profile preferences that are not a single boolean: copilot.showButton and passwords.autofill, which Edge keeps in two
+/// preferences each, and siteSettings.protectedContentIds and copilot.pageContentAccess, whose numbers mean on or off.
 /// </summary>
 public class EdgeProfileTests
 {
@@ -105,6 +105,79 @@ public class EdgeProfileTests
         Assert.Contains(copilot ? "\"show_discover_toolbar_button\":false" : "\"protected_media_identifier\":0", env.Files[Edge.Preferences()], StringComparison.Ordinal);
     }
 
+    static string AutofillPasswords(bool value) => $"\"passwords\": {{ \"autofill\": {$"{value}".ToLowerInvariant()} }}";
+
+    /// <summary>The switch writes auto sign-in along with autofill, and Edge does not correct one that differs.</summary>
+    [Fact]
+    public void AutofillPasswords_writes_both_preferences_as_the_switch_does_and_restore_removes_both()
+    {
+        var env = With(AutofillPasswords(false), """{"a":1}""");
+
+        Assert.Equal(ExitCodes.Success, With(AutofillPasswords(true), """{"credentials_enable_autosignin":false}""").Run("check", "b.json"));
+        Assert.Equal(ExitCodes.Incomplete, env.Run("check", "b.json"));
+        Assert.Equal(ExitCodes.Success, env.Run("apply", "b.json"));
+        Assert.Equal("""{"credentials_enable_autofill_passwords":false,"credentials_enable_autosignin":false,"a":1}""", env.Files[Edge.Preferences()]);
+        Assert.Equal(ExitCodes.Success, env.Run("check", "b.json"));
+        Assert.Equal(ExitCodes.Success, env.Run("restore"));
+        Assert.Equal("""{"a":1}""", env.Files[Edge.Preferences()]);
+    }
+
+    /// <summary>Of the policy's values, only 3 turns autofill off; the others say what to ask for before it.</summary>
+    [Theory]
+    [InlineData(0u, true)]
+    [InlineData(1u, true)]
+    [InlineData(2u, true)]
+    [InlineData(3u, false)]
+    internal void AutofillPasswords_conflicts_only_with_the_policy_that_turns_it_off(uint number, bool allowed)
+    {
+        var env = With(AutofillPasswords(true), "{}");
+        var policy = new RegistryValueName(RegistryRoot.LocalMachine, Edge.PolicyKey, "PrimaryPasswordSetting");
+        env.Registry.Set(policy, new DwordData(number));
+
+        Assert.Equal(allowed ? ExitCodes.Success : ExitCodes.Incomplete, env.Run("apply", "b.json"));
+        Assert.Equal(allowed ? "" : $"edge:profile.passwords.autofill: a policy keeps true from taking effect ({policy} is 3).", env.Stderr.ToString().Trim());
+    }
+
+    static string PageContentAccess(bool value) => $"\"copilot\": {{ \"pageContentAccess\": {$"{value}".ToLowerInvariant()} }}";
+
+    /// <summary>Edge stores nothing until the user chooses, which means off; the switch then writes 1 or 2.</summary>
+    [Theory]
+    [InlineData(false, "{}")]
+    [InlineData(false, """{"browser":{"underside_chat_consent":0}}""")]
+    [InlineData(false, """{"browser":{"underside_chat_consent":2}}""")]
+    [InlineData(true, """{"browser":{"underside_chat_consent":1}}""")]
+    public void PageContentAccess_reads_what_Edge_stores(bool value, string preferences)
+    {
+        Assert.Equal(ExitCodes.Success, With(PageContentAccess(value), preferences).Run("check", "b.json"));
+    }
+
+    [Fact]
+    public void PageContentAccess_writes_what_the_switch_writes_and_restores()
+    {
+        var env = With(PageContentAccess(false), """{"browser":{"underside_chat_consent":1}}""");
+        Assert.Equal(ExitCodes.Success, env.Run("apply", "b.json"));
+        Assert.Equal("""{"browser":{"underside_chat_consent":2}}""", env.Files[Edge.Preferences()]);
+        Assert.Equal(ExitCodes.Success, env.Run("restore"));
+        Assert.Equal("""{"browser":{"underside_chat_consent":1}}""", env.Files[Edge.Preferences()]);
+
+        env = With(PageContentAccess(true), "{}");
+        Assert.Equal(ExitCodes.Success, env.Run("apply", "b.json"));
+        Assert.Equal("""{"browser":{"underside_chat_consent":1}}""", env.Files[Edge.Preferences()]);
+    }
+
+    /// <summary>Both sync, and both have a switch on Edge's settings pages.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void While_Edge_syncs_settings_autofill_and_page_access_need_the_flags(bool autofill)
+    {
+        var env = With(autofill ? AutofillPasswords(false) : PageContentAccess(true), """{"account_info":[{}],"a":1}""");
+
+        Assert.Equal(ExitCodes.Incomplete, env.Run("apply", "b.json"));
+        Assert.Contains("--allow-uia and --allow-sync", env.Stderr.ToString(), StringComparison.Ordinal);
+        Assert.Equal("""{"account_info":[{}],"a":1}""", env.Files[Edge.Preferences()]);
+    }
+
     static string BuyNowPayLater(bool value) => $"\"ads\": {{ \"buyNowPayLater\": {$"{value}".ToLowerInvariant()} }}";
 
     const string Greyed =
@@ -165,9 +238,16 @@ public class EdgeProfileTests
     [InlineData("siteSettings.protectedContentIds", "ProtectedContentIdentifiersAllowed", false)]
     [InlineData("copilot.showButton", "Microsoft365CopilotChatIconEnabled", true)]
     [InlineData("copilot.showButton", "Microsoft365CopilotChatIconEnabled", false)]
+    [InlineData("copilot.pageContentAccess", "EdgeEntraCopilotPageContext", true)]
+    [InlineData("copilot.pageContentAccess", "CopilotPageContext", true)]
     internal void A_policy_conflicts_with_the_other_value(string key, string name, bool value)
     {
-        var settings = key == "copilot.showButton" ? CopilotButton(value) : ProtectedContentIds(value);
+        var settings = key switch
+        {
+            "copilot.showButton" => CopilotButton(value),
+            "copilot.pageContentAccess" => PageContentAccess(value),
+            _ => ProtectedContentIds(value),
+        };
         var env = With(settings, "{}");
         var policy = new RegistryValueName(RegistryRoot.LocalMachine, Edge.PolicyKey, name);
         var forced = value ? 0u : 1u;

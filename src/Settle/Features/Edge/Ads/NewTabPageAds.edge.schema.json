@@ -1,0 +1,30 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "edge",
+  "properties": {
+    "profile": {
+      "properties": {
+        "ads": {
+          "properties": {
+            "newTabPage": {
+              "type": "boolean",
+              "markdownDescription": "Whether the new tab page shows sponsored links, and the other sites Edge suggests, among its quick links.",
+              "x-settle": {
+                "manual": {
+                  "uri": "edge://newtab",
+                  "steps": ["New tab page", "Page settings", "Show sponsored links"]
+                },
+                "syncs": true,
+                "sources": [
+                  "Edge 159 in Windows Sandbox, build 26100, signed out: turning the switch off writes ntp.hide_default_top_sites true in the profile's Preferences file, along with a custom layout; a new profile has none, which means on. Edited to true alone while Edge was closed, it turned the switch off and removed the suggested links, sponsored ones included",
+                  "Edge 159 in Windows Sandbox, build 26100: signing in with settings sync on brought the account's value to a new profile, so it syncs",
+                  "Not observed, from Microsoft's documentation: the NewTabPageHideDefaultTopSites policy sets it"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

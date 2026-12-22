@@ -1030,7 +1030,18 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         new Stored("profile.tabOrganization", "false", "Preferences", "edge_tab_services_enabled"),
         new Stored("profile.copilot.showButton", "false", "Preferences", "browser.show_discover_toolbar_button"),
         new Stored("profile.newTabPage.preload", "false", "Preferences", "ntp.enable_prerender"),
-        new Stored("profile.siteSettings.protectedContentIds", "false", "Preferences", "profile.default_content_setting_values.protected_media_identifier", "0"));
+        new Stored("profile.siteSettings.protectedContentIds", "false", "Preferences", "profile.default_content_setting_values.protected_media_identifier", "0"),
+        new Stored("browser.addressBar.searchAndSiteSuggestions", "false", "Local State", "user_experience_metrics.reporting_keystrokes_omnibox_telemetry_enabled"),
+        new Stored("profile.windowsIntegration.shareBrowsingData", "false", "Preferences", "local_browser_data_share.enabled"),
+        new Stored("profile.passwords.autofill", "false", "Preferences", "credentials_enable_autofill_passwords"),
+        new Stored("profile.passwords.autofill", "false", "Preferences", "credentials_enable_autosignin"),
+        new Stored("profile.addressBar.localSuggestions", "false", "Preferences", "localsuggest.enabled"),
+        new Stored("profile.addressBar.searchFilters", "false", "Preferences", "omnibox.scope_search_enabled"),
+        new Stored("profile.copilot.pageContentAccess", "true", "Preferences", "browser.underside_chat_consent", "1"),
+        new Stored("profile.ads.newTabPage", "false", "Preferences", "ntp.hide_default_top_sites", "true"),
+        new Stored("profile.newTabPage.quickLinks", "false", "Preferences", "ntp.quick_links_options", "0"),
+        new Stored("profile.newTabPage.feed", "false", "Preferences", "ntp.news_feed_display", "\"off\""),
+        new Stored("profile.newTabPage.feed", "false", "Preferences", "ntp.layout_mode", "3"));
 
     /// <summary>
     /// --allow-browser-close against real Edge: settle never ends it while it shows a window, and ends it when it runs only in
@@ -1123,18 +1134,26 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         return value.GetRawText();
     }
 
-    /// <summary>The switches on Edge's pages that set a profile preference, other than Do Not Track, with what each stores.</summary>
-    static readonly (string Key, string Name, string On, string Off)[] Own =
+    /// <summary>
+    /// The switches on Edge's pages that set a profile preference, other than Do Not Track, with what each stores and shows in a new
+    /// profile. The Copilot ones are in this order because Edge greys out the first while the second is off.
+    /// </summary>
+    static readonly (string Key, string Name, string On, string Off, bool Stock)[] Own =
     [
-        ("profile.passwords.offerToSave", "credentials_enable_service", "true", "false"),
-        ("profile.navigationErrors.useWebService", "resolve_navigation_errors_use_web_service.enabled", "true", "false"),
-        ("profile.navigationErrors.suggestSimilarSites", "alternate_error_pages.enabled", "true", "false"),
-        ("profile.ads.shopping", "edge_shopping_assistant_enabled", "true", "false"),
-        ("profile.ads.rewards", "edge_rewards.show", "true", "false"),
-        ("profile.tabOrganization", "edge_tab_services_enabled", "true", "false"),
-        ("profile.copilot.showButton", "browser.show_discover_toolbar_button", "true", "false"),
-        ("profile.newTabPage.preload", "ntp.enable_prerender", "true", "false"),
-        ("profile.siteSettings.protectedContentIds", "profile.default_content_setting_values.protected_media_identifier", "1", "0"),
+        ("profile.passwords.offerToSave", "credentials_enable_service", "true", "false", true),
+        ("profile.navigationErrors.useWebService", "resolve_navigation_errors_use_web_service.enabled", "true", "false", true),
+        ("profile.navigationErrors.suggestSimilarSites", "alternate_error_pages.enabled", "true", "false", true),
+        ("profile.ads.shopping", "edge_shopping_assistant_enabled", "true", "false", true),
+        ("profile.ads.rewards", "edge_rewards.show", "true", "false", true),
+        ("profile.tabOrganization", "edge_tab_services_enabled", "true", "false", true),
+        ("profile.newTabPage.preload", "ntp.enable_prerender", "true", "false", true),
+        ("profile.siteSettings.protectedContentIds", "profile.default_content_setting_values.protected_media_identifier", "1", "0", true),
+        ("profile.windowsIntegration.shareBrowsingData", "local_browser_data_share.enabled", "true", "false", true),
+        ("profile.passwords.autofill", "credentials_enable_autofill_passwords", "true", "false", true),
+        ("profile.addressBar.localSuggestions", "localsuggest.enabled", "true", "false", true),
+        ("profile.addressBar.searchFilters", "omnibox.scope_search_enabled", "true", "false", true),
+        ("profile.copilot.pageContentAccess", "browser.underside_chat_consent", "1", "2", false),
+        ("profile.copilot.showButton", "browser.show_discover_toolbar_button", "true", "false", true),
     ];
 
     /// <summary>
@@ -1156,6 +1175,7 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         File.WriteAllText(localState, JsonText.Set(stateBefore, ["intl"], "{\"app_locale\":\"de\"}"));
         try
         {
+            // Each switch goes to the value a new profile does not have, then back in the opposite order (see Own).
             // Only turning Do Not Track on asks for confirmation. The switches are on several pages, all set in one launch.
             foreach (var on in new[] { true, false })
             {
@@ -1167,13 +1187,13 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
                 SyncedSwitch[] switches =
                 [
                     Switch("edge:profile.doNotTrack", on, "enable_do_not_track", on ? "true" : "false"),
-                    .. Own.Select(o => Switch($"edge:{o.Key}", !on, o.Name, on ? o.Off : o.On)),
+                    .. (on ? Own : Enumerable.Reverse(Own)).Select(o => Switch($"edge:{o.Key}", on != o.Stock, o.Name, on != o.Stock ? o.On : o.Off)),
                 ];
                 Env.ChromiumUi.SetSynced(BrowserPath("msedge"), "Default", switches);
                 StopBrowser("msedge"); // what Startup boost started
                 Assert.All(switches, s => Assert.Null(s.Error));
                 Assert.Equal(on, StoredDoNotTrack(preferences));
-                Assert.All(Own, o => Assert.Equal(on ? o.Off : o.On, StoredJson(preferences, o.Name)));
+                Assert.All(Own, o => Assert.Equal(on != o.Stock ? o.On : o.Off, StoredJson(preferences, o.Name)));
             }
             using var state = JsonDocument.Parse(File.ReadAllText(localState));
             Assert.Equal("de", state.RootElement.GetProperty("intl").GetProperty("app_locale").GetString());
@@ -1183,6 +1203,33 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
             StopBrowser("msedge");
             File.WriteAllText(preferences, before);
             File.WriteAllText(localState, stateBefore);
+        }
+    }
+
+    /// <summary>Edge greys out its switch for reading pages while its Copilot button is hidden, so settle cannot turn it and says why.</summary>
+    [DisposableFact]
+    [Trait("Browser", "Edge")]
+    public void Edge_synced_switch_greyed_out()
+    {
+        RefuseUnlessDisposable();
+        var userData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Microsoft\Edge\User Data");
+        var preferences = Path.Combine(userData, "Default", "Preferences");
+        StartBrowser("msedge", userData);
+        StopBrowser("msedge");
+        var before = File.ReadAllText(preferences);
+        var hidden = JsonText.Set(before, ["browser", "show_discover_toolbar_button"], "false");
+        File.WriteAllText(preferences, JsonText.Set(hidden, ["browser", "underside_chat_consent"], "1"));
+        try
+        {
+            var steps = ManualSteps.For(Catalog.All.Single(s => s.QualifiedKey == "edge:profile.copilot.pageContentAccess"), BoolValue.False);
+            var access = new SyncedSwitch(steps.Uri!, steps.Steps[^1], false, () => false);
+            Env.ChromiumUi.SetSynced(BrowserPath("msedge"), "Default", [access]);
+            Assert.Equal($"the browser greys out \"{steps.Steps[^1]}\"", access.Error?.Message);
+        }
+        finally
+        {
+            StopBrowser("msedge");
+            File.WriteAllText(preferences, before);
         }
     }
 

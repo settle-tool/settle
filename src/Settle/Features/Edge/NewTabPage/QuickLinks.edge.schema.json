@@ -1,0 +1,30 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "edge",
+  "properties": {
+    "profile": {
+      "properties": {
+        "newTabPage": {
+          "properties": {
+            "quickLinks": {
+              "enum": [false, "oneRow", "twoRows"],
+              "markdownDescription": "Whether the new tab page shows quick links to sites under its search box: `false` for none, or `oneRow` or `twoRows` of them.",
+              "x-settle": {
+                "manual": {
+                  "uri": "edge://newtab",
+                  "steps": ["New tab page", "Page settings", "Quick links"]
+                },
+                "syncs": true,
+                "sources": [
+                  "Edge 159 in Windows Sandbox, build 26100, signed out: the switch writes ntp.quick_links_options in the profile's Preferences file, 0 when turned off and 1 when turned on, and the choice of rows writes 1 or 2; a new profile has none, which means one row. Edited to 0 alone while Edge was closed, it turned the switch off and removed the links",
+                  "Edge 159 in Windows Sandbox, build 26100: signing in with settings sync on brought the account's value to a new profile, so it syncs. An edit to it was put back in the next launch",
+                  "Not observed, from Microsoft's documentation: the NewTabPageQuickLinksEnabled policy can only turn them off"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

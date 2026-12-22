@@ -22,7 +22,10 @@ public class EdgeBrowserWideTests
         new Pref("startupBoost", "startup_boost.enabled", "StartupBoostEnabled"),
         new Pref("smartScreen", "smartscreen.enabled", "SmartScreenEnabled"),
         new Pref("typoProtection", "typosquatting.enabled", "TyposquattingCheckerEnabled"),
+        new Pref("addressBar.searchAndSiteSuggestions", "user_experience_metrics.reporting_keystrokes_omnibox_telemetry_enabled", "SearchSuggestEnabled"),
     ];
+
+    static string Nested(string key, string json) => Enumerable.Reverse(key.Split('.')).Aggregate(json, (inner, name) => $"{{ \"{name}\": {inner} }}");
 
     static FakeEnvironment With(Pref p, string value, string localState)
     {
@@ -30,7 +33,7 @@ public class EdgeBrowserWideTests
         ChromiumTests.Install(env, Edge);
         env.Files[Edge.LocalState] = localState;
         env.Files[Edge.Preferences()] = "{}";
-        env.Files["b.json"] = $$"""{ "$schema": "{{Edge.Schema}}", "browser": { "{{p.Key}}": {{value}} } }""";
+        env.Files["b.json"] = $$"""{ "$schema": "{{Edge.Schema}}", "browser": {{Nested(p.Key, value)}} }""";
         return env;
     }
 
