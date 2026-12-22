@@ -166,6 +166,20 @@ public class SchemaTests
         Assert.Equal(["first", "second"], Sources(schema, "ads"));
     }
 
+    /// <summary>Fragments come in the order of their paths, so the one that describes the group may be any of them.</summary>
+    [Fact]
+    public void Merged_groups_keep_their_description_whichever_fragment_has_it()
+    {
+        const string leaf = """{ "type": "boolean", "markdownDescription": "d", "x-settle": { "manual": { "steps": ["s"] }, "sources": ["s"] } }""";
+        var plain = Fragment($$"""{ "ads": { "properties": { "start": {{leaf}} } } }""");
+        var described = Fragment($$"""{ "ads": { "markdownDescription": "Ads.", "properties": { "lockScreen": {{leaf}} } } }""");
+
+        foreach (var fragments in new[] { new[] { plain, described }, [described, plain] })
+            Assert.Equal("Ads.", (string?)SchemaAssembler.Assemble(FileType.WindowsUser, fragments)["properties"]!["ads"]!["markdownDescription"]);
+        Assert.Throws<InvalidDataException>(() => SchemaAssembler.Assemble(FileType.WindowsUser,
+            [described, Fragment($$"""{ "ads": { "markdownDescription": "Other.", "properties": { "start": {{leaf}} } } }""")]));
+    }
+
     static IEnumerable<string?> Sources(JsonObject schema, string group) =>
         schema["properties"]![group]!["x-settle"]!["sources"]!.AsArray().Select(s => (string?)s);
 

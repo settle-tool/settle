@@ -191,6 +191,7 @@
               "description": "Whether Edge finds coupons, compares prices, and offers cashback on shopping sites."
             }
           },
+          "markdownDescription": "Promotions of products, services, and content from Microsoft and its partners, by where they appear.",
           "type": "object",
           "additionalProperties": false
         },
@@ -292,6 +293,7 @@
               "description": "Whether Edge uses a web service to help when a page fails to load, which sends the page's address to Microsoft."
             }
           },
+          "markdownDescription": "What Edge does when a page cannot be loaded or found.",
           "type": "object",
           "additionalProperties": false
         },

@@ -607,6 +607,7 @@
           "additionalProperties": false
         }
       },
+      "markdownDescription": "Settings of the welcome screen and of the accounts that Windows services run as.",
       "type": "object",
       "additionalProperties": false
     },

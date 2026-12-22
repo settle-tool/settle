@@ -83,11 +83,22 @@ internal static class SchemaAssembler
             if (existing["properties"] is JsonObject existingProperties && definition["properties"] is JsonObject newProperties)
             {
                 Merge(existingProperties, newProperties, key + ".", source);
+                MergeDescription(existing, definition, key, source);
                 MergeSources(existing, definition);
             }
             else
                 throw new InvalidDataException($"{source}: '{key}' is already defined by another fragment.");
         }
+    }
+
+    /// <summary>Takes a group's description from whichever fragment has one. Two different ones are an error.</summary>
+    static void MergeDescription(JsonObject into, JsonObject from, string key, string source)
+    {
+        if ((string?)from["markdownDescription"] is not { } description)
+            return;
+        if ((string?)into["markdownDescription"] is { } existing && existing != description)
+            throw new InvalidDataException($"{source}: another fragment already describes '{key}' differently.");
+        into["markdownDescription"] = description;
     }
 
     /// <summary>Adds one fragment's sources for a group to those of the fragments before it.</summary>
