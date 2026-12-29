@@ -643,6 +643,36 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         }
     }
 
+    /// <summary>
+    /// The switches that settle can only turn in Settings. Windows Sandbox greys the first out, because Windows there is not
+    /// activated, and does not have the second's page, so there settle must say so and change nothing. Elsewhere, where Settings
+    /// has the switch, it goes both ways.
+    /// </summary>
+    [DisposableTheory]
+    [InlineData("lockScreen.backgroundOnSignInScreen", "greyed out")]
+    [InlineData("appPermissions.unpairedDevices", "did not show the toggle")]
+    public void Settings_toggle(string key, string sandboxSays)
+    {
+        RefuseUnlessDisposable();
+        var location = key.StartsWith("lockScreen", StringComparison.Ordinal) ? SettingsToggleTests.Hidden(Session.UserSid()) : SettingsToggleTests.Consent;
+        var stock = registry.Read(location);
+        output.WriteLine($"Stock {location.Name}: {stock?.ToString() ?? "absent"}");
+        string File(bool value) => WriteFile(RegistrySettingTests.Json(key, value ? "true" : "false"));
+        var on = Run("check", File(true)) == ExitCodes.Success;
+        var exitCode = Run("apply", "--allow-uia", File(!on));
+        output.WriteLine(lastStderr);
+        if (Environment.UserName == "WDAGUtilityAccount" || exitCode != ExitCodes.Success)
+        {
+            Assert.Equal(ExitCodes.Incomplete, exitCode);
+            Assert.Matches($"{(Environment.UserName == "WDAGUtilityAccount" ? sandboxSays : "greyed out|did not show the toggle")}", lastStderr);
+            Assert.Contains("Do it by hand", lastStderr, StringComparison.Ordinal);
+            Assert.Equal(stock, registry.Read(location));
+            return;
+        }
+        Assert.Equal(ExitCodes.Success, Run("restore", "--allow-uia"));
+        Assert.Equal(ExitCodes.Success, Run("check", File(on)));
+    }
+
     [DisposableFact]
     public void System_accounts_regional_format_from_its_stock_values()
     {

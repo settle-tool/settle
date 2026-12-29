@@ -153,6 +153,36 @@
       "type": "object",
       "additionalProperties": false
     },
+    "appPermissions": {
+      "markdownDescription": "What apps may use.",
+      "properties": {
+        "unpairedDevices": {
+          "type": "boolean",
+          "markdownDescription": "Whether apps may communicate with wireless devices that are not paired with your PC. settle changes this in the Settings app, so it needs `--allow-uia`.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:privacy-customdevices",
+              "steps": [
+                "Settings",
+                "Privacy & security",
+                "Other devices",
+                "Communicate with unpaired devices"
+              ],
+              "automationId": "SystemSettings_CapabilityAccess_BluetoothSync_UserGlobal_ToggleSwitch"
+            },
+            "sources": [
+              "A PC on build 26300, not a clean install: the switch sets Value (REG_SZ) under HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\bluetoothSync to Allow or Deny. It was Allow before",
+              "Windows Sandbox, build 26100, which hides the switch: a clean install stores nothing in HKCU, and the switch's settings handler says On. Writing Deny there does not change what the handler says, not even after the Capability Access Manager service restarts. The camera's switch, which the sandbox shows, stays On in Settings after the same write, while turning it Off in Settings works",
+              "Same sandbox: with LetAppsSyncWithDevices under HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\AppPrivacy, 1 locks the switch on, 2 locks it off, and 0 has no effect",
+              "Not observed: settle turning the switch. If another program wrote the value, Windows and the value disagree; settle then finds the switch in the wrong state and changes nothing"
+            ]
+          },
+          "description": "Whether apps may communicate with wireless devices that are not paired with your PC. settle changes this in the Settings app, so it needs `--allow-uia`."
+        }
+      },
+      "type": "object",
+      "additionalProperties": false
+    },
     "autoPlay": {
       "type": "boolean",
       "markdownDescription": "Whether AutoPlay runs when you insert media or connect a device.",
@@ -424,6 +454,29 @@
             ]
           },
           "description": "What the lock screen shows behind the time: pictures from Windows spotlight (`\"spotlight\"`), your picture (`\"picture\"`), or a slideshow (`\"slideshow\"`). settle does not choose the picture or the slideshow's folders; the ones chosen in Settings stay, and a slideshow needs them chosen there once.\n\nAs in Settings, choosing a slideshow also makes the PC lock when it is idle, and leaving it turns that off."
+        },
+        "backgroundOnSignInScreen": {
+          "type": "boolean",
+          "markdownDescription": "Whether the sign-in screen shows the lock screen's background too. settle changes this in the Settings app, so it needs `--allow-uia`.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:lockscreen",
+              "steps": [
+                "Settings",
+                "Personalization",
+                "Lock screen",
+                "Show the lock screen background picture on the sign-in screen"
+              ],
+              "automationId": "SystemSettings_Personalize_LogonScreenBackgroundUseColor_ToggleSwitch"
+            },
+            "sources": [
+              "A PC on build 26300, not a clean install: the switch sets HideLogonBackgroundImage (REG_DWORD) under HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\SystemProtectedUserData\\<SID>\\AnyoneRead\\LockScreen to 1 for off and 0 for on. It was absent before, showing On. Everyone may read the key; only SYSTEM and the built-in Administrator account may write it",
+              "Windows Sandbox, build 26100: the switch is there with this automation ID, greyed out because Windows is not activated. A write to the value by an elevated administrator was denied",
+              "Same sandbox: NoChangingLockScreen = 1 under HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\Personalization, or DisableLogonBackgroundImage = 1 under HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\System, makes the switch's settings handler say it does not apply. Microsoft documents the second as showing a plain background on the sign-in screen",
+              "Not observed: settle turning the switch, because no test environment at hand has an activated Windows"
+            ]
+          },
+          "description": "Whether the sign-in screen shows the lock screen's background too. settle changes this in the Settings app, so it needs `--allow-uia`."
         }
       },
       "type": "object",

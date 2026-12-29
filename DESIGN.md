@@ -195,6 +195,8 @@ Start keeps its pins in `start2.bin`, which Windows encrypts, so settle asks the
 
 **The lock screen.** `lockScreen.background` is `"spotlight"`, `"picture"`, or `"slideshow"`; the original notes need only the second, and the maintainer chose to offer all three. settle writes what Settings writes, including the copy that the sign-in screen has of two values under `HKLM\...\LogonUI\Creative`, which the account itself may write, because nothing makes that copy after a direct write. It never chooses the picture or the slideshow's folders, so where none were ever chosen, `"slideshow"` cannot take effect, and the message says to choose it in Settings once. Choosing a slideshow also makes an idle PC lock, as in Settings, and leaving it turns that off; whether the user had set that otherwise is outside what restore promises. `ads.lockScreen: false` with `"spotlight"` in the same file is invalid, because Windows spotlight always shows its facts and tips. Rationale: a file should say what the user will see.
 
+**Switches that only Settings can turn.** `lockScreen.backgroundOnSignInScreen` and `appPermissions.unpairedDevices` are `uia` in both directions, though check reads both from the registry. Only SYSTEM may write the first. The second looked like a plain value, but Windows' permission service only records its choice there and ignores what other programs write, as Windows Sandbox showed with the camera's switch, so a direct write would make check report a change that never happened. Neither has been seen working end to end: the sandbox greys out the first, because Windows there is not activated, and hides the second.
+
 **Search's suggested results.** `search.web` and `search.microsoftStore` are the "Web Searches" and "Microsoft Store" switches under "Show suggested search results". They are not in the original notes; the maintainer asked for them. Both are under `search`, not `ads`. Rationale: each is a source of answers to what the user typed, like the account switches beside them, while an ad appears without being asked for. A build without the switches is recognized as for `start.allAppsView`, by what Windows registers for the Settings app. No value can take effect there, not even `false`, because an earlier Search may show those results with no switch to stop it; that is untested, because both builds at hand have the switches.
 
 ## Browsers
@@ -420,11 +422,7 @@ Draft key names for the settings in `docs/notes/` that settle does not implement
     "welcomeExperience": false
   },
   "clipboard": { "suggestedActions": false },
-  "lockScreen": {
-    "backgroundOnSignInScreen": false
-  },
-  "activityHistory": { "storeOnDevice": false },
-  "appPermissions": { "unpairedDevices": false }
+  "activityHistory": { "storeOnDevice": false }
 }
 ```
 
@@ -436,14 +434,12 @@ Notes on the drafts:
 
 To verify when implementing (current beliefs, not findings):
 
-- Scope: the lock screen background on the sign-in screen.
 - Overlap: turning off Edge's startup boost also removed Edge's startup entry, which `windows-user` `startupApps.microsoftEdge` turns off.
 - Edge's Windows startup entry has a hashed value name, so it must be found by prefix.
 - `ads.startPins`, implemented: when and how often Windows downloads the placeholder list again, which the offline sandbox could not show; and whether Start's own menu, opened through UIA on a real desktop, removes a placeholder pin for good, which the sandbox could not show because Start opens only with focus there.
 
 Findings for settings not implemented yet:
 
-- `lockScreen.backgroundOnSignInScreen` is not direct. In Windows Sandbox (build 26100), the toggle's value is `HideLogonBackgroundImage` in the account's `AnyoneRead\LockScreen` key under `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\SystemProtectedUserData`, and an elevated write there was denied. The toggle's ID is `SystemSettings_Personalize_LogonScreenBackgroundUseColor_ToggleSwitch`; the sandbox greys it out, so flipping it is untested.
 
 ### Triage results
 
@@ -485,7 +481,8 @@ Feature defaults, from build 26100's package manifests: Print and Document Servi
 | `feedback.frequency` | Yes | `Siuf\Rules` `NumberOfSIUFInPeriod` and `PeriodInNanoSeconds`; never is 0 without a period, automatic is both absent | Direct |
 | `activityHistory.storeOnDevice` | Build 26300 registers it, in `Windows.Data.Activities.dll`; the sandbox has no Activity history page | Not found: the handler names no registry value | Unknown |
 | `search.*` | Yes | `SearchSettings` `IsMSACloudSearchEnabled`, `IsAADCloudSearchEnabled`, `IsDeviceSearchHistoryEnabled`, `IsWebSuggestionsEnabled`, `IsStoreSuggestionsEnabled`; absent | Direct |
-| `appPermissions.unpairedDevices` | Build 26300 registers it; the sandbox has no Other devices page | Not observed; likely `CapabilityAccessManager\ConsentStore\bluetoothSync` `Value` (`Allow` on build 26300) | Likely direct |
+| `appPermissions.unpairedDevices` | Build 26300; the sandbox has no Other devices page | `CapabilityAccessManager\ConsentStore\bluetoothSync` `Value`: `Allow` or `Deny`; absent. Windows ignores a direct write | UIA |
+| `lockScreen.backgroundOnSignInScreen` | Yes, but greyed out in the sandbox | `HKLM\...\SystemProtectedUserData\<SID>\AnyoneRead\LockScreen` `HideLogonBackgroundImage`, which only SYSTEM may write; absent | UIA |
 | `fileExplorer.*` | Yes | `Explorer\Advanced` `LaunchTo` (1 This PC, absent Home); `Explorer` `ShowRecent`, `ShowFrequent`, `ShowCloudFilesInQuickAccess`; absent | Direct |
 | `inputLanguageHotkeys` | Yes | `Keyboard Layout\Toggle`, as for the system accounts; absent | Direct |
 

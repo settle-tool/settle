@@ -1,0 +1,28 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "windows-user",
+  "properties": {
+    "appPermissions": {
+      "markdownDescription": "What apps may use.",
+      "properties": {
+        "unpairedDevices": {
+          "type": "boolean",
+          "markdownDescription": "Whether apps may communicate with wireless devices that are not paired with your PC. settle changes this in the Settings app, so it needs `--allow-uia`.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:privacy-customdevices",
+              "steps": ["Settings", "Privacy & security", "Other devices", "Communicate with unpaired devices"],
+              "automationId": "SystemSettings_CapabilityAccess_BluetoothSync_UserGlobal_ToggleSwitch"
+            },
+            "sources": [
+              "A PC on build 26300, not a clean install: the switch sets Value (REG_SZ) under HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\bluetoothSync to Allow or Deny. It was Allow before",
+              "Windows Sandbox, build 26100, which hides the switch: a clean install stores nothing in HKCU, and the switch's settings handler says On. Writing Deny there does not change what the handler says, not even after the Capability Access Manager service restarts. The camera's switch, which the sandbox shows, stays On in Settings after the same write, while turning it Off in Settings works",
+              "Same sandbox: with LetAppsSyncWithDevices under HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\AppPrivacy, 1 locks the switch on, 2 locks it off, and 0 has no effect",
+              "Not observed: settle turning the switch. If another program wrote the value, Windows and the value disagree; settle then finds the switch in the wrong state and changes nothing"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -34,7 +34,8 @@
   "startupApps": { "microsoftEdge": false },
   "feedback": { "frequency": "never" },
   "gameBar": { "openWithController": false },
-  "lockScreen": { "background": "picture" },
+  "lockScreen": { "background": "picture", "backgroundOnSignInScreen": false },
+  "appPermissions": { "unpairedDevices": false },
   "windowsSecurity": { "accountProtectionNotifications": false },
   "search": {
     "microsoftAccountContent": false,
