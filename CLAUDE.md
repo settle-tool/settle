@@ -24,6 +24,8 @@ Don't adopt Microsoft DSC conventions beyond get/test/set unless explicitly agre
 
 Never run `settle apply`, `settle restore`, or any test that changes settings on the host machine. Use Windows Sandbox or a VM.
 
+One exception, for research only: when the host is itself a VM and the maintainer has just taken a checkpoint of it, they may run a script there that flips settings in Windows' own UI, records what changed, and puts them back. DESIGN.md ("Observing settings on the PC itself") has the rules. It never covers settle's own apply, restore, or tests.
+
 Never commit raw research artifacts: Process Monitor captures, registry exports, screenshots, logs, or settle state files. Record findings as short summaries in `x-settle` sources.
 
 Everything committed must be publishable. That means no usernames, machine names, SIDs, personal paths, or email addresses in code, docs, test data, or verification records. The one exception is the maintainer's name in LICENSE. Git commit metadata (author name and GitHub no-reply email) is public by nature and outside this rule.
