@@ -29,7 +29,9 @@
   "search": {
     "microsoftAccountContent": false,
     "workOrSchoolContent": false,
-    "deviceHistory": false
+    "deviceHistory": false,
+    "web": false,
+    "microsoftStore": false
   },
   "fileExplorer": {
     "openTo": "thisPc",

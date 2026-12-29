@@ -172,6 +172,12 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
     {
         RefuseUnlessDisposable();
         var rows = RegistrySettingTests.Written.Select(r => r.Data).Where(r => r.Item1 == key).ToList();
+        if (RegistrySettingTests.Registrations.TryGetValue(key, out var registration) && !registry.KeyExists(RegistryRoot.LocalMachine, registration))
+        {
+            Assert.Equal(ExitCodes.Incomplete, Run("apply", WriteFile(RegistrySettingTests.Json(key, rows[0].Item2))));
+            Assert.Contains("this PC does not have the feature", lastStderr, StringComparison.Ordinal);
+            return;
+        }
         var names = rows.SelectMany(r => RegistrySettingTests.Parse(r.Item3).Select(p => p.Name)).Distinct().ToList();
         var stock = names.Select(registry.Read).ToList();
         output.WriteLine($"Stock: {string.Join("; ", names.Zip(stock, (n, d) => $"{n} {d?.ToString() ?? "absent"}"))}");

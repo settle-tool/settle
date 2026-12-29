@@ -458,7 +458,10 @@
       "x-settle": {
         "sources": [
           "Windows Sandbox, build 26100: the toggles set IsMSACloudSearchEnabled (Microsoft account), IsAADCloudSearchEnabled (Work or School account), and IsDeviceSearchHistoryEnabled (Search history) under HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\SearchSettings (REG_DWORD) to 0 or 1, and show On when a value is missing, as on a clean install. No process reads the values again when another program writes them; Search reads them when it searches",
-          "Same setup: HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\Windows Search AllowCloudSearch = 0 turns both account toggles off and greys them out. 1 greys out the Work or School toggle showing On, and leaves the Microsoft account toggle alone. Search history follows no policy tried: DisableSearchBoxSuggestions, DisableSearchHistory (HKCU Explorer policies and HKLM), and AllowSearchHistory = 0"
+          "Same setup: HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\Windows Search AllowCloudSearch = 0 turns both account toggles off and greys them out. 1 greys out the Work or School toggle showing On, and leaves the Microsoft account toggle alone. Search history follows no policy tried: DisableSearchBoxSuggestions, DisableSearchHistory (HKCU Explorer policies and HKLM), and AllowSearchHistory = 0",
+          "Same setup: \"Web Searches\" and \"Microsoft Store\", under \"Show suggested search results\", set IsWebSuggestionsEnabled and IsStoreSuggestionsEnabled in the same key to 0 or 1, and show On when a value is missing, as on a clean install. Deleting a value turns its switch On again. Process Monitor: no process reads the values when another program writes them; SearchHost.exe reads both when it searches. What the results then show was not seen. Build 26300 stores them the same way",
+          "Same setup: HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\Windows Search ConnectedSearchUseWeb = 0 turns Web Searches off and greys it out, and leaves Microsoft Store alone; 1 leaves both alone. DisableWebSearch = 1 and EnableDynamicContentInWSB = 0 there, and DisableSearchBoxSuggestions = 1 (HKCU Explorer policies), change neither switch",
+          "Builds 26100 and 26300 register the two switches under HKLM\\SOFTWARE\\Microsoft\\SystemSettings\\SettingId, as SystemSettings_Search_WebSuggestions and SystemSettings_Search_StoreSuggestions. No build without them was at hand"
         ]
       },
       "properties": {
@@ -496,6 +499,42 @@
             }
           },
           "description": "Whether Search includes content from your Microsoft account, such as OneDrive and Outlook."
+        },
+        "microsoftStore": {
+          "type": "boolean",
+          "markdownDescription": "Whether Search includes results from the Microsoft Store, such as apps that are not installed.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:search",
+              "steps": [
+                "Settings",
+                "Privacy & security",
+                "Search",
+                "Show suggested search results",
+                "Microsoft Store"
+              ],
+              "automationId": "SystemSettings_Search_StoreSuggestions_ToggleSwitch"
+            }
+          },
+          "description": "Whether Search includes results from the Microsoft Store, such as apps that are not installed."
+        },
+        "web": {
+          "type": "boolean",
+          "markdownDescription": "Whether Search includes results from the web.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:search",
+              "steps": [
+                "Settings",
+                "Privacy & security",
+                "Search",
+                "Show suggested search results",
+                "Web Searches"
+              ],
+              "automationId": "SystemSettings_Search_WebSuggestions_ToggleSwitch"
+            }
+          },
+          "description": "Whether Search includes results from the web."
         },
         "workOrSchoolContent": {
           "type": "boolean",

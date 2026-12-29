@@ -15,6 +15,13 @@ public class RegistrySettingTests
     const string LockScreenToasts = "PushNotifications LockScreenToastEnabled";
     const string Siuf = @"HKCU\Software\Microsoft\Siuf\Rules ";
 
+    /// <summary>The settings only some builds have, and the HKLM key where those register the setting for the Settings app.</summary>
+    internal static readonly IReadOnlyDictionary<string, string> Registrations = new Dictionary<string, string>
+    {
+        ["search.web"] = @"SOFTWARE\Microsoft\SystemSettings\SettingId\SystemSettings_Search_WebSuggestions",
+        ["search.microsoftStore"] = @"SOFTWARE\Microsoft\SystemSettings\SettingId\SystemSettings_Search_StoreSuggestions",
+    };
+
     /// <summary>Each value, and what Windows stores for it, which is what settle writes.</summary>
     public static TheoryData<string, string, string> Written => new()
     {
@@ -38,6 +45,10 @@ public class RegistrySettingTests
         { "search.workOrSchoolContent", "false", "SearchSettings IsAADCloudSearchEnabled=0" },
         { "search.deviceHistory", "true", "SearchSettings IsDeviceSearchHistoryEnabled=1" },
         { "search.deviceHistory", "false", "SearchSettings IsDeviceSearchHistoryEnabled=0" },
+        { "search.web", "true", "SearchSettings IsWebSuggestionsEnabled=1" },
+        { "search.web", "false", "SearchSettings IsWebSuggestionsEnabled=0" },
+        { "search.microsoftStore", "true", "SearchSettings IsStoreSuggestionsEnabled=1" },
+        { "search.microsoftStore", "false", "SearchSettings IsStoreSuggestionsEnabled=0" },
         { "fileExplorer.recentFiles", "true", "Explorer ShowRecent=1" },
         { "fileExplorer.recentFiles", "false", "Explorer ShowRecent=0" },
         { "fileExplorer.frequentFolders", "true", "Explorer ShowFrequent=1" },
@@ -67,6 +78,8 @@ public class RegistrySettingTests
         { "search.microsoftAccountContent", "true" },
         { "search.workOrSchoolContent", "true" },
         { "search.deviceHistory", "true" },
+        { "search.web", "true" },
+        { "search.microsoftStore", "true" },
         { "fileExplorer.recentFiles", "true" },
         { "fileExplorer.frequentFolders", "true" },
         { "fileExplorer.accountFiles", "true" },
@@ -95,6 +108,8 @@ public class RegistrySettingTests
         { "notifications.onLockScreen", $"{Toasts}=1, {LockScreenToasts}=1" },
         { "notifications.remindersAndVoipCallsOnLockScreen", $"{CriticalToasts}=1" },
         { "fileExplorer.openTo", @"Explorer\Advanced LaunchTo=3" },
+        { "search.web", "SearchSettings IsWebSuggestionsEnabled=2" },
+        { "search.microsoftStore", "SearchSettings IsStoreSuggestionsEnabled=2" },
         { "shareAcrossDevices", "CDP RomeSdkChannelUserAuthzPolicy=0, CDP CdpSessionUserAuthzPolicy=2" },
         { "shareAcrossDevices", "CDP CdpSessionUserAuthzPolicy=0" },
         { "shareAcrossDevices", "CDP RomeSdkChannelUserAuthzPolicy=3" },
@@ -126,6 +141,7 @@ public class RegistrySettingTests
         { "search.microsoftAccountContent", $"{SearchPolicy}AllowCloudSearch=0", "false" },
         { "search.workOrSchoolContent", $"{SearchPolicy}AllowCloudSearch=0", "false" },
         { "search.workOrSchoolContent", $"{SearchPolicy}AllowCloudSearch=1", "true" },
+        { "search.web", $"{SearchPolicy}ConnectedSearchUseWeb=0", "false" },
         { "notifications.onLockScreen", $"HKLM\\{PushPolicy}NoToastApplicationNotificationOnLockScreen=1", "false" },
         { "notifications.onLockScreen", $"HKCU\\{PushPolicy}NoToastApplicationNotificationOnLockScreen=1", "false" },
         { "notifications.onLockScreen", $"HKCU\\{PushPolicy}NoToastApplicationNotification=1", "false" },
@@ -144,6 +160,8 @@ public class RegistrySettingTests
         { "feedback.frequency", @"HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection DoNotShowFeedbackNotifications=0" },
         { "feedback.frequency", @"HKCU\Software\Policies\Microsoft\Windows\DataCollection DoNotShowFeedbackNotifications=1" },
         { "search.microsoftAccountContent", $"{SearchPolicy}AllowCloudSearch=1" },
+        { "search.web", $"{SearchPolicy}ConnectedSearchUseWeb=1" },
+        { "search.microsoftStore", $"{SearchPolicy}ConnectedSearchUseWeb=0" },
         { "notifications.onLockScreen", $"HKLM\\{PushPolicy}NoToastApplicationNotificationOnLockScreen=0" },
         { "notifications.remindersAndVoipCallsOnLockScreen", $"HKLM\\{PushPolicy}NoToastApplicationNotificationOnLockScreen=1" },
         { "fileExplorer.accountFiles", $"HKLM\\{ExplorerPolicy}DisableGraphRecentItems=0" },
@@ -264,13 +282,30 @@ public class RegistrySettingTests
         Assert.Empty(env.Registry.Changes);
     }
 
+    /// <summary>A build before these switches may still show the results, so not even false holds there.</summary>
+    [Theory]
+    [InlineData("search.web", "true")]
+    [InlineData("search.web", "false")]
+    [InlineData("search.microsoftStore", "true")]
+    [InlineData("search.microsoftStore", "false")]
+    public void A_build_without_the_switch_cannot_take_a_value(string key, string value)
+    {
+        var env = With(key, value, "", registered: false);
+
+        Assert.Equal(ExitCodes.Incomplete, env.Run("apply", "u.json"));
+        Assert.Contains($"windows-user:{key}: this PC does not have the feature", env.Stderr.ToString(), StringComparison.Ordinal);
+        Assert.Empty(env.Registry.Changes);
+    }
+
     /// <summary>A state of the same key that stores another value.</summary>
     static string Other(string key, string value) =>
         Written.Select(r => r.Data).First(r => r.Item1 == key && r.Item2 != value).Item3;
 
-    internal static FakeEnvironment With(string key, string value, string state)
+    internal static FakeEnvironment With(string key, string value, string state, bool registered = true)
     {
         var env = new FakeEnvironment();
+        if (registered && Registrations.TryGetValue(key, out var registration))
+            env.Registry.AddKey(RegistryRoot.LocalMachine, registration);
         foreach (var (name, data) in Parse(state))
         {
             if (data is not null)
