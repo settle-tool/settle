@@ -55,7 +55,7 @@ Machine and user scopes stay separate because the main use case is several Windo
 
 Schema URLs carry a version (for example `.../schemas/windows-user/v1.json`). Schemas live under `/schemas/` so the rest of the site stays free, for example for a documentation page per file type at `/windows-user/`. Versions are numbers, not dates: a version already guarantees a URL is never reused, and adding keys keeps `v1` current for years, so a year would read as stale. Adding keys is a non-breaking change. Renaming or removing keys is breaking. Because unknown keys are errors, an older settle will reject a file that uses a newer key, so that error message must say a newer version of settle may support the key.
 
-Example user file (`docs/examples/` has a file of each type with every key settle implements, and the [appendix](#appendix-draft-settings-for-the-original-notes) drafts the rest of the original notes):
+Example user file (`docs/examples/` has a file of each type with every key settle implements, and [Unsupported settings](#unsupported-settings) lists the rest of the original notes):
 
 ```json
 {
@@ -375,13 +375,13 @@ Milestones are ordered by risk, not by file type and write path. Edge and Chrome
 
 ### From here to the original notes
 
-Steps 1 to 10 and 14 to 16 are done; of steps 11, 12, and 13, only the keys still drafted in the [appendix](#appendix-draft-settings-for-the-original-notes) are left; where they are stored was observed on the maintainer's PC (see [Testing and verification](#testing-and-verification)). Steps 1 to 8 proved each mechanism with 14 of the settings in the original notes, now in `docs/examples/`; the steps below cover the rest. With the mechanisms known, they are ordered by how soon settle becomes useful, and the settings with the most unknowns come last.
+All 16 steps are done, so no key is still drafted: each is in `docs/examples/` or under [Unsupported settings](#unsupported-settings). What is left is the proof described below. Steps 1 to 8 proved each mechanism with 14 of the settings in the original notes, now in `docs/examples/`; the steps below cover the rest. With the mechanisms known, they are ordered by how soon settle becomes useful, and the settings with the most unknowns come last.
 
 The goal is that every line in `docs/notes/` is one of: applied by settle, listed by settle with manual steps, recorded as unsupported with the reason, or a one-off action. The proof is the maintainer applying their own files on a real PC, with nothing left over except manual settings.
 
 9. **Triage.** One light pass over every drafted key on the current build and browser versions: does the setting still exist, can its value be read without the UI, and which write path looks likely? Keys for settings that are gone or unreadable leave the appendix and join the list of unsupported settings. Full evidence (Process Monitor, policies, `automationId`) waits for the step that implements the setting. Rationale: the notes are older than the current builds, and finding out late that a group is gone wastes its design. Results: [Triage results](#triage-results) and [Unsupported settings](#unsupported-settings).
 10. **Usable early.** CI keeps the published binaries as downloadable artifacts and can be started by hand on any branch. `docs/examples/` starts with one file per file type, holding only implemented keys; a test validates them, and every later step adds its keys, moving them out of the appendix's drafts. From here on, each step leaves something the maintainer can run.
-11. **`windows-user` toggles.** `ads`, `notifications`, `clipboard`, `start`, `taskbar.search` and `taskbar.taskView`, `shareAcrossDevices`, `gameBar`, `feedback`, `activityHistory`, `search`, `appPermissions`, and `fileExplorer`. Triage found most of them to be plain registry values. Windows Sandbox hides the controls for `ads` (except `ads.start`), `clipboard`, `gameBar`, `activityHistory`, and `appPermissions`, so finding where those are stored comes first, outside the sandbox; any that turns out unreadable joins the unsupported settings. The first one that needs it adds the Explorer restart, because `--allow-explorer-restart` is accepted today but does nothing, and the report that a restart or sign-out is needed. None of the keys Windows Sandbox shows needs either (build 26100): Explorer, Start's host, and the Connected Devices Platform service read their values again as soon as another program writes them, and the rest are read when next used. `ads.startPins` and `start.allAppsView`, added later, are the exceptions: Start's host reads them only when it starts, so settle ends the host, which closes Start if it is open and needs no flag.
+11. **`windows-user` toggles.** `ads`, `notifications`, `start`, `taskbar.search` and `taskbar.taskView`, `shareAcrossDevices`, `gameBar`, `feedback`, `search`, `appPermissions`, and `fileExplorer`. Triage found most of them to be plain registry values. Windows Sandbox hides the controls for `ads` (except `ads.start`), `gameBar`, and `appPermissions`, so finding where those are stored comes first, outside the sandbox; any that turns out unreadable joins the unsupported settings. The first one that needs it adds the Explorer restart, because `--allow-explorer-restart` is accepted today but does nothing, and the report that a restart or sign-out is needed. None of the keys Windows Sandbox shows needs either (build 26100): Explorer, Start's host, and the Connected Devices Platform service read their values again as soon as another program writes them, and the rest are read when next used. `ads.startPins` and `start.allAppsView`, added later, are the exceptions: Start's host reads them only when it starts, so settle ends the host, which closes Start if it is open and needs no flag.
 12. **The rest of `windows-user`.** `inputLanguageHotkeys`, the second batch, together with `systemAccounts.inputLanguageHotkeys`; `startupApps.microsoftEdge`, found by prefix, whose startup entry Edge's own startup boost switch also adds and removes; `windowsSecurity.accountProtectionNotifications`, which is per user; `lockScreen`, which is not direct, and whose background choice Windows Sandbox greys out because Windows there is not activated; and `start.pins`, read through the shell's context menu, unpinned through UIA in Explorer, and pinned directly where the app is packaged.
 13. **The rest of `windows-machine`.** `optionalFeatures` and `windowsFeatures`, which share one mechanism for adding and removing Windows components and report when a restart is needed; then `windowsSecurity`, whose two Defender switches go through Defender's WMI class. Windows Sandbox has no Windows Security app, so its notification switches were observed on the maintainer's PC. Removing a component is direct, but adding it again may need a download, so restore is designed here too. Last, `newUserAccounts.regionalFormat`, which reuses the system accounts' code on the Default profile's hive and is tested by creating an account and signing in to it.
 14. **Chrome.** Browser-wide settings, then the profile's ordinary preferences, then whatever is integrity-protected. Chrome comes before Edge because direct edits work while it syncs.
@@ -408,23 +408,9 @@ MIT license for the whole repository, including schema fragments, manual steps, 
 | Greyed out switches | Edge greys out the switch for `copilot.pageContentAccess` while its Copilot button is hidden. If sync puts back another value then, settle cannot turn the switch and says so. It could show the button for that launch and hide it again, as [Batching](#settings-implementation) foresees for a parent and its children, at the cost of writing a setting that the file may not name and must get back even after a crash. Leaning toward leaving it to the user until it comes up |
 | Unset as a file value | Whether a file may ask for a setting's stored value to be absent (leading spelling: `null`), reversing "No `default` value" for settings whose storage can be absent. `check` can verify absence, and restore already writes it. Caveats: absent is not stock (a clean install stores `DisableAutoplay = 0`, while turning the toggle on deletes it), some settings may fall back to values that vary by region or rollout, and `null` reads close to a missing key, which means don't touch |
 
-## Appendix: draft settings for the original notes
+## Appendix: settings from the original notes
 
-Draft key names for the settings in `docs/notes/` that settle does not implement yet, following [Settings file shape](#settings-file-shape). Each step moves the keys it implements from here to `docs/examples/`, so the drafts and the examples together cover the notes. Rationale: each key's value has one home, and the examples' home is tested.
-
-**windows-user**
-
-```json
-{
-  "$schema": "https://settle-tool.github.io/schemas/windows-user/v1.json",
-  "ads": {
-    "search": false,
-    "welcomeExperience": false
-  },
-  "clipboard": { "suggestedActions": false },
-  "activityHistory": { "storeOnDevice": false }
-}
-```
+The settings in `docs/notes/` were drafted here as keys, following [Settings file shape](#settings-file-shape), until a step implemented each one and moved it to `docs/examples/`, or found it gone and moved it to [Unsupported settings](#unsupported-settings). No draft is left; what was found on the way stays here. Rationale: each key's value has one home, and the examples' home is tested.
 
 Notes on the drafts:
 
@@ -437,9 +423,6 @@ To verify when implementing (current beliefs, not findings):
 - Overlap: turning off Edge's startup boost also removed Edge's startup entry, which `windows-user` `startupApps.microsoftEdge` turns off.
 - Edge's Windows startup entry has a hashed value name, so it must be found by prefix.
 - `ads.startPins`, implemented: when and how often Windows downloads the placeholder list again, which the offline sandbox could not show; and whether Start's own menu, opened through UIA on a real desktop, removes a placeholder pin for good, which the sandbox could not show because Start opens only with focus there.
-
-Findings for settings not implemented yet:
-
 
 ### Triage results
 
@@ -466,10 +449,8 @@ Feature defaults, from build 26100's package manifests: Print and Document Servi
 | `ads.tips` | Build 26300; the sandbox hides it | `ContentDeliveryManager` `SubscribedContent-338389Enabled`; stock 1 | Direct |
 | `ads.finishSetup` | Build 26300; the sandbox hides it | `UserProfileEngagement` `ScoobeSystemSettingEnabled`; absent | Direct |
 | `ads.lockScreen` | Build 26300; the sandbox hides it | `ContentDeliveryManager` `RotatingLockScreenOverlayEnabled` and `SubscribedContent-338387Enabled`, the first with a copy for the sign-in screen; stock 1 and absent | Direct |
-| `ads.search`, `ads.welcomeExperience` | Build 26300 registers the first (`Search_DynamicSearchBox`); the sandbox hides them, also with its region set to the United States | Not observed | Likely direct |
 | `notifications.onLockScreen` | Yes | `Notifications\Settings` `NOC_GLOBAL_SETTING_ALLOW_TOASTS_ABOVE_LOCK` and `PushNotifications` `LockScreenToastEnabled`; absent | Direct |
 | `notifications.remindersAndVoipCallsOnLockScreen` | Yes | `Notifications\Settings` `NOC_GLOBAL_SETTING_ALLOW_CRITICAL_TOASTS_ABOVE_LOCK`; absent | Direct |
-| `clipboard.suggestedActions` | Build 26300 registers it; the sandbox hides it; Microsoft deprecated suggested actions in December 2024 | Not observed; likely `SmartActionPlatform\SmartClipboard` `Disabled` | Likely direct |
 | `lockScreen.background` | Yes, but greyed out in the sandbox, where Windows is not activated | `ContentDeliveryManager` `RotatingLockScreenEnabled` (stock 1), with a copy for the sign-in screen, and `Lock Screen` `SlideshowEnabled` | Direct |
 | `start.recentlyAddedApps` | Yes | `Start` `ShowRecentList`; absent | Direct |
 | `taskbar.search` | Yes | `Search` `SearchboxTaskbarMode`: 0 hide, 1 icon, 3 icon and label, 2 box (stock) | Direct |
@@ -479,7 +460,6 @@ Feature defaults, from build 26100's package manifests: Print and Document Servi
 | `gameBar.openWithController` | Build 26300; the sandbox has no Game Bar | `GameBar` `UseNexusForGameBarEnabled`; absent | Direct |
 | `windowsSecurity.accountProtectionNotifications` | Build 26300; the sandbox has no Windows Security app | Under `HKCU\Software\Microsoft\Windows Defender Security Center\Account protection`: `DisableNotifications`, `DisableWindowsHelloNotifications`, and `DisableDynamiclockNotifications`; absent | Direct |
 | `feedback.frequency` | Yes | `Siuf\Rules` `NumberOfSIUFInPeriod` and `PeriodInNanoSeconds`; never is 0 without a period, automatic is both absent | Direct |
-| `activityHistory.storeOnDevice` | Build 26300 registers it, in `Windows.Data.Activities.dll`; the sandbox has no Activity history page | Not found: the handler names no registry value | Unknown |
 | `search.*` | Yes | `SearchSettings` `IsMSACloudSearchEnabled`, `IsAADCloudSearchEnabled`, `IsDeviceSearchHistoryEnabled`, `IsWebSuggestionsEnabled`, `IsStoreSuggestionsEnabled`; absent | Direct |
 | `appPermissions.unpairedDevices` | Build 26300; the sandbox has no Other devices page | `CapabilityAccessManager\ConsentStore\bluetoothSync` `Value`: `Allow` or `Deny`; absent. Windows ignores a direct write | UIA |
 | `lockScreen.backgroundOnSignInScreen` | Yes, but greyed out in the sandbox | `HKLM\...\SystemProtectedUserData\<SID>\AnyoneRead\LockScreen` `HideLogonBackgroundImage`, which only SYSTEM may write; absent | UIA |
@@ -539,10 +519,14 @@ None of Chrome's drafted keys is integrity-protected except `search.defaultEngin
 
 ### Unsupported settings
 
-Gone from the current builds, so settle does not offer them; the notes' lines for them are recorded here instead. None of the drafted settings turned out unreadable, though `activityHistory.storeOnDevice` may yet.
+Gone from the current builds, so settle does not offer them; the notes' lines for them are recorded here instead. "Neither build at hand" means 26100 in Windows Sandbox and 26300 on the maintainer's PC.
 
 - `windows-machine` `optionalFeatures.wmic` and `optionalFeatures.wordPad`: Microsoft lists both as removed from Windows 11 24H2 and later. Build 26300's feature-on-demand catalog has no WordPad, and its conditions remove WMIC.
 - `windows-machine` `windowsFeatures.windowsPowerShell2`: removed from Windows 11 24H2 in August 2025 (Microsoft's list of removed features). Build 26300 no longer lists it among its features.
+- `windows-user` `clipboard.suggestedActions`: Microsoft deprecated suggested actions in December 2024, and its notes for the March 2025 preview update of build 26100 (KB5053656) say the feature is being removed. Neither build at hand shows the switch. Click to Do, its nearest successor, needs a Copilot+ PC.
+- `windows-user` `ads.search`, search highlights: neither build at hand shows the switch, though Microsoft has not said that it removed it. Users report that the switch and the daily picture went away on builds 26200 and 26300, and on build 26100 its settings handler says Off whatever `SearchSettings` `IsDynamicSearchBoxEnabled` holds. The Search page's newer switches, `search.web` and `search.microsoftStore`, cover the same wish.
+- `windows-user` `ads.welcomeExperience`: neither build at hand shows the check box, though Microsoft's support page still describes it. `ads.finishSetup` covers the same wish.
+- `windows-user` `activityHistory.storeOnDevice`: neither build at hand has the Activity history page, gone since the first 24H2 previews according to elevenforum.com, though Microsoft's support page still describes it. Both builds still register the switch, in `Windows.Data.Activities.dll`, but where it is stored was not found, so check could not read it. The nearest setting is Recall's "Save snapshots", which only Copilot+ PCs have.
 - `windows-user` `start.layout`: the current Start menu, on both builds, has no layout choice. "Layout options" switches (Pinned, Recent, All) and "Start menu size" replaced it.
 - `edge` `ads.discover`, `ads.nonprofitCauses`, and `findOnPage.relatedMatches`: Edge 159 has no label for them and shows them on no page.
 - `edge` `payments.saveAutomatically`, `payments.expressCheckout`, `payments.allowSitesToCheck`, `addresses.fillSignUpForms`, and `memberships.saveAndFill`: Edge 159 shows none of them, signed in or out. `edge://settings/autofill/memberships` opens the profiles page. Edge still keeps Chromium's `payments.can_make_payment_enabled`, but offers no switch for it.
