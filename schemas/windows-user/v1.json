@@ -467,12 +467,11 @@
           "markdownDescription": "Whether Search keeps your search history on this device to improve its results.",
           "x-settle": {
             "manual": {
-              "uri": "ms-settings:search-permissions",
+              "uri": "ms-settings:search",
               "steps": [
                 "Settings",
                 "Privacy & security",
-                "Search permissions",
-                "History",
+                "Search",
                 "Search history"
               ],
               "automationId": "SystemSettings_Search_MyDeviceHistory_ToggleSwitch"
@@ -485,12 +484,12 @@
           "markdownDescription": "Whether Search includes content from your Microsoft account, such as OneDrive and Outlook.",
           "x-settle": {
             "manual": {
-              "uri": "ms-settings:search-permissions",
+              "uri": "ms-settings:search",
               "steps": [
                 "Settings",
                 "Privacy & security",
-                "Search permissions",
-                "Cloud content search",
+                "Search",
+                "Search my accounts",
                 "Microsoft account"
               ],
               "automationId": "SystemSettings_Search_CloudSearchMSA_ToggleSwitch"
@@ -503,12 +502,12 @@
           "markdownDescription": "Whether Search includes content from your work or school account, such as OneDrive for Business, Outlook, and SharePoint.",
           "x-settle": {
             "manual": {
-              "uri": "ms-settings:search-permissions",
+              "uri": "ms-settings:search",
               "steps": [
                 "Settings",
                 "Privacy & security",
-                "Search permissions",
-                "Cloud content search",
+                "Search",
+                "Search my accounts",
                 "Work or School account"
               ],
               "automationId": "SystemSettings_Search_CloudSearchAAD_ToggleSwitch"
