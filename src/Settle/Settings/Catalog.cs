@@ -31,6 +31,8 @@ internal static class Catalog
         .. Notifications.Settings,
         .. Start.Settings,
         .. StartPins.Settings,
+        .. Ads.Settings,
+        new OpenGameBarWithController(),
         .. Search.Settings,
         new ShareAcrossDevices(),
         new FeedbackFrequency(),

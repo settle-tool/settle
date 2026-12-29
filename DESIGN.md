@@ -338,7 +338,7 @@ A rule about which combinations are valid is validation, not a batch (for exampl
 
 **Low-upkeep cadence.** Windows Sandbox always matches the host's build, so running the UI tier there after each monthly update verifies the current build with no VM maintenance. It covers only the host's edition and needs Pro or higher. Other editions and builds need VMs.
 
-**What the sandbox cannot show.** Windows Sandbox hides the controls for `ads.lockScreen`, `ads.settingsApp`, `ads.tips`, `ads.finishSetup`, `gameBar.openWithController`, and `appPermissions.unpairedDevices`, has no Windows Security app (for `windowsSecurity.accountProtectionNotifications` and `windows-machine` `windowsSecurity.informationalNotifications`), and is not activated (for `lockScreen`). Where these are stored was observed on the maintainer's PC instead, as described next. A nested Hyper-V VM, set up and driven by scripts, was planned for this and dropped. Rationale: observing on the PC answered the same questions without a second Windows installation to license and maintain. What needs a clean install or a first interactive sign-in waits until a VM seems worth it.
+**What the sandbox cannot show.** Windows Sandbox hides the controls for the `ads` keys outside Start, `gameBar`, and `appPermissions`, has no Windows Security app (for `windowsSecurity.accountProtectionNotifications` and `windows-machine` `windowsSecurity.informationalNotifications`), and is not activated (for `lockScreen`). Where these are stored was observed on the maintainer's PC instead, as described next. The settings handlers that the Settings app loads, one library per group of switches, answer in the sandbox even for switches it hides: a small research program asks them what they show and whether a policy sets it, after each write. They are undocumented, so they are for research only, never for settle. A nested Hyper-V VM, set up and driven by scripts, was planned for this and dropped. Rationale: observing on the PC answered the same questions without a second Windows installation to license and maintain. What needs a clean install or a first interactive sign-in waits until a VM seems worth it.
 
 **Observing settings on the PC itself.** The maintainer's PC is itself a VM and is activated, so research that the sandbox cannot do may happen there, under these rules. The maintainer first shuts the PC down and takes a checkpoint of it. They read the script and run it, not elevated; Claude does not run it. It turns one control at a time in Windows' own UI, compares the registry before and after, turns the control back, and at the end lists every difference that is left. It undoes only the ones the maintainer then names, because Windows writes things of its own meanwhile that should stay. It never runs settle, whose apply, restore, and tests stay in Windows Sandbox and CI, and it asks before turning anything that may not come back whole, such as activity history that is already being stored. Afterwards the maintainer restores the checkpoint, which discards everything done on the PC since, so the findings first go to GitHub on a branch of their own, as summaries and without raw results. Findings name the build and say that it was not a clean install; a stock value counts as confirmed only on a clean install or in a new account. Rationale: it needs no second Windows installation and covers `lockScreen`, which needs activation.
 
@@ -425,9 +425,6 @@ Draft key names for the settings in `docs/notes/` that settle does not implement
   "ads": {
     "lockScreen": false,
     "search": false,
-    "settingsApp": false,
-    "tips": false,
-    "finishSetup": false,
     "welcomeExperience": false
   },
   "clipboard": { "suggestedActions": false },
@@ -435,7 +432,6 @@ Draft key names for the settings in `docs/notes/` that settle does not implement
     "background": "picture",
     "backgroundOnSignInScreen": false
   },
-  "gameBar": { "openWithController": false },
   "windowsSecurity": { "accountProtectionNotifications": false },
   "activityHistory": { "storeOnDevice": false },
   "appPermissions": { "unpairedDevices": false }
@@ -482,7 +478,10 @@ Feature defaults, from build 26100's package manifests: Print and Document Servi
 | Key | Exists | Stored | Path |
 |---|---|---|---|
 | `ads.start` | Yes | `Explorer\Advanced` `Start_IrisRecommendations`; absent | Direct |
-| `ads.lockScreen`, `ads.search`, `ads.settingsApp`, `ads.tips`, `ads.finishSetup`, `ads.welcomeExperience` | Build 26300 registers them (`LockScreenOverlayEnabled`, `Search_DynamicSearchBox`, `EnableSuggestionsInSettings`, `WindowsTipEnabled`, `SoftLandingEnabled`, `ScoobeEnabled`); the sandbox hides them, also with its region set to the United States | Not observed. The handlers' strings point at `ContentDeliveryManager` values, `UserProfileEngagement\ScoobeSystemSettingEnabled`, and `SearchSettings` | Likely direct |
+| `ads.settingsApp` | Build 26300; the sandbox hides it | `ContentDeliveryManager` `SubscribedContent-338393Enabled`, `-353694Enabled`, and `-353696Enabled`; absent | Direct |
+| `ads.tips` | Build 26300; the sandbox hides it | `ContentDeliveryManager` `SubscribedContent-338389Enabled`; stock 1 | Direct |
+| `ads.finishSetup` | Build 26300; the sandbox hides it | `UserProfileEngagement` `ScoobeSystemSettingEnabled`; absent | Direct |
+| `ads.lockScreen`, `ads.search`, `ads.welcomeExperience` | Build 26300 registers the first two (`LockScreenOverlayEnabled`, `Search_DynamicSearchBox`); the sandbox hides them, also with its region set to the United States | Not observed | Likely direct |
 | `notifications.onLockScreen` | Yes | `Notifications\Settings` `NOC_GLOBAL_SETTING_ALLOW_TOASTS_ABOVE_LOCK` and `PushNotifications` `LockScreenToastEnabled`; absent | Direct |
 | `notifications.remindersAndVoipCallsOnLockScreen` | Yes | `Notifications\Settings` `NOC_GLOBAL_SETTING_ALLOW_CRITICAL_TOASTS_ABOVE_LOCK`; absent | Direct |
 | `clipboard.suggestedActions` | Build 26300 registers it; the sandbox hides it; Microsoft deprecated suggested actions in December 2024 | Not observed; likely `SmartActionPlatform\SmartClipboard` `Disabled` | Likely direct |
@@ -492,7 +491,7 @@ Feature defaults, from build 26100's package manifests: Print and Document Servi
 | `taskbar.taskView` | Yes | `Explorer\Advanced` `ShowTaskViewButton`; absent | Direct |
 | `shareAcrossDevices` | Yes, now under Apps, Advanced app settings | `CDP` `RomeSdkChannelUserAuthzPolicy` and `CdpSessionUserAuthzPolicy`: 0 off, 1 my devices (stock), 2 everyone nearby | Direct |
 | `startupApps.microsoftEdge` | Yes | A `Run` value `MicrosoftEdgeAutoLaunch_` plus a hash, which Edge's startup boost switch adds and removes | Direct |
-| `gameBar.openWithController` | Build 26300 registers it; the sandbox has no Game Bar | Not observed; likely `GameBar` `UseNexusForGameBarEnabled` | Likely direct |
+| `gameBar.openWithController` | Build 26300; the sandbox has no Game Bar | `GameBar` `UseNexusForGameBarEnabled`; absent | Direct |
 | `windowsSecurity.accountProtectionNotifications` | Build 26300: `SecurityHealthAgent.dll` reads `DisableNotifications`, `DisableWindowsHelloNotifications`, and `DisableDynamiclockNotifications` under `HKLM\SOFTWARE\Microsoft\Windows Defender Security Center\Account protection` | Unconfirmed. That key would make it machine-wide, but on the build 26300 PC it holds no values, though its other Windows Security notifications are off. It stays per-user until a VM shows otherwise | Likely direct |
 | `feedback.frequency` | Yes | `Siuf\Rules` `NumberOfSIUFInPeriod` and `PeriodInNanoSeconds`; never is 0 without a period, automatic is both absent | Direct |
 | `activityHistory.storeOnDevice` | Build 26300 registers it, in `Windows.Data.Activities.dll`; the sandbox has no Activity history page | Not found: the handler names no registry value | Unknown |

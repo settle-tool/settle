@@ -178,6 +178,7 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
             Assert.Contains("this PC does not have the feature", lastStderr, StringComparison.Ordinal);
             return;
         }
+        using var gameBar = key == "gameBar.openWithController" ? StandInPackage.GameBar(Path.Combine(folder, "gameBar")) : null;
         var names = rows.SelectMany(r => RegistrySettingTests.Parse(r.Item3).Select(p => p.Name)).Distinct().ToList();
         var stock = names.Select(registry.Read).ToList();
         output.WriteLine($"Stock: {string.Join("; ", names.Zip(stock, (n, d) => $"{n} {d?.ToString() ?? "absent"}"))}");

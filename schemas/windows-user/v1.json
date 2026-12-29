@@ -8,8 +8,57 @@
       "const": "https://settle-tool.github.io/schemas/windows-user/v1.json"
     },
     "ads": {
-      "markdownDescription": "Promotions of products, services, and content from Microsoft and its partners, by where they appear.",
+      "x-settle": {
+        "sources": [
+          "A PC on build 26300, not a clean install: each switch was turned and turned back in Settings, and the registry compared after each step. All values are REG_DWORD, 1 for on and 0 for off, and turning a switch on again writes 1. CDM is HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "Windows Sandbox, build 26100, whose Settings hides these switches: the settings handlers that Settings loads for them, named by DllPath under HKLM\\SOFTWARE\\Microsoft\\SystemSettings\\SettingId, were asked for their values and whether a policy sets them, after each value or policy was written. They show On when nothing is stored",
+          "Same sandbox, Process Monitor: no process reads the values when another program writes them"
+        ]
+      },
       "properties": {
+        "finishSetup": {
+          "type": "boolean",
+          "markdownDescription": "Whether Windows suggests ways to get the most out of it and to finish setting up this device, such as signing in with a Microsoft account.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:notifications",
+              "steps": [
+                "Settings",
+                "System",
+                "Notifications",
+                "Additional settings",
+                "Suggest ways to get the most out of Windows and finish setting up this device"
+              ],
+              "automationId": "SystemSettings_Notifications_ScoobeEnabled_CheckBox"
+            },
+            "sources": [
+              "Build 26300: the check box sets HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\UserProfileEngagement ScoobeSystemSettingEnabled. The key was absent before, showing On",
+              "Build 26100: none of the CloudContent policies tried sets it, in HKLM or HKCU: DisableWindowsSpotlightFeatures, DisableWindowsSpotlightWindowsWelcomeExperience, DisableSoftLanding, DisableWindowsConsumerFeatures, and DisableThirdPartySuggestions"
+            ]
+          },
+          "description": "Whether Windows suggests ways to get the most out of it and to finish setting up this device, such as signing in with a Microsoft account."
+        },
+        "settingsApp": {
+          "type": "boolean",
+          "markdownDescription": "Whether the Settings app shows recommendations and offers.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:privacy-general",
+              "steps": [
+                "Settings",
+                "Privacy & security",
+                "Recommendations & offers",
+                "Recommendations and offers in Settings"
+              ],
+              "automationId": "SystemSettings_Privacy_EnableSuggestionsInSettings_ToggleSwitch"
+            },
+            "sources": [
+              "Build 26300: the switch sets CDM SubscribedContent-338393Enabled, SubscribedContent-353694Enabled, and SubscribedContent-353696Enabled together. All three were absent before, showing On",
+              "Build 26100: the handler says Off only while all three hold 0, and On for every other mix tried. DisableWindowsSpotlightFeatures = 1 or DisableWindowsSpotlightOnSettings = 1 under HKCU\\Software\\Policies\\Microsoft\\Windows\\CloudContent turns it off and locks it; neither has an effect in HKLM"
+            ]
+          },
+          "description": "Whether the Settings app shows recommendations and offers."
+        },
         "start": {
           "type": "boolean",
           "markdownDescription": "Whether Start recommends tips, shortcuts, and new apps.",
@@ -54,8 +103,31 @@
             ]
           },
           "description": "Whether Start shows the pins Windows adds during setup for promoted apps that are not installed, such as WhatsApp or LinkedIn, which install when you select them. They change over time, so this covers them all. `false` hides them: settle deletes the list Windows downloads them from and restarts Start's host, which closes Start if it is open. Pins for apps that are installed stay. The pins come back if Windows downloads the list again, which `settle check` reveals. Only Windows can bring them back, so restoring `true` waits until it does; `settle forget windows-user:ads.startPins` stops waiting."
+        },
+        "tips": {
+          "type": "boolean",
+          "markdownDescription": "Whether Windows shows notifications with tips and suggestions as you use it.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:notifications",
+              "steps": [
+                "Settings",
+                "System",
+                "Notifications",
+                "Additional settings",
+                "Get tips and suggestions when using Windows"
+              ],
+              "automationId": "SystemSettings_Notifications_WindowsTipEnabled_CheckBox"
+            },
+            "sources": [
+              "Build 26300: the check box sets CDM SubscribedContent-338389Enabled, and leaves SoftLandingEnabled alone. A clean install of build 26100 stores 1",
+              "Build 26100: under Software\\Policies\\Microsoft\\Windows\\CloudContent, DisableSoftLanding = 1 in HKLM or DisableWindowsSpotlightFeatures = 1 in HKCU turns it off and locks it. The other hive has no effect for either, nor has DisableWindowsConsumerFeatures"
+            ]
+          },
+          "description": "Whether Windows shows notifications with tips and suggestions as you use it."
         }
       },
+      "markdownDescription": "Promotions of products, services, and content from Microsoft and its partners, by where they appear.",
       "type": "object",
       "additionalProperties": false
     },
@@ -201,6 +273,35 @@
             }
           },
           "description": "Whether File Explorer's Home shows files you used recently."
+        }
+      },
+      "type": "object",
+      "additionalProperties": false
+    },
+    "gameBar": {
+      "markdownDescription": "Game Bar, the overlay for capturing and playing games.",
+      "properties": {
+        "openWithController": {
+          "type": "boolean",
+          "markdownDescription": "Whether the Xbox button on a controller opens Game Bar.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:gaming-gamebar",
+              "steps": [
+                "Settings",
+                "Gaming",
+                "Game Bar",
+                "Allow your controller to open Game Bar"
+              ],
+              "automationId": "SystemSettings_Gaming_GameBar_NexusButton_ToggleSwitch"
+            },
+            "sources": [
+              "A PC on build 26300, not a clean install: the switch sets HKCU\\Software\\Microsoft\\GameBar UseNexusForGameBarEnabled (REG_DWORD) to 0 or 1. The value was absent before, showing On",
+              "Windows Sandbox, build 26100: the settings handler that Settings loads for the switch follows the value, and says On when it is missing, as on a clean install. AllowGameDVR = 0 under HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\GameDVR has no effect on it. Process Monitor: no process there reads the value when another program writes it, but the sandbox has no Game Bar",
+              "Same sandbox: without Game Bar, ms-settings:gaming-gamebar opens Settings' home page"
+            ]
+          },
+          "description": "Whether the Xbox button on a controller opens Game Bar."
         }
       },
       "type": "object",

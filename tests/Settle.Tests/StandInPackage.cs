@@ -42,6 +42,17 @@ internal sealed class StandInPackage : IDisposable
         "",
         "");
 
+    /// <summary>Makes Game Bar count as installed. The stand-in opens nothing.</summary>
+    /// <inheritdoc cref="Widgets"/>
+    public static StandInPackage GameBar(string folder) => new(
+        folder,
+        "Microsoft.XboxGamingOverlay",
+        "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+        RegistrySettingTests.GameBar,
+        "Game Bar stand-in",
+        """AppListEntry="none" """,
+        "");
+
     /// <summary>A made-up app for Start to pin, so that a test can uninstall it and leave its pin behind.</summary>
     /// <inheritdoc cref="Widgets"/>
     public static StandInPackage Promoted(string folder) => new(

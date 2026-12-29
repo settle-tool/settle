@@ -1,0 +1,27 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "windows-user",
+  "properties": {
+    "gameBar": {
+      "markdownDescription": "Game Bar, the overlay for capturing and playing games.",
+      "properties": {
+        "openWithController": {
+          "type": "boolean",
+          "markdownDescription": "Whether the Xbox button on a controller opens Game Bar.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:gaming-gamebar",
+              "steps": ["Settings", "Gaming", "Game Bar", "Allow your controller to open Game Bar"],
+              "automationId": "SystemSettings_Gaming_GameBar_NexusButton_ToggleSwitch"
+            },
+            "sources": [
+              "A PC on build 26300, not a clean install: the switch sets HKCU\\Software\\Microsoft\\GameBar UseNexusForGameBarEnabled (REG_DWORD) to 0 or 1. The value was absent before, showing On",
+              "Windows Sandbox, build 26100: the settings handler that Settings loads for the switch follows the value, and says On when it is missing, as on a clean install. AllowGameDVR = 0 under HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\GameDVR has no effect on it. Process Monitor: no process there reads the value when another program writes it, but the sandbox has no Game Bar",
+              "Same sandbox: without Game Bar, ms-settings:gaming-gamebar opens Settings' home page"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

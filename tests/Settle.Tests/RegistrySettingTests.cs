@@ -14,6 +14,12 @@ public class RegistrySettingTests
     const string CriticalToasts = @"Notifications\Settings NOC_GLOBAL_SETTING_ALLOW_CRITICAL_TOASTS_ABOVE_LOCK";
     const string LockScreenToasts = "PushNotifications LockScreenToastEnabled";
     const string Siuf = @"HKCU\Software\Microsoft\Siuf\Rules ";
+    const string Cdm = "ContentDeliveryManager SubscribedContent-";
+    const string Scoobe = "UserProfileEngagement ScoobeSystemSettingEnabled";
+    const string Nexus = @"HKCU\Software\Microsoft\GameBar UseNexusForGameBarEnabled";
+
+    /// <summary>Game Bar's package family.</summary>
+    internal const string GameBar = "Microsoft.XboxGamingOverlay_8wekyb3d8bbwe";
 
     /// <summary>The settings only some builds have, and the HKLM key where those register the setting for the Settings app.</summary>
     internal static readonly IReadOnlyDictionary<string, string> Registrations = new Dictionary<string, string>
@@ -39,6 +45,14 @@ public class RegistrySettingTests
         { "start.recentlyAddedApps", "false", "Start ShowRecentList=0" },
         { "ads.start", "true", @"Explorer\Advanced Start_IrisRecommendations=1" },
         { "ads.start", "false", @"Explorer\Advanced Start_IrisRecommendations=0" },
+        { "ads.settingsApp", "true", $"{Cdm}338393Enabled=1, {Cdm}353694Enabled=1, {Cdm}353696Enabled=1" },
+        { "ads.settingsApp", "false", $"{Cdm}338393Enabled=0, {Cdm}353694Enabled=0, {Cdm}353696Enabled=0" },
+        { "ads.tips", "true", $"{Cdm}338389Enabled=1" },
+        { "ads.tips", "false", $"{Cdm}338389Enabled=0" },
+        { "ads.finishSetup", "true", $"{Scoobe}=1" },
+        { "ads.finishSetup", "false", $"{Scoobe}=0" },
+        { "gameBar.openWithController", "true", $"{Nexus}=1" },
+        { "gameBar.openWithController", "false", $"{Nexus}=0" },
         { "search.microsoftAccountContent", "true", "SearchSettings IsMSACloudSearchEnabled=1" },
         { "search.microsoftAccountContent", "false", "SearchSettings IsMSACloudSearchEnabled=0" },
         { "search.workOrSchoolContent", "true", "SearchSettings IsAADCloudSearchEnabled=1" },
@@ -75,6 +89,10 @@ public class RegistrySettingTests
         { "notifications.remindersAndVoipCallsOnLockScreen", "true" },
         { "start.recentlyAddedApps", "true" },
         { "ads.start", "true" },
+        { "ads.settingsApp", "true" },
+        { "ads.tips", "true" },
+        { "ads.finishSetup", "true" },
+        { "gameBar.openWithController", "true" },
         { "search.microsoftAccountContent", "true" },
         { "search.workOrSchoolContent", "true" },
         { "search.deviceHistory", "true" },
@@ -92,6 +110,10 @@ public class RegistrySettingTests
     public static TheoryData<string, string, string> AlsoRead => new()
     {
         { "shareAcrossDevices", "false", "CDP RomeSdkChannelUserAuthzPolicy=0" },
+        { "ads.settingsApp", "true", $"{Cdm}338393Enabled=0" },
+        { "ads.settingsApp", "true", $"{Cdm}338393Enabled=0, {Cdm}353694Enabled=0" },
+        { "ads.settingsApp", "true", $"{Cdm}338393Enabled=0, {Cdm}353694Enabled=0, {Cdm}353696Enabled=1" },
+        { "ads.settingsApp", "true", $"{Cdm}338393Enabled=1, {Cdm}353694Enabled=0, {Cdm}353696Enabled=0" },
         { "shareAcrossDevices", "\"myDevicesOnly\"", "CDP RomeSdkChannelUserAuthzPolicy=1" },
         { "shareAcrossDevices", "\"everyoneNearby\"", "CDP RomeSdkChannelUserAuthzPolicy=2" },
     };
@@ -110,6 +132,10 @@ public class RegistrySettingTests
         { "fileExplorer.openTo", @"Explorer\Advanced LaunchTo=3" },
         { "search.web", "SearchSettings IsWebSuggestionsEnabled=2" },
         { "search.microsoftStore", "SearchSettings IsStoreSuggestionsEnabled=2" },
+        { "ads.settingsApp", $"{Cdm}338393Enabled=0, {Cdm}353694Enabled=0, {Cdm}353696Enabled=2" },
+        { "ads.tips", $"{Cdm}338389Enabled=2" },
+        { "ads.finishSetup", $"{Scoobe}=2" },
+        { "gameBar.openWithController", $"{Nexus}=2" },
         { "shareAcrossDevices", "CDP RomeSdkChannelUserAuthzPolicy=0, CDP CdpSessionUserAuthzPolicy=2" },
         { "shareAcrossDevices", "CDP CdpSessionUserAuthzPolicy=0" },
         { "shareAcrossDevices", "CDP RomeSdkChannelUserAuthzPolicy=3" },
@@ -123,6 +149,7 @@ public class RegistrySettingTests
     const string ExplorerPolicy = @"Software\Policies\Microsoft\Windows\Explorer ";
     const string PushPolicy = @"Software\Policies\Microsoft\Windows\CurrentVersion\PushNotifications ";
     const string SearchPolicy = @"HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search ";
+    const string CloudContent = @"Software\Policies\Microsoft\Windows\CloudContent ";
 
     /// <summary>Policies, and the value each forces.</summary>
     public static TheoryData<string, string, string> Policies => new()
@@ -142,6 +169,10 @@ public class RegistrySettingTests
         { "search.workOrSchoolContent", $"{SearchPolicy}AllowCloudSearch=0", "false" },
         { "search.workOrSchoolContent", $"{SearchPolicy}AllowCloudSearch=1", "true" },
         { "search.web", $"{SearchPolicy}ConnectedSearchUseWeb=0", "false" },
+        { "ads.settingsApp", $"HKCU\\{CloudContent}DisableWindowsSpotlightFeatures=1", "false" },
+        { "ads.settingsApp", $"HKCU\\{CloudContent}DisableWindowsSpotlightOnSettings=1", "false" },
+        { "ads.tips", $"HKCU\\{CloudContent}DisableWindowsSpotlightFeatures=1", "false" },
+        { "ads.tips", $"HKLM\\{CloudContent}DisableSoftLanding=1", "false" },
         { "notifications.onLockScreen", $"HKLM\\{PushPolicy}NoToastApplicationNotificationOnLockScreen=1", "false" },
         { "notifications.onLockScreen", $"HKCU\\{PushPolicy}NoToastApplicationNotificationOnLockScreen=1", "false" },
         { "notifications.onLockScreen", $"HKCU\\{PushPolicy}NoToastApplicationNotification=1", "false" },
@@ -161,6 +192,12 @@ public class RegistrySettingTests
         { "feedback.frequency", @"HKCU\Software\Policies\Microsoft\Windows\DataCollection DoNotShowFeedbackNotifications=1" },
         { "search.microsoftAccountContent", $"{SearchPolicy}AllowCloudSearch=1" },
         { "search.web", $"{SearchPolicy}ConnectedSearchUseWeb=1" },
+        { "ads.settingsApp", $"HKCU\\{CloudContent}DisableWindowsSpotlightOnSettings=0" },
+        { "ads.settingsApp", $"HKLM\\{CloudContent}DisableWindowsSpotlightFeatures=1" },
+        { "ads.tips", $"HKLM\\{CloudContent}DisableSoftLanding=0" },
+        { "ads.tips", $"HKCU\\{CloudContent}DisableSoftLanding=1" },
+        { "ads.finishSetup", $"HKCU\\{CloudContent}DisableWindowsSpotlightFeatures=1" },
+        { "gameBar.openWithController", @"HKLM\SOFTWARE\Policies\Microsoft\Windows\GameDVR AllowGameDVR=0" },
         { "search.microsoftStore", $"{SearchPolicy}ConnectedSearchUseWeb=0" },
         { "notifications.onLockScreen", $"HKLM\\{PushPolicy}NoToastApplicationNotificationOnLockScreen=0" },
         { "notifications.remindersAndVoipCallsOnLockScreen", $"HKLM\\{PushPolicy}NoToastApplicationNotificationOnLockScreen=1" },
@@ -297,15 +334,30 @@ public class RegistrySettingTests
         Assert.Empty(env.Registry.Changes);
     }
 
+    [Fact]
+    public void Without_Game_Bar_the_controller_cannot_open_it()
+    {
+        var off = With("gameBar.openWithController", "false", "", installed: false);
+        Assert.Equal(ExitCodes.Success, off.Run("apply", "u.json"));
+        Assert.Empty(off.Registry.Changes);
+
+        var on = With("gameBar.openWithController", "true", "", installed: false);
+        Assert.Equal(ExitCodes.Incomplete, on.Run("apply", "u.json"));
+        Assert.Contains("windows-user:gameBar.openWithController: this PC does not have the feature", on.Stderr.ToString(), StringComparison.Ordinal);
+        Assert.Empty(on.Registry.Changes);
+    }
+
     /// <summary>A state of the same key that stores another value.</summary>
     static string Other(string key, string value) =>
         Written.Select(r => r.Data).First(r => r.Item1 == key && r.Item2 != value).Item3;
 
-    internal static FakeEnvironment With(string key, string value, string state, bool registered = true)
+    internal static FakeEnvironment With(string key, string value, string state, bool registered = true, bool installed = true)
     {
         var env = new FakeEnvironment();
         if (registered && Registrations.TryGetValue(key, out var registration))
             env.Registry.AddKey(RegistryRoot.LocalMachine, registration);
+        if (installed)
+            env.Packages.Add(GameBar);
         foreach (var (name, data) in Parse(state))
         {
             if (data is not null)
