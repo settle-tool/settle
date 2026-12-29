@@ -183,6 +183,8 @@ Protected storage uses UIA or manual paths: keys that a driver protects, and the
 
 **Microsoft Defender.** `windowsSecurity.cloudDeliveredProtection` and `windowsSecurity.automaticSampleSubmission` are `direct`, through the `Set` and `Remove` methods of Defender's WMI class `MSFT_MpPreference`, which `Set-MpPreference` calls too. settle reads the values from the registry, which any account can, but only Defender's service can write them. Tamper Protection does not block either one, though Microsoft's documentation says it keeps cloud protection on: in Windows Sandbox (build 26100, Defender platform 4.18.26110.10), with Tamper Protection blocking the same call for real-time protection, both values changed. Defender reports success for a change it blocks, and even while its service is stopped, so settle reads the value back after each write and lists the manual steps if it did not change. Where Defender has no value stored, cloud-delivered protection is on and sample submission is off. Defender has two more choices for sample submission, never send and send all, which Windows Security does not offer. settle reports a stored one as an error, because a boolean could not restore it. A policy may set them: never sending counts as `false`, and sending all as `true`. Group Policy wins over device management, and `LocalSettingOverrideSpynetReporting` makes the PC's own value for cloud-delivered protection win over both. Windows Sandbox leaves Defender stopped, but an administrator can start its service without a restart, so the fast tier does that and runs there. Up-to-date signatures, and with them an enforced Tamper Protection, took a network and a restart, so the fast tier does not cover them. Rationale: the WMI class is Microsoft's documented way in, and calling it through COM adds no package.
 
+**Windows Security's notifications.** `windowsSecurity.informationalNotifications` (machine) and `windowsSecurity.accountProtectionNotifications` (user) are the main switches under "Manage notifications" in the Windows Security app. Each sets several values together, one for each box under it as well, so a file has one key for them all. If the boxes were chosen one by one, settle reports an error and leaves them alone. Rationale: a boolean could not restore them, as for sample submission. Account protection is per user, because the switch writes only the account's own key.
+
 **Start's pins.** `start.pins` is a known collection (shape rule 6). `true` means pinned anywhere in Start: settle never reads, sets, or checks a pin's position. Each ID names one app and maps to one or more app user model IDs, which settle matches; it never matches display names, which are localized and not unique (on build 26300, "Photos" is `Microsoft.OneDrive.Photos_8wekyb3d8bbwe!OneDrive.App`, and `Microsoft.Windows.Photos`, the Photos of earlier builds, is "Photo Viewer"). An app counts as pinned when any of its IDs is. `photos` maps to both, OneDrive Photos first, so that `false` removes the Photos pin on every build; on build 26300 it also unpins Photo Viewer. `outlook` maps to new Outlook only (`Microsoft.OutlookForWindows`), the one Windows pins: classic Outlook is another app, which the user installs and pins on purpose. An app that is not installed satisfies `false`, and `true` is unsatisfiable without it. A file lists only the pins it removes. A list of the pins to keep, with everything else unpinned, was rejected: Windows offers no way to list all pins, so check could not read it, and the same file would unpin whatever a later build or the user pins.
 
 Start keeps its pins in `start2.bin`, which Windows encrypts, so settle asks the shell instead. An app's context menu in `shell:AppsFolder` offers the canonical verb `UnpinFromStartScreen` while the app is pinned and `PinToStartScreen` while it can be pinned; settle reads the verbs, not the menu's text. The menu offers neither while Start's host restarts, and also for an app Start will not pin from there, such as Edge once unpinned, so settle asks about Settings too: if Settings has neither verb, Start is not answering, which is an error. Only Explorer may invoke the verbs; from any other process they fail with `E_ACCESSDENIED`, at medium and high integrity alike. So `false` is `uia`: settle opens an Explorer window on `shell:AppsFolder`, selects the app's item through the shell's `IFolderView`, because display names are not unique, opens the item's context menu through `IUIAutomationElement3::ShowContextMenu`, and invokes the menu item whose name is the verb's own text in the display language. `true` is direct for a packaged app, through `StartScreenManager.RequestAddAppListEntryAsync`, which pins another package's app without a prompt, and `uia` for a desktop app such as Edge, through the context menu of whichever place offers to pin it: its item in `shell:AppsFolder`, then its shortcut in Start's Programs folders. There, Windows 11's new context menu opens inside Explorer's window, and its items' IDs are the verbs. Where several of an app's IDs are installed, `true` pins the first. Restore pins an app again the same way. Rationale: direct comes before `uia`, and calling WinRT through raw interface pointers costs about 150 lines and no package. Writing `start2.bin` would mean decrypting a format Windows protects, and the `ConfigureStartPins` policy is a policy, so neither is a write path. The schema's sources hold the evidence.
@@ -406,17 +408,6 @@ MIT license for the whole repository, including schema fragments, manual steps, 
 
 Draft key names for the settings in `docs/notes/` that settle does not implement yet, following [Settings file shape](#settings-file-shape). Each step moves the keys it implements from here to `docs/examples/`, so the drafts and the examples together cover the notes. Rationale: each key's value has one home, and the examples' home is tested.
 
-**windows-machine**
-
-```json
-{
-  "$schema": "https://settle-tool.github.io/schemas/windows-machine/v1.json",
-  "windowsSecurity": {
-    "informationalNotifications": false
-  }
-}
-```
-
 **windows-user**
 
 ```json
@@ -432,7 +423,6 @@ Draft key names for the settings in `docs/notes/` that settle does not implement
     "background": "picture",
     "backgroundOnSignInScreen": false
   },
-  "windowsSecurity": { "accountProtectionNotifications": false },
   "activityHistory": { "storeOnDevice": false },
   "appPermissions": { "unpairedDevices": false }
 }
@@ -455,7 +445,6 @@ To verify when implementing (current beliefs, not findings):
 Findings for settings not implemented yet:
 
 - `lockScreen.backgroundOnSignInScreen` is not direct. In Windows Sandbox (build 26100), the toggle's value is `HideLogonBackgroundImage` in the account's `AnyoneRead\LockScreen` key under `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\SystemProtectedUserData`, and an elevated write there was denied. The toggle's ID is `SystemSettings_Personalize_LogonScreenBackgroundUseColor_ToggleSwitch`; the sandbox greys it out, so flipping it is untested.
-- Windows Security's informational notifications: administrators can write `HKLM\SOFTWARE\Microsoft\Windows Defender Security Center\Notifications`, so this looks direct too. On the build 26300 PC, where the machine notes were applied, that key holds `DisableEnhancedNotifications = 1`, and its sibling `Virus and threat protection` holds `SummaryNotificationDisabled`, `NoActionNotificationDisabled`, and `FilesBlockedNotificationDisabled`, all 1. Which switch writes which is not observed.
 
 ### Triage results
 
@@ -467,7 +456,7 @@ Step 9, December 2026, kept light: where a setting is stored was seen by turning
 |---|---|---|---|
 | `optionalFeatures.*` | Yes: capabilities `Microsoft.Wallpapers.Extended`, `Hello.Face`, `Browser.InternetExplorer`, `MathRecognizer`, `Print.Management.Console`, `App.StepsRecorder` (deprecated), `Media.WindowsMediaPlayer`, and `Microsoft.Windows.PowerShell.ISE` are in build 26300's feature-on-demand catalog | Capability state, through the DISM API (elevated) | Direct; adding one back downloads it |
 | `windowsFeatures.*` | Yes: `NetFx4-AdvSrvs`, `MediaPlayback`, `Printing-Foundation-InternetPrinting-Client`, `WorkFolders-Client` | Feature state, readable unelevated through `Win32_OptionalFeature` | Direct |
-| `windowsSecurity.informationalNotifications` | Not checked: the sandbox has no Windows Security app | See the findings above | Direct |
+| `windowsSecurity.informationalNotifications` | Build 26300; the sandbox has no Windows Security app | Under `HKLM\SOFTWARE\Microsoft\Windows Defender Security Center`: `Notifications` `DisableEnhancedNotifications`, and `Virus and threat protection` `SummaryNotificationDisabled`, `NoActionNotificationDisabled`, and `FilesBlockedNotificationDisabled` | Direct |
 | `systemAccounts.inputLanguageHotkeys` | Yes | `HKU\.DEFAULT\Keyboard Layout\Toggle`: `Hotkey`, `Language Hotkey`, `Layout Hotkey` (3 = not assigned); absent | Direct |
 | `newUserAccounts.regionalFormat` | Yes | The Default profile's hive, `C:\Users\Default\NTUSER.DAT`, loaded with `RegLoadKey` (`reg load`) as an administrator; a clean install's hive has no `Control Panel\International` | Direct |
 
@@ -492,7 +481,7 @@ Feature defaults, from build 26100's package manifests: Print and Document Servi
 | `shareAcrossDevices` | Yes, now under Apps, Advanced app settings | `CDP` `RomeSdkChannelUserAuthzPolicy` and `CdpSessionUserAuthzPolicy`: 0 off, 1 my devices (stock), 2 everyone nearby | Direct |
 | `startupApps.microsoftEdge` | Yes | A `Run` value `MicrosoftEdgeAutoLaunch_` plus a hash, which Edge's startup boost switch adds and removes | Direct |
 | `gameBar.openWithController` | Build 26300; the sandbox has no Game Bar | `GameBar` `UseNexusForGameBarEnabled`; absent | Direct |
-| `windowsSecurity.accountProtectionNotifications` | Build 26300: `SecurityHealthAgent.dll` reads `DisableNotifications`, `DisableWindowsHelloNotifications`, and `DisableDynamiclockNotifications` under `HKLM\SOFTWARE\Microsoft\Windows Defender Security Center\Account protection` | Unconfirmed. That key would make it machine-wide, but on the build 26300 PC it holds no values, though its other Windows Security notifications are off. It stays per-user until a VM shows otherwise | Likely direct |
+| `windowsSecurity.accountProtectionNotifications` | Build 26300; the sandbox has no Windows Security app | Under `HKCU\Software\Microsoft\Windows Defender Security Center\Account protection`: `DisableNotifications`, `DisableWindowsHelloNotifications`, and `DisableDynamiclockNotifications`; absent | Direct |
 | `feedback.frequency` | Yes | `Siuf\Rules` `NumberOfSIUFInPeriod` and `PeriodInNanoSeconds`; never is 0 without a period, automatic is both absent | Direct |
 | `activityHistory.storeOnDevice` | Build 26300 registers it, in `Windows.Data.Activities.dll`; the sandbox has no Activity history page | Not found: the handler names no registry value | Unknown |
 | `search.*` | Yes | `SearchSettings` `IsMSACloudSearchEnabled`, `IsAADCloudSearchEnabled`, `IsDeviceSearchHistoryEnabled`, `IsWebSuggestionsEnabled`, `IsStoreSuggestionsEnabled`; absent | Direct |

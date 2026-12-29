@@ -17,6 +17,7 @@ public class RegistrySettingTests
     const string Cdm = "ContentDeliveryManager SubscribedContent-";
     const string Scoobe = "UserProfileEngagement ScoobeSystemSettingEnabled";
     const string Nexus = @"HKCU\Software\Microsoft\GameBar UseNexusForGameBarEnabled";
+    const string Account = @"HKCU\Software\Microsoft\Windows Defender Security Center\Account protection ";
 
     /// <summary>Game Bar's package family.</summary>
     internal const string GameBar = "Microsoft.XboxGamingOverlay_8wekyb3d8bbwe";
@@ -53,6 +54,8 @@ public class RegistrySettingTests
         { "ads.finishSetup", "false", $"{Scoobe}=0" },
         { "gameBar.openWithController", "true", $"{Nexus}=1" },
         { "gameBar.openWithController", "false", $"{Nexus}=0" },
+        { "windowsSecurity.accountProtectionNotifications", "true", $"{Account}DisableNotifications=0, {Account}DisableWindowsHelloNotifications=0, {Account}DisableDynamiclockNotifications=0" },
+        { "windowsSecurity.accountProtectionNotifications", "false", $"{Account}DisableNotifications=1, {Account}DisableWindowsHelloNotifications=1, {Account}DisableDynamiclockNotifications=1" },
         { "search.microsoftAccountContent", "true", "SearchSettings IsMSACloudSearchEnabled=1" },
         { "search.microsoftAccountContent", "false", "SearchSettings IsMSACloudSearchEnabled=0" },
         { "search.workOrSchoolContent", "true", "SearchSettings IsAADCloudSearchEnabled=1" },
@@ -93,6 +96,7 @@ public class RegistrySettingTests
         { "ads.tips", "true" },
         { "ads.finishSetup", "true" },
         { "gameBar.openWithController", "true" },
+        { "windowsSecurity.accountProtectionNotifications", "true" },
         { "search.microsoftAccountContent", "true" },
         { "search.workOrSchoolContent", "true" },
         { "search.deviceHistory", "true" },
@@ -114,6 +118,7 @@ public class RegistrySettingTests
         { "ads.settingsApp", "true", $"{Cdm}338393Enabled=0, {Cdm}353694Enabled=0" },
         { "ads.settingsApp", "true", $"{Cdm}338393Enabled=0, {Cdm}353694Enabled=0, {Cdm}353696Enabled=1" },
         { "ads.settingsApp", "true", $"{Cdm}338393Enabled=1, {Cdm}353694Enabled=0, {Cdm}353696Enabled=0" },
+        { "windowsSecurity.accountProtectionNotifications", "true", $"{Account}DisableNotifications=0" },
         { "shareAcrossDevices", "\"myDevicesOnly\"", "CDP RomeSdkChannelUserAuthzPolicy=1" },
         { "shareAcrossDevices", "\"everyoneNearby\"", "CDP RomeSdkChannelUserAuthzPolicy=2" },
     };
@@ -136,6 +141,8 @@ public class RegistrySettingTests
         { "ads.tips", $"{Cdm}338389Enabled=2" },
         { "ads.finishSetup", $"{Scoobe}=2" },
         { "gameBar.openWithController", $"{Nexus}=2" },
+        { "windowsSecurity.accountProtectionNotifications", $"{Account}DisableNotifications=1" },
+        { "windowsSecurity.accountProtectionNotifications", $"{Account}DisableNotifications=0, {Account}DisableWindowsHelloNotifications=1, {Account}DisableDynamiclockNotifications=0" },
         { "shareAcrossDevices", "CDP RomeSdkChannelUserAuthzPolicy=0, CDP CdpSessionUserAuthzPolicy=2" },
         { "shareAcrossDevices", "CDP CdpSessionUserAuthzPolicy=0" },
         { "shareAcrossDevices", "CDP RomeSdkChannelUserAuthzPolicy=3" },
@@ -173,6 +180,7 @@ public class RegistrySettingTests
         { "ads.settingsApp", $"HKCU\\{CloudContent}DisableWindowsSpotlightOnSettings=1", "false" },
         { "ads.tips", $"HKCU\\{CloudContent}DisableWindowsSpotlightFeatures=1", "false" },
         { "ads.tips", $"HKLM\\{CloudContent}DisableSoftLanding=1", "false" },
+        { "windowsSecurity.accountProtectionNotifications", @"HKLM\SOFTWARE\Policies\Microsoft\Windows Defender Security Center\Notifications DisableNotifications=1", "false" },
         { "notifications.onLockScreen", $"HKLM\\{PushPolicy}NoToastApplicationNotificationOnLockScreen=1", "false" },
         { "notifications.onLockScreen", $"HKCU\\{PushPolicy}NoToastApplicationNotificationOnLockScreen=1", "false" },
         { "notifications.onLockScreen", $"HKCU\\{PushPolicy}NoToastApplicationNotification=1", "false" },
@@ -196,6 +204,7 @@ public class RegistrySettingTests
         { "ads.settingsApp", $"HKLM\\{CloudContent}DisableWindowsSpotlightFeatures=1" },
         { "ads.tips", $"HKLM\\{CloudContent}DisableSoftLanding=0" },
         { "ads.tips", $"HKCU\\{CloudContent}DisableSoftLanding=1" },
+        { "windowsSecurity.accountProtectionNotifications", @"HKLM\SOFTWARE\Policies\Microsoft\Windows Defender Security Center\Notifications DisableEnhancedNotifications=1" },
         { "ads.finishSetup", $"HKCU\\{CloudContent}DisableWindowsSpotlightFeatures=1" },
         { "gameBar.openWithController", @"HKLM\SOFTWARE\Policies\Microsoft\Windows\GameDVR AllowGameDVR=0" },
         { "search.microsoftStore", $"{SearchPolicy}ConnectedSearchUseWeb=0" },

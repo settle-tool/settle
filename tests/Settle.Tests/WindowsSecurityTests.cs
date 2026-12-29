@@ -191,3 +191,90 @@ public class WindowsSecurityTests
         Assert.Empty(env.Defender.Changes);
     }
 }
+
+/// <summary>windowsSecurity.informationalNotifications, which the main switch stores in four values, against an in-memory registry.</summary>
+public class InformationalNotificationsTests
+{
+    const string Key = "windows-machine:windowsSecurity.informationalNotifications";
+    const string Center = @"SOFTWARE\Microsoft\Windows Defender Security Center\";
+
+    internal static readonly IReadOnlyList<RegistryValueName> Values =
+    [
+        new(RegistryRoot.LocalMachine, Center + "Notifications", "DisableEnhancedNotifications"),
+        new(RegistryRoot.LocalMachine, Center + "Virus and threat protection", "SummaryNotificationDisabled"),
+        new(RegistryRoot.LocalMachine, Center + "Virus and threat protection", "NoActionNotificationDisabled"),
+        new(RegistryRoot.LocalMachine, Center + "Virus and threat protection", "FilesBlockedNotificationDisabled"),
+    ];
+
+    /// <summary>An elevated run, and a file that asks for the value. Each stored value is a digit, or "-" for absent.</summary>
+    static FakeEnvironment With(string value, string stored)
+    {
+        var env = new FakeEnvironment { Elevated = true };
+        foreach (var (name, digit) in Values.Zip(stored))
+        {
+            if (digit != '-')
+                env.Registry.Set(name, new DwordData((uint)(digit - '0')));
+        }
+        env.Files["m.json"] = $$"""
+            { "$schema": "https://settle-tool.github.io/schemas/windows-machine/v1.json", "windowsSecurity": { "informationalNotifications": {{value}} } }
+            """;
+        return env;
+    }
+
+    static string Stored(FakeEnvironment env) => string.Concat(Values.Select(v => env.Registry.Read(v)?.ToString() ?? "-"));
+
+    [Theory]
+    [InlineData("false", "0000", "1111", "0000")]
+    [InlineData("false", "----", "1111", "----")]
+    [InlineData("false", "0---", "1111", "0000")]
+    [InlineData("true", "1111", "0000", "1111")]
+    public void Apply_writes_all_four_and_restore_puts_them_back(string value, string before, string applied, string restored)
+    {
+        var env = With(value, before);
+        Assert.Equal(ExitCodes.Incomplete, env.Run("check", "m.json"));
+        env.Stderr.GetStringBuilder().Clear();
+
+        Assert.Equal(ExitCodes.Success, env.Run("apply", "m.json"));
+        Assert.Equal(applied, Stored(env));
+        Assert.Equal(ExitCodes.Success, env.Run("check", "m.json"));
+
+        Assert.Equal(ExitCodes.Success, env.Run("restore"));
+        Assert.Equal(restored, Stored(env));
+        Assert.Empty(env.Stderr.ToString());
+    }
+
+    /// <summary>The boxes under the switch can be chosen one by one, which a boolean could not restore.</summary>
+    [Theory]
+    [InlineData("0100")]
+    [InlineData("1000")]
+    [InlineData("1---")]
+    [InlineData("0002")]
+    public void Boxes_chosen_one_by_one_are_an_error_and_stay(string stored)
+    {
+        var env = With("false", stored);
+
+        Assert.Equal(ExitCodes.Error, env.Run("apply", "m.json"));
+        Assert.Contains($"{Key}: cannot tell the current value", env.Stderr.ToString(), StringComparison.Ordinal);
+        Assert.Empty(env.Registry.Changes);
+    }
+
+    [Theory]
+    [InlineData("DisableNotifications")]
+    [InlineData("DisableEnhancedNotifications")]
+    public void Either_policy_forces_false(string name)
+    {
+        var policy = new RegistryValueName(RegistryRoot.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows Defender Security Center\Notifications", name);
+        var off = With("false", "0000");
+        off.Registry.Set(policy, new DwordData(1));
+        Assert.Equal(ExitCodes.Success, off.Run("apply", "m.json"));
+        Assert.Empty(off.Registry.Changes);
+
+        var on = With("true", "0000");
+        on.Registry.Set(policy, new DwordData(1));
+        Assert.Equal(ExitCodes.Incomplete, on.Run("apply", "m.json"));
+        Assert.Contains($"{Key}: a policy keeps true from taking effect", on.Stderr.ToString(), StringComparison.Ordinal);
+
+        on.Registry.Set(policy, new DwordData(0));
+        Assert.Equal(ExitCodes.Success, on.Run("apply", "m.json"));
+    }
+}

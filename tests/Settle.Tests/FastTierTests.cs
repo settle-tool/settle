@@ -949,6 +949,43 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         string Setting(bool value) => WriteFile($"\"windowsSecurity\": {{ \"{key}\": {(value ? "true" : "false")} }}", "windows-machine");
     }
 
+    /// <summary>The values of the switch, from the stock ones and from none. Windows Sandbox has no Windows Security app to show it.</summary>
+    [DisposableFact]
+    public void Informational_notifications()
+    {
+        RefuseUnlessDisposable();
+        var values = InformationalNotificationsTests.Values;
+        var stock = values.Select(registry.Read).ToList();
+        output.WriteLine($"Stock: {string.Join("; ", values.Zip(stock, (n, d) => $"{n} {d?.ToString() ?? "absent"}"))}");
+        try
+        {
+            foreach (var start in (uint?[])[null, 0, 1])
+            {
+                Put([.. values.Select(_ => start is { } s ? (RegistryData?)new DwordData(s) : null)]);
+                var before = values.Select(registry.Read).ToList();
+                RoundTrip(
+                    WriteFile($"\"windowsSecurity\": {{ \"informationalNotifications\": {(start == 1 ? "true" : "false")} }}", "windows-machine"),
+                    "windows-machine.state.json");
+                Assert.Equal(before, values.Select(registry.Read));
+            }
+        }
+        finally
+        {
+            Put(stock);
+        }
+
+        void Put(IReadOnlyList<RegistryData?> data)
+        {
+            foreach (var (name, d) in values.Zip(data))
+            {
+                if (d is null)
+                    registry.Delete(name);
+                else
+                    registry.Write(name, d);
+            }
+        }
+    }
+
     /// <summary>Starts the Defender that Windows Sandbox has but leaves off, and waits until it makes a change.</summary>
     static void StartDefender(Func<bool> change)
     {

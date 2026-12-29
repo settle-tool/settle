@@ -33,6 +33,7 @@
   "startupApps": { "microsoftEdge": false },
   "feedback": { "frequency": "never" },
   "gameBar": { "openWithController": false },
+  "windowsSecurity": { "accountProtectionNotifications": false },
   "search": {
     "microsoftAccountContent": false,
     "workOrSchoolContent": false,

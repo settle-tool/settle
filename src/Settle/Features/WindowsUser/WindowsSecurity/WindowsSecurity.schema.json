@@ -1,0 +1,26 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "windows-user",
+  "properties": {
+    "windowsSecurity": {
+      "markdownDescription": "Settings of the Windows Security app that apply to your account.",
+      "properties": {
+        "accountProtectionNotifications": {
+          "type": "boolean",
+          "markdownDescription": "Whether Windows Security shows notifications about protecting your account, such as problems with Windows Hello or Dynamic lock.\n\nIf only some of the boxes under this switch are checked, settle reports an error and leaves them alone.",
+          "x-settle": {
+            "manual": {
+              "uri": "windowsdefender://settings",
+              "steps": ["Windows Security", "Settings", "Manage notifications", "Get account protection notifications"]
+            },
+            "sources": [
+              "A PC on build 26300, not a clean install: the switch sets DisableNotifications, DisableWindowsHelloNotifications, and DisableDynamiclockNotifications (REG_DWORD) under HKCU\\Software\\Microsoft\\Windows Defender Security Center\\Account protection together, to 1 for off and 0 for on. The key was absent before, showing On, and the HKLM key of the same name stayed empty. The account can write the key without elevation",
+              "Microsoft's documentation of the WindowsDefenderSecurityCenter policy CSP: DisableNotifications = 1 under HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows Defender Security Center\\Notifications hides every notification from Windows Security. Not tried: Windows Sandbox has no Windows Security app",
+              "Not observed: what the app shows when another program writes the values, and what each box under the switch writes"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

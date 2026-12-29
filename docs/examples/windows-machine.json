@@ -19,7 +19,8 @@
   "startupApps": { "windowsSecurityNotificationIcon": false },
   "windowsSecurity": {
     "cloudDeliveredProtection": false,
-    "automaticSampleSubmission": false
+    "automaticSampleSubmission": false,
+    "informationalNotifications": false
   },
   "systemAccounts": {
     "regionalFormat": {

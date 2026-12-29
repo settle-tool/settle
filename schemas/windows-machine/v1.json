@@ -741,6 +741,27 @@
             ]
           },
           "description": "Whether Microsoft Defender Antivirus checks suspicious files with Microsoft's cloud service, which finds new threats faster and sends Microsoft information about them."
+        },
+        "informationalNotifications": {
+          "type": "boolean",
+          "markdownDescription": "Whether Windows Security shows notifications that need no action, such as scan results and blocked files. Critical ones always show.\n\nIf only some of the boxes under this switch are checked, settle reports an error and leaves them alone.",
+          "x-settle": {
+            "manual": {
+              "uri": "windowsdefender://settings",
+              "steps": [
+                "Windows Security",
+                "Settings",
+                "Manage notifications",
+                "Get informational notifications"
+              ]
+            },
+            "sources": [
+              "A PC on build 26300, not a clean install: the switch sets four values (REG_DWORD) under HKLM\\SOFTWARE\\Microsoft\\Windows Defender Security Center together, to 1 for off and 0 for on: DisableEnhancedNotifications under Notifications, and SummaryNotificationDisabled, NoActionNotificationDisabled, and FilesBlockedNotificationDisabled under Virus and threat protection. Administrators can write both keys, users only read them",
+              "Microsoft's documentation of the WindowsDefenderSecurityCenter policy CSP: under HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows Defender Security Center\\Notifications, DisableNotifications = 1 hides every notification from Windows Security and DisableEnhancedNotifications = 1 all but critical ones. Not tried: Windows Sandbox has no Windows Security app",
+              "Not observed: what the app shows when another program writes the values, and what each box under the switch writes"
+            ]
+          },
+          "description": "Whether Windows Security shows notifications that need no action, such as scan results and blocked files. Critical ones always show.\n\nIf only some of the boxes under this switch are checked, settle reports an error and leaves them alone."
         }
       },
       "type": "object",
