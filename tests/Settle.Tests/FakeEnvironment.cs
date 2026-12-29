@@ -46,6 +46,7 @@ internal sealed class FakeEnvironment
     /// <summary>Called before each file write, so tests can check what settle holds at that moment.</summary>
     public Action<string>? OnFileWrite { get; set; }
 
+    public const string Sid = "S-1-5-21-1-2-3-1001";
     public const string DefaultProfile = @"C:\Users\Default";
     public const string LocalAppData = @"C:\Users\alice\AppData\Local";
     public const string UserStateFolder = @"C:\Users\alice\AppData\Local\settle";
@@ -68,6 +69,7 @@ internal sealed class FakeEnvironment
         Programs,
         Packages.Contains,
         () => new Accounts(ProcessAccount, SessionAccount, Elevated),
+        () => Sid,
         Stdout,
         Stderr,
         UserStateFolder,

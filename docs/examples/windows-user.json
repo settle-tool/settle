@@ -5,7 +5,8 @@
     "startPins": false,
     "settingsApp": false,
     "tips": false,
-    "finishSetup": false
+    "finishSetup": false,
+    "lockScreen": false
   },
   "notifications": {
     "onLockScreen": false,
@@ -33,6 +34,7 @@
   "startupApps": { "microsoftEdge": false },
   "feedback": { "frequency": "never" },
   "gameBar": { "openWithController": false },
+  "lockScreen": { "background": "picture" },
   "windowsSecurity": { "accountProtectionNotifications": false },
   "search": {
     "microsoftAccountContent": false,

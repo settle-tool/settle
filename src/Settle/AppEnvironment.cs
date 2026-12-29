@@ -10,6 +10,7 @@ internal sealed record Accounts(string Process, string? Session, bool Elevated);
 
 /// <summary>Everything settle reads from its surroundings, so tests can supply their own.</summary>
 /// <param name="PackageInstalled">Whether the signed-in account has a package of this package family.</param>
+/// <param name="GetUserSid">The security identifier of the account settle runs as, which names its keys under HKLM.</param>
 /// <param name="UserStateFolder">The folder that holds the user scope's state files.</param>
 /// <param name="MachineStateFolder">The folder that holds the machine scope's state files.</param>
 /// <param name="SecureFolder">
@@ -38,6 +39,7 @@ internal sealed record AppEnvironment(
     IRunningPrograms Programs,
     Func<string, bool> PackageInstalled,
     Func<Accounts> GetAccounts,
+    Func<string> GetUserSid,
     TextWriter Stdout,
     TextWriter Stderr,
     string UserStateFolder,
@@ -64,6 +66,7 @@ internal sealed record AppEnvironment(
         OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? new WindowsRunningPrograms() : new NoRunningPrograms(),
         family => OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? Packages.IsInstalled(family) : throw new PlatformNotSupportedException(),
         () => OperatingSystem.IsWindows() ? Session.Accounts() : throw new PlatformNotSupportedException(),
+        () => OperatingSystem.IsWindows() ? Session.UserSid() : throw new PlatformNotSupportedException(),
         Console.Out,
         Console.Error,
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "settle"),

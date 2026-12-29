@@ -589,6 +589,60 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
 
     static readonly string[] SystemHives = [".DEFAULT", "S-1-5-19", "S-1-5-20"];
 
+    /// <summary>
+    /// Each background and its ads, from every background. Windows Sandbox greys the choice out, because Windows there is not
+    /// activated, but its Settings reads and writes the same values.
+    /// </summary>
+    [DisposableFact]
+    public void Lock_screen()
+    {
+        RefuseUnlessDisposable();
+        var sid = Session.UserSid();
+        RegistryValueName[] values =
+        [
+            LockScreenTests.Rotating, LockScreenTests.Slideshow, LockScreenTests.Overlay, LockScreenTests.OverlayContent,
+            LockScreenTests.Copy(sid, "RotatingLockScreenEnabled"), LockScreenTests.Copy(sid, "RotatingLockScreenOverlayEnabled"),
+            LockScreenTests.AutoLock, LockScreenTests.LockDelay, LockScreenTests.FoldersSet,
+        ];
+        var stock = values.Select(registry.Read).ToList();
+        output.WriteLine($"Stock: {string.Join("; ", values.Zip(stock, (n, d) => $"{n.Name} {d?.ToString() ?? "absent"}"))}");
+        try
+        {
+            registry.Write(LockScreenTests.FoldersSet, new DwordData(1));
+            (string Name, uint Rotating, uint Slideshow)[] backgrounds = [("spotlight", 1, 0), ("picture", 0, 0), ("slideshow", 0, 1)];
+            foreach (var from in backgrounds)
+            {
+                foreach (var to in backgrounds.Where(b => b != from))
+                {
+                    registry.Write(LockScreenTests.Rotating, new DwordData(from.Rotating));
+                    registry.Write(LockScreenTests.Slideshow, new DwordData(from.Slideshow));
+                    RoundTrip(WriteFile($"\"lockScreen\": {{ \"background\": \"{to.Name}\" }}"));
+                    Assert.Equal(new DwordData(from.Rotating), registry.Read(LockScreenTests.Rotating));
+                    Assert.Equal(new DwordData(from.Slideshow), registry.Read(LockScreenTests.Slideshow));
+                    Assert.Equal(new DwordData(from.Rotating), registry.Read(values[4]));
+                }
+            }
+            foreach (var on in (uint[])[1, 0])
+            {
+                registry.Write(LockScreenTests.Overlay, new DwordData(on));
+                registry.Write(LockScreenTests.OverlayContent, new DwordData(on));
+                RoundTrip(WriteFile($"\"ads\": {{ \"lockScreen\": {(on == 1 ? "false" : "true")} }}"));
+                Assert.Equal(new DwordData(on), registry.Read(LockScreenTests.Overlay));
+                Assert.Equal(new DwordData(on), registry.Read(values[5]));
+            }
+        }
+        finally
+        {
+            foreach (var (name, d) in values.Zip(stock))
+            {
+                if (d is null)
+                    registry.Delete(name);
+                else
+                    registry.Write(name, d);
+            }
+        }
+    }
+
     [DisposableFact]
     public void System_accounts_regional_format_from_its_stock_values()
     {

@@ -193,6 +193,8 @@ Start keeps its pins in `start2.bin`, which Windows encrypts, so settle asks the
 
 **Start's view of all apps.** `start.allAppsView` (`"category"`, `"grid"`, or `"list"`) is the View choice in Start's All section. It is not in the original notes; the maintainer asked for it. Start stores the choice in `AllAppsViewMode` and reads it only when its host starts, so settle ends the host after writing, with no flag, as for `ads.startPins`. The number is the view's position in the menu, not a fixed code: the `HideCategoryView` policy removes Category, and then 0 means the grid and 1 the list. So while that policy is on, every value is a policy conflict, and settle neither trusts nor writes the number. Rationale: fail safe; mapping the numbers a second way would leave restore with an original that changes meaning when the policy does. A Start menu without the choice is recognized by a switch that Windows registers for the Settings app (`SystemSettings_Start_LayoutOptions_All`), and there no value can take effect; that is untested, because both builds at hand have the choice.
 
+**The lock screen.** `lockScreen.background` is `"spotlight"`, `"picture"`, or `"slideshow"`; the original notes need only the second, and the maintainer chose to offer all three. settle writes what Settings writes, including the copy that the sign-in screen has of two values under `HKLM\...\LogonUI\Creative`, which the account itself may write, because nothing makes that copy after a direct write. It never chooses the picture or the slideshow's folders, so where none were ever chosen, `"slideshow"` cannot take effect, and the message says to choose it in Settings once. Choosing a slideshow also makes an idle PC lock, as in Settings, and leaving it turns that off; whether the user had set that otherwise is outside what restore promises. `ads.lockScreen: false` with `"spotlight"` in the same file is invalid, because Windows spotlight always shows its facts and tips. Rationale: a file should say what the user will see.
+
 **Search's suggested results.** `search.web` and `search.microsoftStore` are the "Web Searches" and "Microsoft Store" switches under "Show suggested search results". They are not in the original notes; the maintainer asked for them. Both are under `search`, not `ads`. Rationale: each is a source of answers to what the user typed, like the account switches beside them, while an ad appears without being asked for. A build without the switches is recognized as for `start.allAppsView`, by what Windows registers for the Settings app. No value can take effect there, not even `false`, because an earlier Search may show those results with no switch to stop it; that is untested, because both builds at hand have the switches.
 
 ## Browsers
@@ -414,13 +416,11 @@ Draft key names for the settings in `docs/notes/` that settle does not implement
 {
   "$schema": "https://settle-tool.github.io/schemas/windows-user/v1.json",
   "ads": {
-    "lockScreen": false,
     "search": false,
     "welcomeExperience": false
   },
   "clipboard": { "suggestedActions": false },
   "lockScreen": {
-    "background": "picture",
     "backgroundOnSignInScreen": false
   },
   "activityHistory": { "storeOnDevice": false },
@@ -438,7 +438,6 @@ To verify when implementing (current beliefs, not findings):
 
 - Scope: the lock screen background on the sign-in screen.
 - Overlap: turning off Edge's startup boost also removed Edge's startup entry, which `windows-user` `startupApps.microsoftEdge` turns off.
-- Likely not direct: `lockScreen.background`.
 - Edge's Windows startup entry has a hashed value name, so it must be found by prefix.
 - `ads.startPins`, implemented: when and how often Windows downloads the placeholder list again, which the offline sandbox could not show; and whether Start's own menu, opened through UIA on a real desktop, removes a placeholder pin for good, which the sandbox could not show because Start opens only with focus there.
 
@@ -470,11 +469,12 @@ Feature defaults, from build 26100's package manifests: Print and Document Servi
 | `ads.settingsApp` | Build 26300; the sandbox hides it | `ContentDeliveryManager` `SubscribedContent-338393Enabled`, `-353694Enabled`, and `-353696Enabled`; absent | Direct |
 | `ads.tips` | Build 26300; the sandbox hides it | `ContentDeliveryManager` `SubscribedContent-338389Enabled`; stock 1 | Direct |
 | `ads.finishSetup` | Build 26300; the sandbox hides it | `UserProfileEngagement` `ScoobeSystemSettingEnabled`; absent | Direct |
-| `ads.lockScreen`, `ads.search`, `ads.welcomeExperience` | Build 26300 registers the first two (`LockScreenOverlayEnabled`, `Search_DynamicSearchBox`); the sandbox hides them, also with its region set to the United States | Not observed | Likely direct |
+| `ads.lockScreen` | Build 26300; the sandbox hides it | `ContentDeliveryManager` `RotatingLockScreenOverlayEnabled` and `SubscribedContent-338387Enabled`, the first with a copy for the sign-in screen; stock 1 and absent | Direct |
+| `ads.search`, `ads.welcomeExperience` | Build 26300 registers the first (`Search_DynamicSearchBox`); the sandbox hides them, also with its region set to the United States | Not observed | Likely direct |
 | `notifications.onLockScreen` | Yes | `Notifications\Settings` `NOC_GLOBAL_SETTING_ALLOW_TOASTS_ABOVE_LOCK` and `PushNotifications` `LockScreenToastEnabled`; absent | Direct |
 | `notifications.remindersAndVoipCallsOnLockScreen` | Yes | `Notifications\Settings` `NOC_GLOBAL_SETTING_ALLOW_CRITICAL_TOASTS_ABOVE_LOCK`; absent | Direct |
 | `clipboard.suggestedActions` | Build 26300 registers it; the sandbox hides it; Microsoft deprecated suggested actions in December 2024 | Not observed; likely `SmartActionPlatform\SmartClipboard` `Disabled` | Likely direct |
-| `lockScreen.background` | Yes, but greyed out: Windows in the sandbox is not activated | Not observed | Unknown |
+| `lockScreen.background` | Yes, but greyed out in the sandbox, where Windows is not activated | `ContentDeliveryManager` `RotatingLockScreenEnabled` (stock 1), with a copy for the sign-in screen, and `Lock Screen` `SlideshowEnabled` | Direct |
 | `start.recentlyAddedApps` | Yes | `Start` `ShowRecentList`; absent | Direct |
 | `taskbar.search` | Yes | `Search` `SearchboxTaskbarMode`: 0 hide, 1 icon, 3 icon and label, 2 box (stock) | Direct |
 | `taskbar.taskView` | Yes | `Explorer\Advanced` `ShowTaskViewButton`; absent | Direct |

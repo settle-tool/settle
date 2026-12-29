@@ -33,6 +33,8 @@ internal static class Catalog
         .. Start.Settings,
         .. StartPins.Settings,
         .. Ads.Settings,
+        new LockScreenBackground(),
+        new LockScreenAds(),
         new OpenGameBarWithController(),
         AccountProtectionNotifications.Setting,
         .. Search.Settings,

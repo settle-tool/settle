@@ -7,6 +7,13 @@ namespace Settle.Windows;
 [SupportedOSPlatform("windows")]
 internal static partial class Session
 {
+    /// <summary>The security identifier of the account settle runs as.</summary>
+    public static string UserSid()
+    {
+        using var identity = WindowsIdentity.GetCurrent();
+        return identity.User!.Value;
+    }
+
     const int CurrentSession = -1;
     const int WtsUserName = 5;
     const int WtsDomainName = 7;

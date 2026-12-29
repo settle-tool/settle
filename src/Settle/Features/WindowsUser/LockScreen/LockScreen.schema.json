@@ -1,0 +1,48 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "windows-user",
+  "properties": {
+    "lockScreen": {
+      "markdownDescription": "What the lock screen shows.",
+      "properties": {
+        "background": {
+          "type": "string",
+          "enum": ["spotlight", "picture", "slideshow"],
+          "markdownDescription": "What the lock screen shows behind the time: pictures from Windows spotlight (`\"spotlight\"`), your picture (`\"picture\"`), or a slideshow (`\"slideshow\"`). settle does not choose the picture or the slideshow's folders; the ones chosen in Settings stay, and a slideshow needs them chosen there once.\n\nAs in Settings, choosing a slideshow also makes the PC lock when it is idle, and leaving it turns that off.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:lockscreen",
+              "steps": ["Settings", "Personalization", "Lock screen", "Personalize your lock screen"]
+            },
+            "sources": [
+              "A PC on build 26300, not a clean install, each choice made in Settings: CDM is HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager. Windows spotlight sets RotatingLockScreenEnabled in CDM to 1 and SlideshowEnabled under HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Lock Screen to 0, Picture sets both to 0, and Slideshow sets 0 and 1 (REG_DWORD). RotatingLockScreenEnabled is copied to HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Authentication\\LogonUI\\Creative\\<SID>",
+              "Same PC: Slideshow also set LockScreenAutoLockActive to \"1\" (REG_SZ) and DelayLockInterval to 0 under HKCU\\Control Panel\\Desktop, and recorded its folders with SlideshowSourceDirectoriesSet = 1. Picture set LockScreenAutoLockActive to \"0\", deleted DelayLockInterval, and kept the folders",
+              "Windows Sandbox, build 26100, where Settings greys the choice out: its settings handler, SettingsHandlers_nt.dll, writes the same values from the user's own process, the copy included, and says Slideshow whenever SlideshowEnabled is 1. The accounts signed in interactively have full control of the Creative key. Nothing makes the copy when another program writes the values. A clean install stores RotatingLockScreenEnabled = 1",
+              "Same sandbox: NoChangingLockScreen = 1 or NoLockScreen = 1 under HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\Personalization, or ConfigureWindowsSpotlight = 2 under HKCU\\Software\\Policies\\Microsoft\\Windows\\CloudContent, greys the choice out. From Microsoft's documentation, not observed: DisableWindowsSpotlightFeatures = 1 beside it turns Windows spotlight off, NoLockScreenSlideshow = 1 prevents a slideshow, and LockScreenImage shows its own picture",
+              "Not observed: the lock screen itself after a direct write, which the sandbox does not show"
+            ]
+          }
+        }
+      }
+    },
+    "ads": {
+      "properties": {
+        "lockScreen": {
+          "type": "boolean",
+          "markdownDescription": "Whether the lock screen shows fun facts, tips, tricks, and more over your picture or slideshow. Windows spotlight always shows them, so a file cannot turn them off and choose `\"spotlight\"` as `lockScreen.background`.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:lockscreen",
+              "steps": ["Settings", "Personalization", "Lock screen", "Personalize your lock screen", "Get fun facts, tips, tricks, and more on your lock screen"]
+            },
+            "sources": [
+              "A PC on build 26300, not a clean install, with Picture chosen: the check box sets RotatingLockScreenOverlayEnabled and SubscribedContent-338387Enabled (REG_DWORD) under HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager together, to 1 for on and 0 for off. The first is copied to HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Authentication\\LogonUI\\Creative\\<SID>. Before, the first was 1 and the second absent, as on a clean install of build 26100",
+              "Windows Sandbox, build 26100, whose Settings hides the check box: its settings handler writes the same values from the user's own process, the copy included. Nothing makes the copy when another program writes them",
+              "Same sandbox: the handler says a policy turns it off with DisableWindowsSpotlightFeatures = 1 or ConfigureWindowsSpotlight = 2 under HKCU\\Software\\Policies\\Microsoft\\Windows\\CloudContent, and with LockScreenOverlaysDisabled = 1, NoLockScreen = 1, or any LockScreenImage under HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\Personalization"
+            ]
+          }
+        }
+      }
+    }
+  }
+}
