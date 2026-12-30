@@ -361,9 +361,10 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
     /// <summary>
     /// Unpins and pins Edge, a desktop app, through Explorer: once unpinned, only its shortcut offers to pin it again. Then
     /// Calculator, a packaged app, which a stand-in replaces where it is missing, as in Windows Sandbox: Explorer unpins it,
-    /// and true pins it directly, without --allow-uia.
+    /// and true pins it directly, without --allow-uia. Explorer's classic menu needs a screen that no other program covers.
     /// </summary>
     [DisposableFact]
+    [Trait("Needs", "Screen")]
     [SupportedOSPlatform("windows10.0.22000")]
     public void Start_pins()
     {
