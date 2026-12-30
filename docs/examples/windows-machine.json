@@ -7,6 +7,7 @@
     "mathRecognizer": false,
     "printManagement": false,
     "stepsRecorder": false,
+    "vbscript": false,
     "windowsMediaPlayerLegacy": false,
     "windowsPowerShellIse": false
   },

@@ -14,6 +14,7 @@ internal static class OptionalFeatures
         Capability("mathRecognizer", "MathRecognizer~~~~"),
         Capability("printManagement", "Print.Management.Console~~~~"),
         Capability("stepsRecorder", "App.StepsRecorder~~~~"),
+        Capability("vbscript", "VBSCRIPT~~~~"),
         Capability("windowsMediaPlayerLegacy", "Media.WindowsMediaPlayer~~~~"),
         Capability("windowsPowerShellIse", "Microsoft.Windows.PowerShell.ISE~~~~"),
     ];

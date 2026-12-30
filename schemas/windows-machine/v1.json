@@ -129,7 +129,7 @@
       "markdownDescription": "Which optional features (features on demand) this PC has, from Settings, System, Optional features. settle removes one directly, and adds one by downloading it from Windows Update or from the source a policy sets. If the download fails, settle lists the steps instead. Windows may need a restart to finish; settle never restarts it, but says so on every run until it has restarted.",
       "x-settle": {
         "sources": [
-          "CI's Windows 11 runner (ARM64, build 26200): the DISM API lists all eight as installed capabilities, facial recognition as Hello.Face.20134~~~~0.0.1.0. Removing Windows PowerShell ISE and adding it again from Windows Update took 172 to 266 seconds, and DISM asked for no restart either way",
+          "CI's Windows 11 runner (ARM64, build 26200): the DISM API lists all of these as installed capabilities, facial recognition as Hello.Face.20134~~~~0.0.1.0. Removing Windows PowerShell ISE and adding it again from Windows Update took 172 to 266 seconds, and DISM asked for no restart either way",
           "CI's Windows Server 2025 runner: Windows PowerShell ISE, Steps Recorder, Math Recognizer, Internet Explorer mode, and Windows Media Player Legacy are installed; the other three are not there",
           "Windows Sandbox, build 26100: the DISM API, Get-WindowsOptionalFeature, and Win32_OptionalFeature all fail with 0x800F0831, so the sandbox cannot service components"
         ]
@@ -326,6 +326,43 @@
             }
           },
           "description": "Whether this PC has Steps Recorder: Steps Recorder, which Microsoft has deprecated."
+        },
+        "vbscript": {
+          "type": "boolean",
+          "markdownDescription": "Whether this PC has VBSCRIPT: the engine that runs .vbs files, which Microsoft has deprecated. Some old installers and scripts need it.",
+          "x-settle": {
+            "manual": {
+              "false": {
+                "uri": "ms-settings:optionalfeatures",
+                "steps": [
+                  "Settings",
+                  "System",
+                  "Optional features",
+                  "Added features",
+                  "VBSCRIPT",
+                  "Remove"
+                ]
+              },
+              "true": {
+                "uri": "ms-settings:optionalfeatures",
+                "steps": [
+                  "Settings",
+                  "System",
+                  "Optional features",
+                  "View features",
+                  "VBSCRIPT",
+                  "Next",
+                  "Add"
+                ]
+              }
+            },
+            "sources": [
+              "CI's Windows 11 runner (ARM64, build 26200): the DISM API lists it as VBSCRIPT~~~~, installed, without the version that other capabilities' names end with",
+              "Build 26300's feature-on-demand catalog: its name in Settings is VBSCRIPT in every language",
+              "Microsoft's VBScript deprecation FAQ: a feature on demand, on by default since Windows 11 24H2, which a later release will turn off and then remove"
+            ]
+          },
+          "description": "Whether this PC has VBSCRIPT: the engine that runs .vbs files, which Microsoft has deprecated. Some old installers and scripts need it."
         },
         "windowsMediaPlayerLegacy": {
           "type": "boolean",

@@ -197,6 +197,19 @@ public class ComponentTests
         Assert.Equal(["remove Microsoft.Windows.PowerShell.ISE~~~~0.0.2.0", "remove Hello.Face.20134~~~~0.0.1.0"], env.Components.Changes);
     }
 
+    /// <summary>Windows names VBScript's capability without a version, so the prefix must match the whole name too.</summary>
+    [Theory]
+    [InlineData("VBSCRIPT~~~~")]
+    [InlineData("VBSCRIPT~~~~0.0.1.0")]
+    public void VBScript_is_found_with_and_without_a_version(string name)
+    {
+        var env = With("\"optionalFeatures\": { \"vbscript\": false }");
+        env.Components.Capabilities[name] = ComponentState.Installed;
+
+        Assert.Equal(ExitCodes.Success, env.Run("apply", "m.json"));
+        Assert.Equal([$"remove {name}"], env.Components.Changes);
+    }
+
     [Fact]
     public void Several_capabilities_that_match_are_an_error()
     {
@@ -307,7 +320,7 @@ public class ComponentTests
         var env = With("""
             "optionalFeatures": {
               "extendedThemeContent": false, "facialRecognition": false, "internetExplorerMode": false, "mathRecognizer": false,
-              "printManagement": false, "stepsRecorder": false, "windowsMediaPlayerLegacy": false, "windowsPowerShellIse": false
+              "printManagement": false, "stepsRecorder": false, "vbscript": false, "windowsMediaPlayerLegacy": false, "windowsPowerShellIse": false
             },
             "windowsFeatures": { "netFramework4AdvancedServices": false, "mediaFeatures": false, "internetPrintingClient": false, "workFoldersClient": false }
             """);

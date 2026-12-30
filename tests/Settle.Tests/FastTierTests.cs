@@ -1037,7 +1037,7 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
     }
 
     static readonly string[] OptionalFeatureKeys =
-        ["windowsPowerShellIse", "stepsRecorder", "mathRecognizer", "printManagement", "extendedThemeContent", "internetExplorerMode", "windowsMediaPlayerLegacy", "facialRecognition"];
+        ["windowsPowerShellIse", "stepsRecorder", "mathRecognizer", "printManagement", "extendedThemeContent", "internetExplorerMode", "windowsMediaPlayerLegacy", "facialRecognition", "vbscript"];
 
     static readonly string[] WindowsFeatureKeys = ["workFoldersClient", "internetPrintingClient", "mediaFeatures", "netFramework4AdvancedServices"];
 
