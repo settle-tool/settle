@@ -14,6 +14,9 @@ internal sealed class StandInPackage : IDisposable
     readonly string name;
     readonly bool registered;
 
+    /// <summary>Far longer than a step takes, which is seconds.</summary>
+    static readonly TimeSpan Limit = TimeSpan.FromMinutes(2);
+
     /// <summary>Makes Settings show the Widgets toggle. The stand-in has no widget board, so only the toggle works.</summary>
     /// <param name="folder">A new folder for the package.</param>
     public static StandInPackage Widgets(string folder) => new(
@@ -88,7 +91,7 @@ internal sealed class StandInPackage : IDisposable
         File.WriteAllBytes(Path.Combine(folder, "logo.png"), Convert.FromBase64String(Pixel));
         Microsoft.Win32.Registry.SetValue(
             @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock", "AllowDevelopmentWithoutDevLicense", 1);
-        PowerShell($"Add-AppxPackage -Register '{Path.Combine(folder, "AppxManifest.xml")}'");
+        PowerShell($"Add-AppxPackage -Register '{Path.Combine(folder, "AppxManifest.xml")}'", Limit);
         registered = true;
     }
 
@@ -97,10 +100,10 @@ internal sealed class StandInPackage : IDisposable
     public void Dispose()
     {
         if (registered)
-            PowerShell($"Get-AppxPackage {name} | Remove-AppxPackage");
+            PowerShell($"Get-AppxPackage {name} | Remove-AppxPackage", Limit);
     }
 
-    static void PowerShell(string command)
+    internal static void PowerShell(string command, TimeSpan limit)
     {
         var start = new ProcessStartInfo("powershell.exe", ["-NoProfile", "-Command", "$ErrorActionPreference = 'Stop'; " + command])
         {
@@ -108,9 +111,13 @@ internal sealed class StandInPackage : IDisposable
         };
         start.Environment.Remove("PSModulePath"); // PowerShell 7's modules, on CI, hide the ones this needs
         using var process = Process.Start(start)!;
-        var errors = process.StandardError.ReadToEnd();
-        process.WaitForExit();
-        Assert.True(process.ExitCode == 0, errors);
+        var errors = process.StandardError.ReadToEndAsync();
+        if (!process.WaitForExit(limit))
+        {
+            process.Kill(entireProcessTree: true);
+            Assert.Fail($"PowerShell did not finish in {limit}: {command}");
+        }
+        Assert.True(process.ExitCode == 0, errors.GetAwaiter().GetResult());
     }
 
     const string Pixel = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
