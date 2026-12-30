@@ -8,7 +8,7 @@ settle applies a sparse, intentional set of settings to Windows and browsers fro
 
 The goals are files that are discoverable through JSON schema IntelliSense, a fast and idempotent check, touching only what the file asks for, being honest about what settle cannot do (every setting carries manual steps), and an open-source codebase that others can extend with settings they care about.
 
-The non-goals are equally important. settle does not export full machine state, because files hold only deliberate choices. It does not enforce settings at every logon; it is a one-time configuration tool with no scheduled tasks. It does not use Group Policy or browser policies. It is not a general-purpose configuration engine, so there are no plugins, expressions, variables, or inter-resource dependencies.
+The non-goals are equally important. settle does not export full machine state, because files hold only deliberate choices. It does not enforce settings at every logon; it is a one-time configuration tool with no scheduled tasks. It does not use Group Policy or browser policies. It is not a general-purpose configuration engine, so there are no plugins, expressions, variables, or inter-resource dependencies. It is not a package manager: it can remove apps that come with Windows, each named in a fixed list (see [Wanted settings](#appendix-wanted-settings)), but it never installs apps and never removes ones the user or another program installed. Rationale: winget already does that well, and arbitrary apps would mean arbitrary IDs in files, which shape rule 6 excludes.
 
 ## Principles
 
@@ -534,3 +534,84 @@ Gone from the current builds, so settle does not offer them; the notes' lines fo
 - `edge` `sidebar.*`, except the Copilot button and page access, which moved to `copilot`, and `ads.copilotShopping`, which was on the sidebar's Copilot page: Edge retired the sidebar's apps in version 149, as Edge 159's own notice says. Its sidebar page is empty, and searching Edge's settings for "sidebar" finds nothing.
 - `edge` `newTabPage.weather`: the new tab page's settings have no weather switch.
 - `chrome` `adPrivacy.*`: Chrome 159's ad privacy pages open the main settings page instead, and its resources have no "Ad topics", "Site-suggested ads", or "Ad measurement" label.
+
+## Appendix: wanted settings
+
+Settings the maintainer wants beyond the original notes, collected from December 2026 while other work finishes. None is implemented. A key moves from here to `docs/examples/` when a step implements it, or to [Unsupported settings](#unsupported-settings). Key names are drafts. "Stored" is a first guess from names and values on a build 26300 PC, read without changing anything, except where it says "seen": there, turning the switch in Settings changed the value both ways in Windows Sandbox (build 26100). Policies, presence, and whether a direct write is noticed are still to be researched for all of them.
+
+### Agreed
+
+| Key | In Windows | Stored |
+|---|---|---|
+| `windows-user` `desktopShortcuts.microsoftEdge`, `desktopShortcuts.googleChrome` | The browser's shortcut on the account's own desktop | The shortcut file. One on the shared desktop affects every account and needs an administrator, so it would be a `windows-machine` key |
+| `windows-user` `apps.*`, listed below | Installed apps, Uninstall | The account's packages |
+| `windows-user` `notifications.apps.oneDrive` | System, Notifications, OneDrive | `Notifications\Settings\Microsoft.SkyDrive.Desktop` `Enabled`; absent |
+| `windows-user` `notifications.apps.phoneLinkSetup` | System, Notifications, Setup (via Phone Link) | `Notifications\Settings\Microsoft.YourPhone_8wekyb3d8bbwe!YourPhoneSetup` `Enabled`; absent |
+| `windows-user` `ads.share` | System, Share, Show me suggested apps in share surfaces | Seen: `CDP` `EnablePromotionalAppsForShare`; absent, on |
+| `windows-user` `ads.mobileDevices` | Bluetooth & devices, Mobile devices, Show me suggestions for using my mobile device with Windows | Perhaps `Mobility` `OptedIn` |
+| `windows-user` `mobileDevices.access` | Bluetooth & devices, Mobile devices, Allow this PC to access content and capabilities from your mobile device | Perhaps `Mobility` `CrossDeviceEnabled` |
+| `windows-user` `lockScreen.widgets.enabled` | Personalization, Lock screen, Widgets | Not found yet; registered as `SystemSettings_Personalize_LockScreenWidgetsEnabled` |
+| `windows-user` `lockScreen.widgets.weather` | Personalization, Lock screen, Widgets, Weather, Remove | Not found yet. A child of the switch above, so the two may need a batch that removes the widget first |
+| `windows-user` `start.recent` | Personalization, Start, Recent | Seen: `Start` `ShowRecentSection`; absent, on |
+| `windows-user` `start.accountNotifications` | Personalization, Start, Show account-related notifications | Seen: `Explorer\Advanced` `Start_AccountNotifications`; absent, on. Not under `ads`, because it may also carry real problems with the account |
+| `windows-user` `taskbar.resume` | Personalization, Taskbar, Resume | Seen: `Explorer\Advanced` `IsEnabled`, despite its general name; absent, on |
+| `windows-user` `resume.enabled` | Apps, Resume | Seen: `CrossDeviceResume\Configuration` `IsResumeAllowed`; absent, on |
+| `windows-user` `resume.apps.oneDrive` | Apps, Resume, Control which apps can use Resume, OneDrive | Probably `CrossDeviceResume\Configuration` `IsOneDriveResumeAllowed`; 1. A child of the switch above |
+| `windows-user` `startupApps.oneDrive` | Apps, Startup, Microsoft OneDrive | The `Run` value `OneDrive`, the kind of entry settle already handles |
+| `windows-user` `startupApps.copilot` | Apps, Startup, Copilot | A packaged app's startup task, new to settle: `State` (2 while on) under `AppModel\SystemAppData\Microsoft.MicrosoftOfficeHub_8wekyb3d8bbwe\WebViewHostStartupId` |
+| `windows-user` `startupApps.mobileDevices` | Apps, Startup, Mobile devices | The same, under `MicrosoftWindows.CrossDevice_cw5n1h2txyewy\CrossDevice.Start` |
+| `windows-user` `xboxMode` | Gaming, XBOX mode, Enable XBOX mode | Not found yet; registered as `SystemSettings_Gaming_GamingPosture_EnableFullScreenExperienceToggle` |
+| `windows-user` `gameMode` | Gaming, Game Mode | Seen: `GameBar` `AutoGameModeEnabled`; absent, on |
+| `windows-user` `ads.settingsNotifications` | Privacy & security, Recommendations & offers, Show notifications in settings | Perhaps `SystemSettings\AccountNotifications` `EnableAccountNotifications`; absent |
+| `windowsSecurity.warnings.virusAndThreatProtectionSettings`, `.microsoftAccount`, `.reputationBasedProtection`; file type to be confirmed | Windows Security, Dismiss under each of these | Under `Software\Microsoft\Windows Security Health\State`, in `HKCU`, `HKLM`, or both; see below |
+| `windows-user` `appActions.copilot`, `appActions.paint`, `appActions.photoViewer` | Apps, Actions, Windows can recommend actions from these apps | Not found yet; registered as the list `SystemSettings_ActionFramework_AppActionsList` |
+| `ads.windowsSecurity`; file type to be confirmed | Windows Security, Virus & threat protection, Ransomware protection, Dismiss | Perhaps `DataProtection_CloudBackupProviderSetupRequired`; see below |
+| `windows-machine` `optionalFeatures.vbscript` | System, Optional features, VBSCRIPT | Capability state, as for the other optional features |
+| `windows-user` advertising ID, tailored experiences, and inking and typing improvement; location, Find my device, and diagnostic data, whose scope is to be confirmed | The privacy page of Windows setup, and Privacy & security | Seen: `AdvertisingInfo` `Enabled`, with a copy in `CPSS\Store\AdvertisingInfo` `Value` and an `Id` that exists only while it is on; and, for tailored experiences, now called Personalized offers, `Privacy` `TailoredExperiencesWithDiagnosticDataEnabled`, which held 2 before the switch was first turned and showed Off. The others are not found yet. Keys to be named |
+
+`apps` is a known collection (shape rule 6) of apps that come with Windows, for the current account only. `false` removes the app and with it the app's data, which restore cannot bring back; `true` may need the Store. A feature update may bring a removed app back, and Edge may recreate its shortcut; check reveals both. `ads.mobileDevices` is under `ads` because its suggestions promote Phone Link (shape rule 3).
+
+Windows has to keep a dismissed warning somewhere, so check can probably read it, and the maintainer wants these supported. Windows Security's libraries name each warning (`AccountProtection_MicrosoftAccount_Disconnected`, `Defender_CloudProtectionDisabled`, `Defender_AutoSampleSubmissionDisabled`, `DefenderPua_PuaDisabled`), and on the build 26300 PC the `HKLM` key holds two values with such names, `DefenderPua_PuaDisabled` and `Hardware_HVCI_Off`, both 0. That suggests that a dismissal is a value named after its warning, so that it hides only that one. The account may write the `HKCU` key; only administrators may write the `HKLM` one, which users can read. No name mentions ransomware; `DataProtection_CloudBackupProviderSetupRequired`, kept per account under `State\Persist` and `State\Dynamic`, may be that warning. It asks the user to set up OneDrive, so it is under `ads` (shape rule 3); if it turns out to warn of anything else, it moves back beside the others. To confirm by dismissing each one: the values, their meaning, which file type each belongs to, whether a direct write lasts, and that a later, different problem still shows. `false` means dismissed.
+
+The apps, with the packages behind them, all installed and marked removable on the build 26300 PC:
+
+| Key under `apps` | Package |
+|---|---|
+| `bing` | `Microsoft.BingSearch` |
+| `camera` | `Microsoft.WindowsCamera` |
+| `clipchamp` | `Clipchamp.Clipchamp` |
+| `clock` | `Microsoft.WindowsAlarms` |
+| `copilot` | `Microsoft.MicrosoftOfficeHub`, which Windows shows as Copilot |
+| `edgeForGameBar` | `Microsoft.Edge.GameAssist` |
+| `feedbackHub` | `Microsoft.WindowsFeedbackHub` |
+| `gameBar` | `Microsoft.XboxGamingOverlay` |
+| `getHelp` | `Microsoft.GetHelp` |
+| `mailAndCalendar` | `microsoft.windowscommunicationsapps` |
+| `maps` | `Microsoft.WindowsMaps` |
+| `mediaPlayer` | `Microsoft.ZuneMusic` |
+| `news` | `Microsoft.BingNews` |
+| `outlook` | `Microsoft.OutlookForWindows` |
+| `people` | `Microsoft.People` |
+| `phoneLink` | `Microsoft.YourPhone` |
+| `photos` | `Microsoft.OneDrive.Photos` only. Photo Viewer (`Microsoft.Windows.Photos`) stays, unlike in `start.pins.photos`, which covers both |
+| `powerAutomate` | `Microsoft.PowerAutomateDesktop` |
+| `quickAssist` | `MicrosoftCorporationII.QuickAssist` |
+| `solitaireAndCasualGames` | `Microsoft.MicrosoftSolitaireCollection` |
+| `soundRecorder` | `Microsoft.WindowsSoundRecorder` |
+| `stickyNotes` | `Microsoft.MicrosoftStickyNotes` |
+| `teams` | `MSTeams` |
+| `toDo` | `Microsoft.Todos` |
+| `weather` | `Microsoft.BingWeather` |
+| `xbox` | `Microsoft.GamingApp` |
+| `xboxLive` | Probably `Microsoft.Xbox.TCUI`, whose own name is Xbox TCUI |
+
+An app has the same ID here as in `start.pins`. `Microsoft.Windows.DevHome` is left out: despite its name, build 26300 shows it as Windows Advanced Settings, so it looks like part of Settings. To research: what Windows does when a game or controller calls for Game Bar after it is removed; which of Xbox's other packages (`Microsoft.XboxGameOverlay`, `Microsoft.XboxSpeechToTextOverlay`, `Microsoft.XboxIdentityProvider`) can go too, since games may need the last one to sign in; whether removing `bing` changes what `search.web` controls; and whether Edge and OneDrive put back `edgeForGameBar` and `photos`.
+
+### Candidates
+
+Found by comparing the original notes with what build 26300 registers; the maintainer has not chosen among them.
+
+- Ads: OneDrive's promotions in File Explorer, recommendations on the taskbar, the lock screen's widget recommendations.
+- Start: websites from browsing history, most used apps.
+- Others: websites' access to the language list, the personal typing dictionary, the assistant's button on the taskbar, and Copilot's menu on copying.
+- Browsers, seen only as labels in version 159: in Edge, optional diagnostic data, the text selection menu, Visual Search, writing assistance, and sharing history with Microsoft 365 Copilot; in Chrome, "Make searches and browsing better", usage statistics, and the Gemini button.
