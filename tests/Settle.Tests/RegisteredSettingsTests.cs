@@ -171,7 +171,7 @@ public sealed class CompareRegisteredSettingsTests : IDisposable
     public void It_reads_what_this_pc_registers()
     {
         // Without -Registered: the registry, the settings libraries, and Windows' own catalogue of labels.
-        File.WriteAllText(ListPath, Header);
+        File.WriteAllText(ListPath, "# Last updated on build 0.0\n"); // older than any PC, so the output has no notice about that
         var (exitCode, output, error) = Compare(["-List", ListPath]);
 
         Assert.Equal("", error);
