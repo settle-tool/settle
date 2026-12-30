@@ -206,18 +206,13 @@ internal sealed class WindowsChromiumUi : IChromiumUi
             {
                 IUIAutomationElement? Suggestion() =>
                     ui.Find(window, UIA_CONTROLTYPE_ID.UIA_ListItemControlTypeId, i => OpensAddress(UiAutomation.Name(i), uri));
-                UiAutomation.RepeatUntil(
-                    () => Suggestion() is not null,
-                    () => Do(() => UiAutomation.SetValue(address, uri)),
+                OpenPage(
+                    type: () => UiAutomation.SetValue(address, uri),
+                    isOffered: () => Suggestion() is not null,
+                    choose: () => Suggestion() is { } suggestion && Do(() => UiAutomation.Invoke(suggestion)),
+                    isOpen: () => ui.FindAll(window, UIA_CONTROLTYPE_ID.UIA_DocumentControlTypeId).Any(d => UiAutomation.HasValue(d, uri)),
                     Pause,
-                    Short,
-                    "the browser did not offer to open the page");
-                UiAutomation.RepeatUntil(
-                    () => ui.FindAll(window, UIA_CONTROLTYPE_ID.UIA_DocumentControlTypeId).Any(d => UiAutomation.HasValue(d, uri)),
-                    () => Suggestion() is { } suggestion && Do(() => UiAutomation.Invoke(suggestion)),
-                    Pause,
-                    Short,
-                    "the browser did not open the page");
+                    Short);
             }
 
             steps(ui, window, Open);
@@ -227,6 +222,29 @@ internal sealed class WindowsChromiumUi : IChromiumUi
             Close(Opened);
         }
     });
+
+    /// <summary>
+    /// Types an address and chooses its suggestion. The suggestions can close without opening the page, and then only typing the
+    /// address again brings them back, so this tries twice. It waits in full before that, because a page can be slow to load.
+    /// </summary>
+    /// <param name="choose">Returns whether the suggestion was still there to choose.</param>
+    internal static void OpenPage(Action type, Func<bool> isOffered, Func<bool> choose, Func<bool> isOpen, TimeSpan between, TimeSpan timeout)
+    {
+        try
+        {
+            TryOnce();
+        }
+        catch (UiException)
+        {
+            TryOnce();
+        }
+
+        void TryOnce()
+        {
+            UiAutomation.RepeatUntil(isOffered, () => Do(type), between, timeout, "the browser did not offer to open the page");
+            UiAutomation.RepeatUntil(isOpen, choose, between, timeout, "the browser did not open the page");
+        }
+    }
 
     /// <summary>
     /// Whether the address bar's suggestion with a name opens an address, rather than searching the web for it or opening a page from

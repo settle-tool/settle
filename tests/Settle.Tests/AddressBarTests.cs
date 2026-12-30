@@ -1,5 +1,6 @@
 using System.Runtime.Versioning;
 using Settle.Chromium;
+using Settle.Windows;
 
 namespace Settle.Tests;
 
@@ -38,4 +39,33 @@ public class AddressBarTests
     [InlineData("\"" + ChromePage + "\" suchen, 2 von 2")]
     public void A_suggestion_in_another_language_is_not_opened(string name) =>
         Assert.False(WindowsChromiumUi.OpensAddress(name, ChromePage));
+
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(1, 2)] // the suggestions close, but no page opens
+    public void A_choice_that_the_browser_drops_is_made_again(int dropped, int typed)
+    {
+        var (types, choices, offered) = (0, 0, false);
+        Open(
+            type: () => (types, offered) = (types + 1, true),
+            isOffered: () => offered,
+            choose: () =>
+            {
+                if (!offered)
+                    return false;
+                (choices, offered) = (choices + 1, false);
+                return true;
+            },
+            isOpen: () => choices > dropped);
+        Assert.Equal(typed, types);
+    }
+
+    [Fact]
+    public void A_page_that_never_opens_is_an_error() =>
+        Assert.Equal(
+            "the browser did not open the page",
+            Assert.Throws<UiException>(() => Open(type: () => { }, isOffered: () => true, choose: () => true, isOpen: () => false)).Message);
+
+    static void Open(Action type, Func<bool> isOffered, Func<bool> choose, Func<bool> isOpen) =>
+        WindowsChromiumUi.OpenPage(type, isOffered, choose, isOpen, TimeSpan.FromMilliseconds(50), TimeSpan.FromMilliseconds(500));
 }
