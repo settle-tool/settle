@@ -25,6 +25,7 @@
     "informationalNotifications": false
   },
   "diagnosticData": { "optional": false },
+  "locationServices": false,
   "systemAccounts": {
     "regionalFormat": {
       "shortDate": "yyyy-MM-dd",

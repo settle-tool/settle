@@ -402,6 +402,21 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         }
     }
 
+    /// <summary>settle reads what Windows stored, and leaves it alone when the file wants the other value.</summary>
+    [DisposableFact]
+    public void Location_services()
+    {
+        RefuseUnlessDisposable();
+        var stock = Assert.IsType<StringData>(registry.Read(LocationServicesTests.Consent));
+        output.WriteLine($"Stock: {stock}");
+        var on = stock == new StringData("Allow");
+
+        Assert.Equal(ExitCodes.Success, Run("check", WriteFile($"\"locationServices\": {(on ? "true" : "false")}", "windows-machine")));
+        Assert.Equal(ExitCodes.Incomplete, Run("apply", WriteFile($"\"locationServices\": {(on ? "false" : "true")}", "windows-machine")));
+        Assert.Contains("so do it by hand", lastStderr, StringComparison.Ordinal);
+        Assert.Equal(stock, registry.Read(LocationServicesTests.Consent));
+    }
+
     /// <summary>Windows Sandbox lacks the startup entry a normal PC has, so this adds it there.</summary>
     [DisposableFact]
     public void WindowsSecurityNotificationIcon()

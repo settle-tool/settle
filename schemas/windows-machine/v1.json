@@ -111,6 +111,27 @@
       "type": "object",
       "additionalProperties": false
     },
+    "locationServices": {
+      "type": "boolean",
+      "markdownDescription": "Whether Windows, and the apps that its users allow, can use this PC's location. settle checks this but cannot change it, so it lists the steps.",
+      "x-settle": {
+        "manual": {
+          "uri": "ms-settings:privacy-location",
+          "steps": [
+            "Settings",
+            "Privacy & security",
+            "Location",
+            "Location services"
+          ]
+        },
+        "sources": [
+          "A PC on build 26300, not a clean install: the switch sets Value (REG_SZ) under HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\location to Allow or Deny",
+          "Manual, because Windows' permission service ignores what other programs write in such values, as Windows Sandbox showed with the camera's. The switch's code names a dialog that asks before turning location off and a flow for administrators. Its page does not exist in the sandbox, so neither could be tried",
+          "Windows Sandbox, build 26100, for the settings handler of the switch: DisableLocation = 1 under HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\LocationAndSensors locks it, which Microsoft documents as turning location off. LetAppsAccessLocation = 1 or 2 under HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\AppPrivacy, a policy about apps, locks it too. 0 has no effect in either"
+        ]
+      },
+      "description": "Whether Windows, and the apps that its users allow, can use this PC's location. settle checks this but cannot change it, so it lists the steps."
+    },
     "newUserAccounts": {
       "markdownDescription": "What accounts created on this PC from now on start with. Accounts that exist already keep their own settings.",
       "properties": {

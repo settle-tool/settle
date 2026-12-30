@@ -25,6 +25,7 @@ internal static class Catalog
         new AutomaticSampleSubmission(),
         InformationalNotifications.Setting,
         new OptionalDiagnosticData(),
+        new LocationServices(),
         .. SharedDesktopShortcuts.Settings,
         new AutoPlay(),
         .. RegionalFormat.Settings,
