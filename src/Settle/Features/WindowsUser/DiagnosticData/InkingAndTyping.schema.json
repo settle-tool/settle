@@ -1,0 +1,28 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "windows-user",
+  "properties": {
+    "diagnosticData": {
+      "markdownDescription": "What Windows tells Microsoft about how you use it. `diagnosticData.optional`, for the whole PC, is in the `windows-machine` file type.",
+      "properties": {
+        "inkingAndTyping": {
+          "type": "boolean",
+          "markdownDescription": "Whether Windows sends Microsoft diagnostic data about your inking and typing, to improve how apps recognize and suggest text. `true` takes effect only while the PC sends optional diagnostic data.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:privacy-feedback",
+              "steps": ["Settings", "Privacy & security", "Diagnostics & feedback", "Improve inking and typing"],
+              "automationId": "SystemSettings_Privacy_ImproveInkType_Toggle_2_ToggleSwitch"
+            },
+            "sources": [
+              "A PC on build 26300, not a clean install: the switch sets HKCU\\Software\\Microsoft\\Input\\TIPC Enabled (REG_DWORD) to 0 or 1, with a copy in HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\CPSS\\Store\\ImproveInkingAndTyping Value",
+              "Windows Sandbox, build 26100: Settings greys the switch out, off, while optional diagnostic data is off, and shows the stored value again once that is on. 2, which Windows itself stored in the copy, shows Off. With the value missing, Settings follows the copy, and with both missing it shows Off, as on a clean install",
+              "Same setup, Process Monitor: no process reads the value when another program writes it",
+              "Same setup: AllowLinguisticDataCollection = 0 under HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\TextInput turns the switch off and locks it. 1 has no effect, nor has either in HKCU. A policy that forces optional diagnostic data off does the same"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

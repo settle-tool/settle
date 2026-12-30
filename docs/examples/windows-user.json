@@ -58,6 +58,7 @@
   },
   "advertisingId": false,
   "personalizedOffers": false,
+  "diagnosticData": { "inkingAndTyping": false },
   "lockScreen": {
     "background": "picture",
     "backgroundOnSignInScreen": false,

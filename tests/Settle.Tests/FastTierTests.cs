@@ -338,6 +338,70 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         }
     }
 
+    /// <summary>Asks for the level as apps do, because Windows also keeps a copy of it, which it might prefer.</summary>
+    [DisposableFact]
+    public void Diagnostic_data()
+    {
+        RefuseUnlessDisposable();
+        List<RegistryValueName> names =
+        [
+            new(RegistryRoot.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection", "AllowTelemetry"),
+            new(RegistryRoot.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection", "MaxTelemetryAllowed"),
+            new(RegistryRoot.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\CPSS\Store\AllowTelemetry", "Value"),
+            new(RegistryRoot.CurrentUser, @"Software\Microsoft\Input\TIPC", "Enabled"),
+            new(RegistryRoot.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\CPSS\Store\ImproveInkingAndTyping", "Value"),
+        ];
+        using var lifted = new LiftedPolicies(registry, DiagnosticDataTests.Policies);
+        var stock = names.Select(registry.Read).ToList();
+        output.WriteLine($"Stock: {string.Join("; ", names.Zip(stock, (n, d) => $"{n} {d?.ToString() ?? "absent"}"))}; level {Level()}");
+        try
+        {
+            foreach (var (level, copy) in ((uint?, uint?)[])[(3, 3), (1, 1), (null, 1), (null, 3), (null, null)])
+            {
+                Put(names[0], level);
+                Put(names[1], level);
+                Put(names[2], copy);
+                var on = (level ?? copy) == 3;
+                Assert.Equal(on ? "Full" : "Basic", Level());
+                var file = WriteFile($"\"diagnosticData\": {{ \"optional\": {(on ? "false" : "true")} }}", "windows-machine");
+                Assert.Equal(ExitCodes.Success, Run("apply", file));
+                Assert.Equal(on ? "Basic" : "Full", Level());
+                Assert.Equal(ExitCodes.Success, Run("restore"));
+                Assert.Equal(on ? "Full" : "Basic", Level());
+                RoundTrip(file, "windows-machine.state.json");
+            }
+            foreach (var (value, copy) in ((uint?, uint?)[])[(1, 1), (0, 0), (null, 1), (null, null)])
+            {
+                Put(names[3], value);
+                Put(names[4], copy);
+                RoundTrip(WriteFile($"\"diagnosticData\": {{ \"inkingAndTyping\": {((value ?? copy ?? 0) == 1 ? "false" : "true")} }}"));
+                Assert.Equal(new DwordData(value ?? copy ?? 0), registry.Read(names[3]));
+            }
+        }
+        finally
+        {
+            foreach (var (name, data) in names.Zip(stock))
+                Put(name, (data as DwordData)?.Value);
+        }
+
+        void Put(RegistryValueName name, uint? data)
+        {
+            if (data is { } d)
+                registry.Write(name, new DwordData(d));
+            else
+                registry.Delete(name);
+        }
+
+        static string Level()
+        {
+            const string Ask = "[Windows.System.Profile.PlatformDiagnosticsAndUsageDataSettings, Windows.System.Profile, ContentType = WindowsRuntime]::CollectionLevel";
+            var start = new ProcessStartInfo("powershell.exe", ["-NoProfile", "-Command", Ask]) { RedirectStandardOutput = true };
+            start.Environment.Remove("PSModulePath");
+            using var process = Process.Start(start)!;
+            return process.StandardOutput.ReadToEnd().Trim();
+        }
+    }
+
     /// <summary>Windows Sandbox lacks the startup entry a normal PC has, so this adds it there.</summary>
     [DisposableFact]
     public void WindowsSecurityNotificationIcon()
