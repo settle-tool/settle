@@ -37,11 +37,11 @@ internal static unsafe class ExplorerMenu
         try
         {
             var opened = UiAutomation.WaitFor(() => NewWindow(before), TimeSpan.FromSeconds(30), "Explorer did not open a window");
-            window = ui.Window(opened.Handle);
-            var id = UiAutomation.WaitFor(() => Select(opened.View, path), TimeSpan.FromSeconds(10), "Explorer did not show the app");
+            window = UiAutomation.WaitFor(() => ui.Window(opened.Handle), TimeSpan.FromSeconds(30), "Explorer's window did not answer");
+            // An index can change while Explorer is still filling the folder, so each attempt reads it again.
             var item = UiAutomation.WaitFor(
-                () => ui.Find(window, UIA_CONTROLTYPE_ID.UIA_ListItemControlTypeId, id),
-                TimeSpan.FromSeconds(10),
+                () => Select(opened.View, path) is { } id ? ui.Find(window, UIA_CONTROLTYPE_ID.UIA_ListItemControlTypeId, id) : null,
+                TimeSpan.FromSeconds(30),
                 "Explorer did not show the app");
             var menusBefore = ui.WindowHandles(MenuClass);
 
@@ -60,9 +60,16 @@ internal static unsafe class ExplorerMenu
                     return true;
                 },
                 TimeSpan.FromSeconds(4),
-                TimeSpan.FromSeconds(15),
+                TimeSpan.FromSeconds(30),
                 missing);
-            UiAutomation.Invoke(command!);
+            try
+            {
+                UiAutomation.Invoke(command!);
+            }
+            catch (Exception e) when (UiAutomation.IsUiError(e))
+            {
+                // A slow Explorer can carry out the command and answer too late, so only whether it took effect counts.
+            }
             UiAutomation.WaitUntil(changed, TimeSpan.FromSeconds(15), unchanged);
         }
         finally
