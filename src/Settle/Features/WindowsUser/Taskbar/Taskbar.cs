@@ -4,7 +4,7 @@ using Settle.Windows;
 
 namespace Settle.Features.WindowsUser;
 
-/// <summary>What the taskbar shows, besides Widgets. Explorer notices a change to either at once.</summary>
+/// <summary>What the taskbar shows, besides Widgets. Explorer notices a change to any of them at once.</summary>
 internal static class Taskbar
 {
     const string ExplorerPolicy = @"Software\Policies\Microsoft\Windows\Explorer";
@@ -19,6 +19,15 @@ internal static class Taskbar
             whenMissing: true,
             RegistryPolicy.When(new(RegistryRoot.LocalMachine, ExplorerPolicy, "HideTaskViewButton"), 1, BoolValue.False, otherwise: 0),
             RegistryPolicy.When(new(RegistryRoot.CurrentUser, ExplorerPolicy, "HideTaskViewButton"), 1, BoolValue.False, otherwise: 0)),
+        new RegistryToggle(
+            FileType.WindowsUser,
+            "taskbar.resume",
+            // The value's name is Windows' own, however general.
+            new(RegistryRoot.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "IsEnabled"),
+            whenMissing: true)
+        {
+            Registration = @"SOFTWARE\Microsoft\SystemSettings\SettingId\SystemSettings_DesktopTaskbar_XdrNotification",
+        },
     ];
 
     sealed class TaskbarSearch : RegistrySetting

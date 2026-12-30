@@ -23,6 +23,19 @@ internal static class Ads
             "ads.finishSetup",
             new(RegistryRoot.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\UserProfileEngagement", "ScoobeSystemSettingEnabled"),
             whenMissing: true),
+        new RegistryToggle(
+            FileType.WindowsUser,
+            "ads.share",
+            new(RegistryRoot.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\CDP", "EnablePromotionalAppsForShare"),
+            whenMissing: true,
+            RegistryPolicy.When(
+                new(RegistryRoot.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\ShareSheet", "DisableShareAppPromotions"),
+                1,
+                BoolValue.False,
+                otherwise: 0))
+        {
+            Registration = @"SOFTWARE\Microsoft\SystemSettings\SettingId\SystemSettings_SharedExperiences_SharePromotionalApps",
+        },
     ];
 
     static RegistryValueName Content(int kind) => new(RegistryRoot.CurrentUser, ContentDelivery, $"SubscribedContent-{kind}Enabled");

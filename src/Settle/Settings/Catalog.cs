@@ -41,6 +41,8 @@ internal static class Catalog
         new BackgroundOnSignInScreen(),
         new LockScreenAds(),
         new OpenGameBarWithController(),
+        new GameMode(),
+        .. Resume.Settings,
         new UnpairedDevices(),
         AccountProtectionNotifications.Setting,
         .. Search.Settings,

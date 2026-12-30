@@ -1,0 +1,28 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "windows-user",
+  "properties": {
+    "resume": {
+      "markdownDescription": "Continuing on this PC what you were doing in an app on another device. `taskbar.resume` controls only whether the taskbar shows it.",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "markdownDescription": "Whether Resume is on.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:system-resume",
+              "steps": ["Settings", "Apps", "Resume", "Resume"],
+              "automationId": "SystemSettings_Toggle_Resume_ToggleSwitch"
+            },
+            "sources": [
+              "Windows Sandbox, build 26100: the switch sets HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\CrossDeviceResume\\Configuration IsResumeAllowed (REG_DWORD) to 0 or 1, and shows On when the value is missing, as on a clean install",
+              "Same setup, Process Monitor: no process reads the value when another program writes it. The sandbox has no device to resume from, so what then happens was not seen",
+              "Same setup: the settings handler that Settings loads for the switch names a policy, DisableCrossDeviceResume, which build 26300 defines for device management only (Connectivity). Neither 1 under HKLM\\SOFTWARE\\Microsoft\\PolicyManager\\current\\device\\Connectivity nor 1 under Software\\Policies\\Microsoft\\Windows\\System, in HKLM or HKCU, changed what it says",
+              "Builds 26100 and 26300 register the switch under HKLM\\SOFTWARE\\Microsoft\\SystemSettings\\SettingId, as SystemSettings_Toggle_Resume. No build without it was at hand"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

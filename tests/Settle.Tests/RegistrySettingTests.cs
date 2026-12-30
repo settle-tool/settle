@@ -17,6 +17,7 @@ public class RegistrySettingTests
     const string Cdm = "ContentDeliveryManager SubscribedContent-";
     const string Scoobe = "UserProfileEngagement ScoobeSystemSettingEnabled";
     const string Nexus = @"HKCU\Software\Microsoft\GameBar UseNexusForGameBarEnabled";
+    const string GameMode = @"HKCU\Software\Microsoft\GameBar AutoGameModeEnabled";
     const string Account = @"HKCU\Software\Microsoft\Windows Defender Security Center\Account protection ";
 
     /// <summary>Game Bar's package family.</summary>
@@ -27,6 +28,11 @@ public class RegistrySettingTests
     {
         ["search.web"] = @"SOFTWARE\Microsoft\SystemSettings\SettingId\SystemSettings_Search_WebSuggestions",
         ["search.microsoftStore"] = @"SOFTWARE\Microsoft\SystemSettings\SettingId\SystemSettings_Search_StoreSuggestions",
+        ["start.recent"] = @"SOFTWARE\Microsoft\SystemSettings\SettingId\SystemSettings_Start_LayoutOptions_Recent",
+        ["start.accountNotifications"] = @"SOFTWARE\Microsoft\SystemSettings\SettingId\SystemSettings_Start_AccountNotifications",
+        ["taskbar.resume"] = @"SOFTWARE\Microsoft\SystemSettings\SettingId\SystemSettings_DesktopTaskbar_XdrNotification",
+        ["resume.enabled"] = @"SOFTWARE\Microsoft\SystemSettings\SettingId\SystemSettings_Toggle_Resume",
+        ["ads.share"] = @"SOFTWARE\Microsoft\SystemSettings\SettingId\SystemSettings_SharedExperiences_SharePromotionalApps",
     };
 
     /// <summary>Each value, and what Windows stores for it, which is what settle writes.</summary>
@@ -54,6 +60,18 @@ public class RegistrySettingTests
         { "ads.finishSetup", "false", $"{Scoobe}=0" },
         { "gameBar.openWithController", "true", $"{Nexus}=1" },
         { "gameBar.openWithController", "false", $"{Nexus}=0" },
+        { "start.recent", "true", "Start ShowRecentSection=1" },
+        { "start.recent", "false", "Start ShowRecentSection=0" },
+        { "start.accountNotifications", "true", @"Explorer\Advanced Start_AccountNotifications=1" },
+        { "start.accountNotifications", "false", @"Explorer\Advanced Start_AccountNotifications=0" },
+        { "taskbar.resume", "true", @"Explorer\Advanced IsEnabled=1" },
+        { "taskbar.resume", "false", @"Explorer\Advanced IsEnabled=0" },
+        { "resume.enabled", "true", @"CrossDeviceResume\Configuration IsResumeAllowed=1" },
+        { "resume.enabled", "false", @"CrossDeviceResume\Configuration IsResumeAllowed=0" },
+        { "ads.share", "true", "CDP EnablePromotionalAppsForShare=1" },
+        { "ads.share", "false", "CDP EnablePromotionalAppsForShare=0" },
+        { "gameMode", "true", $"{GameMode}=1" },
+        { "gameMode", "false", $"{GameMode}=0" },
         { "windowsSecurity.accountProtectionNotifications", "true", $"{Account}DisableNotifications=0, {Account}DisableWindowsHelloNotifications=0, {Account}DisableDynamiclockNotifications=0" },
         { "windowsSecurity.accountProtectionNotifications", "false", $"{Account}DisableNotifications=1, {Account}DisableWindowsHelloNotifications=1, {Account}DisableDynamiclockNotifications=1" },
         { "search.microsoftAccountContent", "true", "SearchSettings IsMSACloudSearchEnabled=1" },
@@ -96,6 +114,12 @@ public class RegistrySettingTests
         { "ads.tips", "true" },
         { "ads.finishSetup", "true" },
         { "gameBar.openWithController", "true" },
+        { "start.recent", "true" },
+        { "start.accountNotifications", "true" },
+        { "taskbar.resume", "true" },
+        { "resume.enabled", "true" },
+        { "ads.share", "true" },
+        { "gameMode", "true" },
         { "windowsSecurity.accountProtectionNotifications", "true" },
         { "search.microsoftAccountContent", "true" },
         { "search.workOrSchoolContent", "true" },
@@ -141,6 +165,12 @@ public class RegistrySettingTests
         { "ads.tips", $"{Cdm}338389Enabled=2" },
         { "ads.finishSetup", $"{Scoobe}=2" },
         { "gameBar.openWithController", $"{Nexus}=2" },
+        { "start.recent", "Start ShowRecentSection=2" },
+        { "start.accountNotifications", @"Explorer\Advanced Start_AccountNotifications=2" },
+        { "taskbar.resume", @"Explorer\Advanced IsEnabled=2" },
+        { "resume.enabled", @"CrossDeviceResume\Configuration IsResumeAllowed=2" },
+        { "ads.share", "CDP EnablePromotionalAppsForShare=2" },
+        { "gameMode", $"{GameMode}=2" },
         { "windowsSecurity.accountProtectionNotifications", $"{Account}DisableNotifications=1" },
         { "windowsSecurity.accountProtectionNotifications", $"{Account}DisableNotifications=0, {Account}DisableWindowsHelloNotifications=1, {Account}DisableDynamiclockNotifications=0" },
         { "shareAcrossDevices", "CDP RomeSdkChannelUserAuthzPolicy=0, CDP CdpSessionUserAuthzPolicy=2" },
@@ -180,6 +210,8 @@ public class RegistrySettingTests
         { "ads.settingsApp", $"HKCU\\{CloudContent}DisableWindowsSpotlightOnSettings=1", "false" },
         { "ads.tips", $"HKCU\\{CloudContent}DisableWindowsSpotlightFeatures=1", "false" },
         { "ads.tips", $"HKLM\\{CloudContent}DisableSoftLanding=1", "false" },
+        { "ads.share", @"HKLM\SOFTWARE\Policies\Microsoft\Windows\ShareSheet DisableShareAppPromotions=1", "false" },
+        { "start.accountNotifications", @"HKCU\Software\Policies\Microsoft\Windows\CurrentVersion\AccountNotifications DisableAccountNotifications=1", "false" },
         { "windowsSecurity.accountProtectionNotifications", @"HKLM\SOFTWARE\Policies\Microsoft\Windows Defender Security Center\Notifications DisableNotifications=1", "false" },
         { "notifications.onLockScreen", $"HKLM\\{PushPolicy}NoToastApplicationNotificationOnLockScreen=1", "false" },
         { "notifications.onLockScreen", $"HKCU\\{PushPolicy}NoToastApplicationNotificationOnLockScreen=1", "false" },
@@ -207,6 +239,12 @@ public class RegistrySettingTests
         { "windowsSecurity.accountProtectionNotifications", @"HKLM\SOFTWARE\Policies\Microsoft\Windows Defender Security Center\Notifications DisableEnhancedNotifications=1" },
         { "ads.finishSetup", $"HKCU\\{CloudContent}DisableWindowsSpotlightFeatures=1" },
         { "gameBar.openWithController", @"HKLM\SOFTWARE\Policies\Microsoft\Windows\GameDVR AllowGameDVR=0" },
+        { "gameMode", @"HKLM\SOFTWARE\Policies\Microsoft\Windows\GameDVR AllowAutoGameMode=1" },
+        { "gameMode", @"HKCU\Software\Policies\Microsoft\Windows\GameDVR AllowAutoGameMode=0" },
+        { "ads.share", @"HKLM\SOFTWARE\Policies\Microsoft\Windows\ShareSheet DisableShareAppPromotions=0" },
+        { "start.accountNotifications", @"HKCU\Software\Policies\Microsoft\Windows\CurrentVersion\AccountNotifications DisableAccountNotifications=0" },
+        { "ads.share", @"HKCU\Software\Policies\Microsoft\Windows\ShareSheet DisableShareAppPromotions=1" },
+        { "start.recent", $"HKLM\\{ExplorerPolicy}HideRecommendedSection=1" },
         { "search.microsoftStore", $"{SearchPolicy}ConnectedSearchUseWeb=0" },
         { "notifications.onLockScreen", $"HKLM\\{PushPolicy}NoToastApplicationNotificationOnLockScreen=0" },
         { "notifications.remindersAndVoipCallsOnLockScreen", $"HKLM\\{PushPolicy}NoToastApplicationNotificationOnLockScreen=1" },
@@ -334,6 +372,16 @@ public class RegistrySettingTests
     [InlineData("search.web", "false")]
     [InlineData("search.microsoftStore", "true")]
     [InlineData("search.microsoftStore", "false")]
+    [InlineData("start.recent", "true")]
+    [InlineData("start.recent", "false")]
+    [InlineData("start.accountNotifications", "true")]
+    [InlineData("start.accountNotifications", "false")]
+    [InlineData("taskbar.resume", "true")]
+    [InlineData("taskbar.resume", "false")]
+    [InlineData("resume.enabled", "true")]
+    [InlineData("resume.enabled", "false")]
+    [InlineData("ads.share", "true")]
+    [InlineData("ads.share", "false")]
     public void A_build_without_the_switch_cannot_take_a_value(string key, string value)
     {
         var env = With(key, value, "", registered: false);
@@ -354,6 +402,24 @@ public class RegistrySettingTests
         Assert.Equal(ExitCodes.Incomplete, on.Run("apply", "u.json"));
         Assert.Contains("windows-user:gameBar.openWithController: this PC does not have the feature", on.Stderr.ToString(), StringComparison.Ordinal);
         Assert.Empty(on.Registry.Changes);
+    }
+
+    /// <summary>
+    /// The policy removes the switch from Settings but not the stored value. Whether it turns Game Mode off everywhere is
+    /// unverified, so it only keeps true from taking effect.
+    /// </summary>
+    [Fact]
+    public void A_policy_against_Game_Mode_keeps_only_true_from_taking_effect()
+    {
+        const string Policy = @"HKLM\SOFTWARE\Policies\Microsoft\Windows\GameDVR AllowAutoGameMode=0";
+        var on = With("gameMode", "true", Policy);
+        Assert.Equal(ExitCodes.Incomplete, on.Run("apply", "u.json"));
+        Assert.Contains("windows-user:gameMode: a policy keeps true from taking effect", on.Stderr.ToString(), StringComparison.Ordinal);
+        Assert.Empty(on.Registry.Changes);
+
+        var off = With("gameMode", "false", Policy);
+        Assert.Equal(ExitCodes.Success, off.Run("apply", "u.json"));
+        Assert.Equal(Parse($"{GameMode}=0"), Stored(off, $"{GameMode}=0"));
     }
 
     /// <summary>A state of the same key that stores another value.</summary>

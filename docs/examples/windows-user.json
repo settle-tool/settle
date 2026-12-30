@@ -6,7 +6,8 @@
     "settingsApp": false,
     "tips": false,
     "finishSetup": false,
-    "lockScreen": false
+    "lockScreen": false,
+    "share": false
   },
   "notifications": {
     "onLockScreen": false,
@@ -16,6 +17,8 @@
   "start": {
     "recentlyAddedApps": false,
     "allAppsView": "list",
+    "recent": false,
+    "accountNotifications": false,
     "pins": {
       "microsoftEdge": false,
       "outlook": false,
@@ -34,6 +37,7 @@
     "search": false,
     "taskView": false,
     "widgets": false,
+    "resume": false,
     "pins": {
       "microsoftEdge": false,
       "outlook": false,
@@ -45,6 +49,8 @@
   "startupApps": { "microsoftEdge": false, "oneDrive": false, "copilot": false, "mobileDevices": false },
   "feedback": { "frequency": "never" },
   "gameBar": { "openWithController": false },
+  "gameMode": false,
+  "resume": { "enabled": false },
   "lockScreen": { "background": "picture", "backgroundOnSignInScreen": false },
   "apps": {
     "bing": false,

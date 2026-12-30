@@ -55,6 +55,22 @@
               "Build 26100: none of the CloudContent policies tried sets it, in HKLM or HKCU: DisableWindowsSpotlightFeatures, DisableWindowsSpotlightWindowsWelcomeExperience, DisableSoftLanding, DisableWindowsConsumerFeatures, and DisableThirdPartySuggestions"
             ]
           }
+        },
+        "share": {
+          "type": "boolean",
+          "markdownDescription": "Whether Windows suggests apps to install where you share a file, photo, or link.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:crossdevice",
+              "steps": ["Settings", "System", "Share", "Show me suggested apps in share surfaces"],
+              "automationId": "SystemSettings_SharedExperiences_SharePromotionalApps_ToggleSwitch"
+            },
+            "sources": [
+              "Build 26100, where Settings shows this switch: it sets HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\CDP EnablePromotionalAppsForShare, and shows On when the value is missing, as on a clean install",
+              "Build 26100: DisableShareAppPromotions = 1 under HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\ShareSheet greys the switch out but leaves it showing the stored value. By the policy's own description, Windows then shows no promoted apps. 0 has no effect, nor has either in HKCU, nor DisableWindowsConsumerFeatures",
+              "Builds 26100 and 26300 register the switch under HKLM\\SOFTWARE\\Microsoft\\SystemSettings\\SettingId, as SystemSettings_SharedExperiences_SharePromotionalApps. No build without it was at hand"
+            ]
+          }
         }
       }
     }

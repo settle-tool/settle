@@ -183,6 +183,7 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
             Assert.Contains("this PC does not have the feature", lastStderr, StringComparison.Ordinal);
             return;
         }
+        using var lifted = new LiftedPolicies(registry, PoliciesOf(key));
         using var gameBar = key == "gameBar.openWithController" ? StandInPackage.GameBar(Path.Combine(folder, "gameBar")) : null;
         var names = rows.SelectMany(r => RegistrySettingTests.Parse(r.Item3).Select(p => p.Name)).Distinct().ToList();
         var stock = names.Select(registry.Read).ToList();
@@ -230,6 +231,40 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
                 else
                     registry.Write(name, d);
             }
+        }
+    }
+
+    static IEnumerable<RegistryValueName> PoliciesOf(string key) => RegistrySettingTests.Policies.Select(p => (Key: p.Data.Item1, Policy: p.Data.Item2))
+        .Concat(RegistrySettingTests.NoEffect.Select(p => (Key: p.Data.Item1, Policy: p.Data.Item2)))
+        .Where(p => p.Key == key)
+        .SelectMany(p => RegistrySettingTests.Parse(p.Policy).Select(v => v.Name))
+        .Distinct();
+
+    /// <summary>
+    /// Removes policies while a test runs, then puts them back. CI's runners turn off diagnostic data and Game Mode by policy, which
+    /// keeps the settings under test from taking effect.
+    /// </summary>
+    sealed class LiftedPolicies : IDisposable
+    {
+        readonly WindowsRegistry registry;
+        readonly List<(RegistryValueName Name, RegistryData Data)> lifted = [];
+
+        public LiftedPolicies(WindowsRegistry registry, IEnumerable<RegistryValueName> policies)
+        {
+            this.registry = registry;
+            foreach (var name in policies)
+            {
+                if (registry.Read(name) is not { } data)
+                    continue;
+                lifted.Add((name, data));
+                registry.Delete(name);
+            }
+        }
+
+        public void Dispose()
+        {
+            foreach (var (name, data) in lifted)
+                registry.Write(name, data);
         }
     }
 

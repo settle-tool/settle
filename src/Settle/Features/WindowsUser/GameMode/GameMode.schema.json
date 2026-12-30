@@ -1,0 +1,22 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "windows-user",
+  "properties": {
+    "gameMode": {
+      "type": "boolean",
+      "markdownDescription": "Whether Game Mode is on: while you play a game, Windows favors it over what runs in the background.",
+      "x-settle": {
+        "manual": {
+          "uri": "ms-settings:gaming-gamemode",
+          "steps": ["Settings", "Gaming", "Game Mode", "Game Mode"],
+          "automationId": "SystemSettings_Gaming_GameMode_Toggle_ToggleSwitch"
+        },
+        "sources": [
+          "Windows Sandbox, build 26100: the switch sets HKCU\\Software\\Microsoft\\GameBar AutoGameModeEnabled (REG_DWORD) to 0 or 1, and shows On when the value is missing, as on a clean install",
+          "Same setup, Process Monitor: no process reads the value when another program writes it. No game was tried",
+          "Same setup: with AllowAutoGameMode = 0 under HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\GameDVR, which no policy template documents, ms-settings:gaming-gamemode opens Settings' home page instead, and the settings handler says that a policy controls the switch but still answers with the stored value. 1 has no effect, nor has either in HKCU, nor AllowGameDVR. gamemode.dll names the policy too"
+        ]
+      }
+    }
+  }
+}

@@ -23,6 +23,27 @@ internal static class Start
             "ads.start",
             new(RegistryRoot.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "Start_IrisRecommendations"),
             whenMissing: true),
+        new RegistryToggle(
+            FileType.WindowsUser,
+            "start.recent",
+            new(RegistryRoot.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Start", "ShowRecentSection"),
+            whenMissing: true)
+        {
+            Registration = @"SOFTWARE\Microsoft\SystemSettings\SettingId\SystemSettings_Start_LayoutOptions_Recent",
+        },
+        new RegistryToggle(
+            FileType.WindowsUser,
+            "start.accountNotifications",
+            new(RegistryRoot.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "Start_AccountNotifications"),
+            whenMissing: true,
+            RegistryPolicy.When(
+                new(RegistryRoot.CurrentUser, @"Software\Policies\Microsoft\Windows\CurrentVersion\AccountNotifications", "DisableAccountNotifications"),
+                1,
+                BoolValue.False,
+                otherwise: 0))
+        {
+            Registration = @"SOFTWARE\Microsoft\SystemSettings\SettingId\SystemSettings_Start_AccountNotifications",
+        },
         new AllAppsView(),
         new StartPlaceholders(),
     ];

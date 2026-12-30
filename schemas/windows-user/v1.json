@@ -81,6 +81,28 @@
           },
           "description": "Whether the Settings app shows recommendations and offers."
         },
+        "share": {
+          "type": "boolean",
+          "markdownDescription": "Whether Windows suggests apps to install where you share a file, photo, or link.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:crossdevice",
+              "steps": [
+                "Settings",
+                "System",
+                "Share",
+                "Show me suggested apps in share surfaces"
+              ],
+              "automationId": "SystemSettings_SharedExperiences_SharePromotionalApps_ToggleSwitch"
+            },
+            "sources": [
+              "Build 26100, where Settings shows this switch: it sets HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\CDP EnablePromotionalAppsForShare, and shows On when the value is missing, as on a clean install",
+              "Build 26100: DisableShareAppPromotions = 1 under HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\ShareSheet greys the switch out but leaves it showing the stored value. By the policy's own description, Windows then shows no promoted apps. 0 has no effect, nor has either in HKCU, nor DisableWindowsConsumerFeatures",
+              "Builds 26100 and 26300 register the switch under HKLM\\SOFTWARE\\Microsoft\\SystemSettings\\SettingId, as SystemSettings_SharedExperiences_SharePromotionalApps. No build without it was at hand"
+            ]
+          },
+          "description": "Whether Windows suggests apps to install where you share a file, photo, or link."
+        },
         "start": {
           "type": "boolean",
           "markdownDescription": "Whether Start recommends tips, shortcuts, and new apps.",
@@ -1350,6 +1372,28 @@
       "type": "object",
       "additionalProperties": false
     },
+    "gameMode": {
+      "type": "boolean",
+      "markdownDescription": "Whether Game Mode is on: while you play a game, Windows favors it over what runs in the background.",
+      "x-settle": {
+        "manual": {
+          "uri": "ms-settings:gaming-gamemode",
+          "steps": [
+            "Settings",
+            "Gaming",
+            "Game Mode",
+            "Game Mode"
+          ],
+          "automationId": "SystemSettings_Gaming_GameMode_Toggle_ToggleSwitch"
+        },
+        "sources": [
+          "Windows Sandbox, build 26100: the switch sets HKCU\\Software\\Microsoft\\GameBar AutoGameModeEnabled (REG_DWORD) to 0 or 1, and shows On when the value is missing, as on a clean install",
+          "Same setup, Process Monitor: no process reads the value when another program writes it. No game was tried",
+          "Same setup: with AllowAutoGameMode = 0 under HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\GameDVR, which no policy template documents, ms-settings:gaming-gamemode opens Settings' home page instead, and the settings handler says that a policy controls the switch but still answers with the stored value. 1 has no effect, nor has either in HKCU, nor AllowGameDVR. gamemode.dll names the policy too"
+        ]
+      },
+      "description": "Whether Game Mode is on: while you play a game, Windows favors it over what runs in the background."
+    },
     "inputLanguageHotkeys": {
       "markdownDescription": "The key combinations that switch between input languages, and between the keyboard layouts of one language. One combination can switch only one of them. The welcome screen and system accounts have their own, in `systemAccounts.inputLanguageHotkeys` in a `windows-machine` file.",
       "x-settle": {
@@ -1708,6 +1752,36 @@
       "type": "object",
       "additionalProperties": false
     },
+    "resume": {
+      "markdownDescription": "Continuing on this PC what you were doing in an app on another device. `taskbar.resume` controls only whether the taskbar shows it.",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "markdownDescription": "Whether Resume is on.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:system-resume",
+              "steps": [
+                "Settings",
+                "Apps",
+                "Resume",
+                "Resume"
+              ],
+              "automationId": "SystemSettings_Toggle_Resume_ToggleSwitch"
+            },
+            "sources": [
+              "Windows Sandbox, build 26100: the switch sets HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\CrossDeviceResume\\Configuration IsResumeAllowed (REG_DWORD) to 0 or 1, and shows On when the value is missing, as on a clean install",
+              "Same setup, Process Monitor: no process reads the value when another program writes it. The sandbox has no device to resume from, so what then happens was not seen",
+              "Same setup: the settings handler that Settings loads for the switch names a policy, DisableCrossDeviceResume, which build 26300 defines for device management only (Connectivity). Neither 1 under HKLM\\SOFTWARE\\Microsoft\\PolicyManager\\current\\device\\Connectivity nor 1 under Software\\Policies\\Microsoft\\Windows\\System, in HKLM or HKCU, changed what it says",
+              "Builds 26100 and 26300 register the switch under HKLM\\SOFTWARE\\Microsoft\\SystemSettings\\SettingId, as SystemSettings_Toggle_Resume. No build without it was at hand"
+            ]
+          },
+          "description": "Whether Resume is on."
+        }
+      },
+      "type": "object",
+      "additionalProperties": false
+    },
     "search": {
       "markdownDescription": "What Windows Search includes in its results.",
       "x-settle": {
@@ -1841,6 +1915,29 @@
     "start": {
       "markdownDescription": "What Start shows.",
       "properties": {
+        "accountNotifications": {
+          "type": "boolean",
+          "markdownDescription": "Whether Start shows notifications about your Microsoft account. Some ask you to back up or sign in; others may be about real problems with the account.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:personalization-start",
+              "steps": [
+                "Settings",
+                "Personalization",
+                "Start",
+                "Show account-related notifications"
+              ],
+              "automationId": "SystemSettings_Start_AccountNotifications_ToggleSwitch"
+            },
+            "sources": [
+              "Windows Sandbox, build 26100: the switch sets HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced Start_AccountNotifications (REG_DWORD) to 0 or 1, and shows On when the value is missing, as on a clean install",
+              "Same setup, Process Monitor: no process reads the value when another program writes it. The sandbox has only a local account, so no such notification was seen",
+              "Same setup: DisableAccountNotifications = 1 under HKCU\\Software\\Policies\\Microsoft\\Windows\\CurrentVersion\\AccountNotifications leaves the switch as it is, but by the policy's own description Start then shows no such notifications. HideRecommendedSection and HideUserInformation, in HKLM or HKCU, do not change the switch either",
+              "Builds 26100 and 26300 register the switch under HKLM\\SOFTWARE\\Microsoft\\SystemSettings\\SettingId, as SystemSettings_Start_AccountNotifications. No build without it was at hand"
+            ]
+          },
+          "description": "Whether Start shows notifications about your Microsoft account. Some ask you to back up or sign in; others may be about real problems with the account."
+        },
         "allAppsView": {
           "type": "string",
           "enum": [
@@ -2166,6 +2263,29 @@
           "type": "object",
           "additionalProperties": false
         },
+        "recent": {
+          "type": "boolean",
+          "markdownDescription": "Whether Start shows the Recent section, which holds recently added apps (`start.recentlyAddedApps`), recent files, and recommendations (`ads.start`).",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:personalization-start",
+              "steps": [
+                "Settings",
+                "Personalization",
+                "Start",
+                "Recent"
+              ],
+              "automationId": "SystemSettings_Start_LayoutOptions_Recent_ToggleSwitch"
+            },
+            "sources": [
+              "Windows Sandbox, build 26100: the switch sets HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Start ShowRecentSection (REG_DWORD) to 0 or 1, and shows On when the value is missing, as on a clean install",
+              "Same setup, Process Monitor: Start's host, StartMenuExperienceHost.exe, reads the value again as soon as another program writes it",
+              "Same setup: no policy tried changes the switch, in HKLM or HKCU: HideRecommendedSection, HideRecentJumplists, and HideRecentlyAddedApps under Software\\Policies\\Microsoft\\Windows\\Explorer, and NoRecentDocsHistory. What Start itself shows under them was not looked at",
+              "Builds 26100 and 26300 register the switch under HKLM\\SOFTWARE\\Microsoft\\SystemSettings\\SettingId, as SystemSettings_Start_LayoutOptions_Recent. No build without it was at hand"
+            ]
+          },
+          "description": "Whether Start shows the Recent section, which holds recently added apps (`start.recentlyAddedApps`), recent files, and recommendations (`ads.start`)."
+        },
         "recentlyAddedApps": {
           "type": "boolean",
           "markdownDescription": "Whether Start shows apps you recently installed.",
@@ -2417,6 +2537,30 @@
           },
           "type": "object",
           "additionalProperties": false
+        },
+        "resume": {
+          "type": "boolean",
+          "markdownDescription": "Whether the taskbar offers to continue here what you were doing in an app on another device. `resume.enabled` turns off the feature itself.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:taskbar",
+              "steps": [
+                "Settings",
+                "Personalization",
+                "Taskbar",
+                "Taskbar items",
+                "Resume"
+              ],
+              "automationId": "SystemSettings_DesktopTaskbar_XdrNotification_ToggleSwitch"
+            },
+            "sources": [
+              "Windows Sandbox, build 26100: the switch sets HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced IsEnabled (REG_DWORD), despite its general name, to 0 or 1, and shows On when the value is missing, as on a clean install",
+              "Same setup, Process Monitor: Explorer reads the value again as soon as another program writes it. The sandbox has no device to resume from, so what the taskbar then shows was not seen",
+              "Same setup: DisableCrossDeviceResume, set as for resume.enabled, does not change the switch",
+              "Builds 26100 and 26300 register the switch under HKLM\\SOFTWARE\\Microsoft\\SystemSettings\\SettingId, as SystemSettings_DesktopTaskbar_XdrNotification. No build without it was at hand"
+            ]
+          },
+          "description": "Whether the taskbar offers to continue here what you were doing in an app on another device. `resume.enabled` turns off the feature itself."
         },
         "search": {
           "enum": [
