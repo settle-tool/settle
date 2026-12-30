@@ -450,6 +450,34 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         }
     }
 
+    /// <summary>Windows Sandbox lacks the apps, so stand-ins take their place, which have no actions of their own.</summary>
+    [DisposableTheory]
+    [InlineData("copilot")]
+    [InlineData("paint")]
+    [InlineData("photoViewer")]
+    public void App_actions(string app)
+    {
+        RefuseUnlessDisposable();
+        var family = AppActionsTests.Apps.Select(a => a.Data).Single(a => a.Item1 == app).Item2;
+        using var package = StandInPackage.Named(Path.Combine(folder, app), family);
+        var actions = AppEnvironment.Real().AppActions;
+        var stock = actions.IsOff(family);
+        output.WriteLine($"Stock: {(stock ? "off" : "on")}; the app is {package}");
+        try
+        {
+            foreach (var off in (bool[])[false, true])
+            {
+                actions.Set(family, off);
+                RoundTrip(WriteFile($"\"appActions\": {{ \"{app}\": {(off ? "true" : "false")} }}"));
+                Assert.Equal(off, actions.IsOff(family));
+            }
+        }
+        finally
+        {
+            actions.Set(family, stock);
+        }
+    }
+
     /// <summary>Windows Sandbox lacks the startup entry a normal PC has, so this adds it there.</summary>
     [DisposableFact]
     public void WindowsSecurityNotificationIcon()

@@ -66,6 +66,7 @@
     "widgets": { "enabled": false }
   },
   "mobileDevices": { "access": false },
+  "appActions": { "copilot": false, "paint": false, "photoViewer": false },
   "apps": {
     "bing": false,
     "camera": false,

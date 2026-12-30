@@ -243,6 +243,71 @@
       },
       "description": "Whether apps get an advertising ID for your account, with which ads can be based on what you do across apps. `false` also deletes the ID you have; if you turn it on again, or restore it, Windows makes a new one."
     },
+    "appActions": {
+      "markdownDescription": "The apps whose actions Windows recommends for what is on your screen, such as removing a picture's background in Paint.",
+      "x-settle": {
+        "sources": [
+          "A PC on build 26300, not a clean install: Windows keeps the switches in the settings of its package MicrosoftWindows.Client.CBS, in a container named DisabledApps. Turning a switch off adds a Boolean there, true, named after the app's package family",
+          "Windows Sandbox, build 26100, with stand-ins for Paint and Photo Viewer: turning the switch on again removes the value, and an app without one shows On. After another program changed the values through Windows' API (ApplicationDataManager.CreateForPackageFamily), Settings showed the change when the page next opened, while AppActions.exe, which gives it the list, kept running. Recommendations themselves were not seen",
+          "Builds 26100 and 26300 register the page's list under HKLM\\SOFTWARE\\Microsoft\\SystemSettings\\SettingId, as SystemSettings_ActionFramework_AppActionsList. No build without it was at hand"
+        ]
+      },
+      "properties": {
+        "copilot": {
+          "type": "boolean",
+          "markdownDescription": "Whether Windows recommends actions from Copilot.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:appactions",
+              "steps": [
+                "Settings",
+                "Apps",
+                "Actions",
+                "Copilot"
+              ],
+              "automationId": "Microsoft.MicrosoftOfficeHub_8wekyb3d8bbwe_ToggleSwitch"
+            }
+          },
+          "description": "Whether Windows recommends actions from Copilot."
+        },
+        "paint": {
+          "type": "boolean",
+          "markdownDescription": "Whether Windows recommends actions from Paint.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:appactions",
+              "steps": [
+                "Settings",
+                "Apps",
+                "Actions",
+                "Paint"
+              ],
+              "automationId": "Microsoft.Paint_8wekyb3d8bbwe_ToggleSwitch"
+            }
+          },
+          "description": "Whether Windows recommends actions from Paint."
+        },
+        "photoViewer": {
+          "type": "boolean",
+          "markdownDescription": "Whether Windows recommends actions from Photo Viewer.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:appactions",
+              "steps": [
+                "Settings",
+                "Apps",
+                "Actions",
+                "Photo Viewer"
+              ],
+              "automationId": "Microsoft.Windows.Photos_8wekyb3d8bbwe_ToggleSwitch"
+            }
+          },
+          "description": "Whether Windows recommends actions from Photo Viewer."
+        }
+      },
+      "type": "object",
+      "additionalProperties": false
+    },
     "appPermissions": {
       "markdownDescription": "What apps may use.",
       "properties": {

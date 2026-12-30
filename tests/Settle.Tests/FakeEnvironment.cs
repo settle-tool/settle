@@ -17,6 +17,7 @@ internal sealed class FakeEnvironment
     public FakeStartMenu StartMenu { get; } = new();
     public FakeDesktopBackground Desktop { get; }
     public FakeTaskbar Taskbar { get; } = new();
+    public FakeAppActions AppActions { get; } = new();
     /// <summary>The last run's menus, which the in-memory Start and taskbar do not use.</summary>
     public AppMenus? AppMenus { get; private set; }
 
@@ -79,6 +80,7 @@ internal sealed class FakeEnvironment
         Desktop,
         Taskbar,
         AppMenus = new AppMenus(_ => null),
+        AppActions,
         Shortcuts,
         ChromiumUi,
         SearchEngines,

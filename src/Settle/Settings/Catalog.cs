@@ -38,6 +38,7 @@ internal static class Catalog
         .. StartPins.Settings,
         .. Ads.Settings,
         .. WindowsApps.Settings,
+        .. AppActions.Settings,
         new DesktopBackground(),
         .. DesktopShortcuts.Settings,
         new LockScreenBackground(),

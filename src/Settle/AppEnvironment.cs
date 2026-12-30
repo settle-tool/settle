@@ -39,6 +39,7 @@ internal sealed record AppEnvironment(
     IDesktopBackground Desktop,
     ITaskbar Taskbar,
     AppMenus AppMenus,
+    IAppActions AppActions,
     IShortcuts Shortcuts,
     IChromiumUi ChromiumUi,
     ISearchEngines SearchEngines,
@@ -74,6 +75,7 @@ internal sealed record AppEnvironment(
         OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? new WindowsDesktopBackground() : new NoDesktopBackground(),
         OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? new WindowsTaskbar(menus) : new NoTaskbar(),
         menus,
+        OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? new WindowsAppActions() : new NoAppActions(),
         OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? new WindowsShortcuts() : new NoShortcuts(),
         OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? new WindowsChromiumUi() : new NoChromiumUi(),
         new WebDataSearchEngines(),
@@ -197,6 +199,13 @@ internal sealed record AppEnvironment(
         public bool? IsPinned(string appUserModelId) => throw new PlatformNotSupportedException();
         public void Unpin(string appUserModelId) => throw new PlatformNotSupportedException();
         public void PinInExplorer(string appUserModelId) => throw new PlatformNotSupportedException();
+    }
+
+    /// <inheritdoc cref="NoRegistry"/>
+    sealed class NoAppActions : IAppActions
+    {
+        public bool IsOff(string family) => throw new PlatformNotSupportedException();
+        public void Set(string family, bool off) => throw new PlatformNotSupportedException();
     }
 
     /// <inheritdoc cref="NoRegistry"/>
