@@ -77,7 +77,6 @@ public class CommandLineTests
         Assert.True(apply.Options.AllowUia);
         Assert.True(apply.Options.AllowSync);
         Assert.True(apply.Options.Verbose);
-        Assert.False(apply.Options.AllowExplorerRestart);
         Assert.False(apply.Options.AllowBrowserClose);
         Assert.False(apply.Options.SkipPolicyControlled);
     }
@@ -92,7 +91,6 @@ public class CommandLineTests
     [Theory]
     [InlineData("--allow-uia")]
     [InlineData("--allow-sync")]
-    [InlineData("--allow-explorer-restart")]
     [InlineData("--allow-browser-close")]
     public void Check_rejects_flags_that_allow_changes(string flag)
     {
@@ -111,10 +109,12 @@ public class CommandLineTests
         Assert.Equal("--all does not apply to 'settle apply'.", Fail("user.json", "--all"));
     }
 
-    [Fact]
-    public void Unknown_options_are_errors()
+    [Theory]
+    [InlineData("--json")]
+    [InlineData("--allow-explorer-restart")]
+    public void Unknown_options_are_errors(string flag)
     {
-        Assert.Equal("Unknown option '--json'.", Fail("user.json", "--json"));
+        Assert.Equal($"Unknown option '{flag}'.", Fail("user.json", flag));
     }
 
     [Fact]

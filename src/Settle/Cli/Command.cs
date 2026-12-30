@@ -4,7 +4,6 @@ internal sealed record Options
 {
     public bool AllowUia { get; init; }
     public bool AllowSync { get; init; }
-    public bool AllowExplorerRestart { get; init; }
     public bool AllowBrowserClose { get; init; }
     public bool SkipPolicyControlled { get; init; }
     public bool Verbose { get; init; }
