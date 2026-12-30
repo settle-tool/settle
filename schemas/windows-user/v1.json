@@ -184,6 +184,878 @@
       "type": "object",
       "additionalProperties": false
     },
+    "apps": {
+      "markdownDescription": "Which of these apps, all of which come with Windows, are installed for your account. `false` uninstalls the app and deletes its data, which restore cannot bring back. settle never installs an app: `true`, and restoring one, lists the steps instead. Other accounts keep the app. Windows, the Store, or another app may install one again later, which check reveals.",
+      "x-settle": {
+        "sources": [
+          "Windows.Management.Deployment.PackageManager.RemovePackageAsync, documented by Microsoft, uninstalls a package for the account that calls it, and needs no administrator rights for that",
+          "Windows Sandbox, build 26100, with a stand-in package of the same name: settle uninstalled it this way, and other packages stayed",
+          "Not observed: a feature update that brings an app back, and the policy RemoveDefaultMicrosoftStorePackages, with which an administrator removes some of these apps for every account"
+        ]
+      },
+      "properties": {
+        "bing": {
+          "type": "boolean",
+          "markdownDescription": "Whether Microsoft Bing is installed, a package without a window that provides web results to Windows Search.",
+          "x-settle": {
+            "manual": {
+              "false": {
+                "uri": "ms-settings:appsfeatures",
+                "steps": [
+                  "Settings",
+                  "Apps",
+                  "Installed apps",
+                  "Microsoft Bing",
+                  "More",
+                  "Uninstall"
+                ]
+              },
+              "true": {
+                "uri": "ms-windows-store://pdp/?ProductId=9NZBF4GT040C",
+                "steps": [
+                  "Microsoft Store",
+                  "Microsoft Bing",
+                  "Install"
+                ]
+              }
+            },
+            "sources": [
+              "Build 26300 PC: the package Microsoft.BingSearch, which Windows lets the user remove",
+              "Same PC: the package declares the app extension com.microsoft.windows.websearchprovider. Not observed: whether search.web still has an effect without it",
+              "Microsoft Store's catalog, December 2026: product 9NZBF4GT040C is \"Microsoft Bing\", with this package family"
+            ]
+          },
+          "description": "Whether Microsoft Bing is installed, a package without a window that provides web results to Windows Search."
+        },
+        "camera": {
+          "type": "boolean",
+          "markdownDescription": "Whether Camera is installed.",
+          "x-settle": {
+            "manual": {
+              "false": {
+                "uri": "ms-settings:appsfeatures",
+                "steps": [
+                  "Settings",
+                  "Apps",
+                  "Installed apps",
+                  "Windows Camera",
+                  "More",
+                  "Uninstall"
+                ]
+              },
+              "true": {
+                "uri": "ms-windows-store://pdp/?ProductId=9WZDNCRFJBBG",
+                "steps": [
+                  "Microsoft Store",
+                  "Windows Camera",
+                  "Install"
+                ]
+              }
+            },
+            "sources": [
+              "Build 26300 PC: the package Microsoft.WindowsCamera, which Windows lets the user remove",
+              "Microsoft Store's catalog, December 2026: product 9WZDNCRFJBBG is \"Windows Camera\", with this package family"
+            ]
+          },
+          "description": "Whether Camera is installed."
+        },
+        "clipchamp": {
+          "type": "boolean",
+          "markdownDescription": "Whether Clipchamp, the video editor, is installed.",
+          "x-settle": {
+            "manual": {
+              "false": {
+                "uri": "ms-settings:appsfeatures",
+                "steps": [
+                  "Settings",
+                  "Apps",
+                  "Installed apps",
+                  "Microsoft Clipchamp",
+                  "More",
+                  "Uninstall"
+                ]
+              },
+              "true": {
+                "uri": "ms-windows-store://pdp/?ProductId=9P1J8S7CCWWT",
+                "steps": [
+                  "Microsoft Store",
+                  "Microsoft Clipchamp",
+                  "Install"
+                ]
+              }
+            },
+            "sources": [
+              "Build 26300 PC: the package Clipchamp.Clipchamp, which Windows lets the user remove",
+              "Microsoft Store's catalog, December 2026: product 9P1J8S7CCWWT is \"Microsoft Clipchamp\", with this package family"
+            ]
+          },
+          "description": "Whether Clipchamp, the video editor, is installed."
+        },
+        "clock": {
+          "type": "boolean",
+          "markdownDescription": "Whether Clock is installed, with its alarms, timers, and focus sessions.",
+          "x-settle": {
+            "manual": {
+              "false": {
+                "uri": "ms-settings:appsfeatures",
+                "steps": [
+                  "Settings",
+                  "Apps",
+                  "Installed apps",
+                  "Windows Clock",
+                  "More",
+                  "Uninstall"
+                ]
+              },
+              "true": {
+                "uri": "ms-windows-store://pdp/?ProductId=9WZDNCRFJ3PR",
+                "steps": [
+                  "Microsoft Store",
+                  "Windows Clock",
+                  "Install"
+                ]
+              }
+            },
+            "sources": [
+              "Build 26300 PC: the package Microsoft.WindowsAlarms, which Windows lets the user remove",
+              "Microsoft Store's catalog, December 2026: product 9WZDNCRFJ3PR is \"Windows Clock\", with this package family"
+            ]
+          },
+          "description": "Whether Clock is installed, with its alarms, timers, and focus sessions."
+        },
+        "copilot": {
+          "type": "boolean",
+          "markdownDescription": "Whether Copilot is installed, the package `Microsoft.MicrosoftOfficeHub`, which has also been called Office and Microsoft 365. The older Copilot app, `Microsoft.Copilot`, does not count.",
+          "x-settle": {
+            "manual": {
+              "false": {
+                "uri": "ms-settings:appsfeatures",
+                "steps": [
+                  "Settings",
+                  "Apps",
+                  "Installed apps",
+                  "Copilot",
+                  "More",
+                  "Uninstall"
+                ]
+              },
+              "true": {
+                "uri": "ms-windows-store://pdp/?ProductId=9WZDNCRD29V9",
+                "steps": [
+                  "Microsoft Store",
+                  "Microsoft 365 Copilot",
+                  "Install"
+                ]
+              }
+            },
+            "sources": [
+              "Build 26300 PC: the package Microsoft.MicrosoftOfficeHub, which Windows lets the user remove",
+              "Microsoft Store's catalog, December 2026: product 9WZDNCRD29V9 is \"Microsoft 365 Copilot\", with this package family"
+            ]
+          },
+          "description": "Whether Copilot is installed, the package `Microsoft.MicrosoftOfficeHub`, which has also been called Office and Microsoft 365. The older Copilot app, `Microsoft.Copilot`, does not count."
+        },
+        "edgeForGameBar": {
+          "type": "boolean",
+          "markdownDescription": "Whether Edge's widget for Game Bar is installed. Edge itself is not affected.",
+          "x-settle": {
+            "manual": {
+              "false": {
+                "uri": "ms-settings:appsfeatures",
+                "steps": [
+                  "Settings",
+                  "Apps",
+                  "Installed apps",
+                  "Microsoft Edge For Game Bar",
+                  "More",
+                  "Uninstall"
+                ]
+              },
+              "true": {
+                "steps": [
+                  "PowerShell",
+                  "Add-AppxPackage -RegisterByFamilyName -MainPackage Microsoft.Edge.GameAssist_8wekyb3d8bbwe"
+                ]
+              }
+            },
+            "sources": [
+              "Build 26300 PC: the package Microsoft.Edge.GameAssist, which Windows lets the user remove",
+              "Microsoft Store's catalog, December 2026: no product has this package family"
+            ]
+          },
+          "description": "Whether Edge's widget for Game Bar is installed. Edge itself is not affected."
+        },
+        "feedbackHub": {
+          "type": "boolean",
+          "markdownDescription": "Whether Feedback Hub is installed.",
+          "x-settle": {
+            "manual": {
+              "false": {
+                "uri": "ms-settings:appsfeatures",
+                "steps": [
+                  "Settings",
+                  "Apps",
+                  "Installed apps",
+                  "Feedback Hub",
+                  "More",
+                  "Uninstall"
+                ]
+              },
+              "true": {
+                "uri": "ms-windows-store://pdp/?ProductId=9NBLGGH4R32N",
+                "steps": [
+                  "Microsoft Store",
+                  "Feedback Hub",
+                  "Install"
+                ]
+              }
+            },
+            "sources": [
+              "Build 26300 PC: the package Microsoft.WindowsFeedbackHub, which Windows lets the user remove",
+              "Microsoft Store's catalog, December 2026: product 9NBLGGH4R32N is \"Feedback Hub\", with this package family"
+            ]
+          },
+          "description": "Whether Feedback Hub is installed."
+        },
+        "gameBar": {
+          "type": "boolean",
+          "markdownDescription": "Whether Game Bar is installed. Without it, Windows may offer to find an app for `ms-gamingoverlay` links when a game or a controller calls for Game Bar; `gameBar.openWithController` turns the controller's button off.",
+          "x-settle": {
+            "manual": {
+              "false": {
+                "uri": "ms-settings:appsfeatures",
+                "steps": [
+                  "Settings",
+                  "Apps",
+                  "Installed apps",
+                  "Game Bar",
+                  "More",
+                  "Uninstall"
+                ]
+              },
+              "true": {
+                "uri": "ms-windows-store://pdp/?ProductId=9NZKPSTSNW4P",
+                "steps": [
+                  "Microsoft Store",
+                  "Game Bar",
+                  "Install"
+                ]
+              }
+            },
+            "sources": [
+              "Build 26300 PC: the package Microsoft.XboxGamingOverlay, which Windows lets the user remove",
+              "Not observed, from questions on Microsoft's forums: once Game Bar is gone, a game or a controller that calls for it makes Windows ask for an app that opens ms-gamingoverlay links",
+              "Microsoft Store's catalog, December 2026: product 9NZKPSTSNW4P is \"Game Bar\", with this package family"
+            ]
+          },
+          "description": "Whether Game Bar is installed. Without it, Windows may offer to find an app for `ms-gamingoverlay` links when a game or a controller calls for Game Bar; `gameBar.openWithController` turns the controller's button off."
+        },
+        "getHelp": {
+          "type": "boolean",
+          "markdownDescription": "Whether Get Help is installed.",
+          "x-settle": {
+            "manual": {
+              "false": {
+                "uri": "ms-settings:appsfeatures",
+                "steps": [
+                  "Settings",
+                  "Apps",
+                  "Installed apps",
+                  "Get Help",
+                  "More",
+                  "Uninstall"
+                ]
+              },
+              "true": {
+                "uri": "ms-windows-store://pdp/?ProductId=9PKDZBMV1H3T",
+                "steps": [
+                  "Microsoft Store",
+                  "Get Help",
+                  "Install"
+                ]
+              }
+            },
+            "sources": [
+              "Build 26300 PC: the package Microsoft.GetHelp, which Windows lets the user remove",
+              "Microsoft Store's catalog, December 2026: product 9PKDZBMV1H3T is \"Get Help\", with this package family"
+            ]
+          },
+          "description": "Whether Get Help is installed."
+        },
+        "mailAndCalendar": {
+          "type": "boolean",
+          "markdownDescription": "Whether Mail and Calendar, which Outlook replaces, is installed.",
+          "x-settle": {
+            "manual": {
+              "false": {
+                "uri": "ms-settings:appsfeatures",
+                "steps": [
+                  "Settings",
+                  "Apps",
+                  "Installed apps",
+                  "Mail and Calendar",
+                  "More",
+                  "Uninstall"
+                ]
+              },
+              "true": {
+                "uri": "ms-windows-store://pdp/?ProductId=9WZDNCRFHVQM",
+                "steps": [
+                  "Microsoft Store",
+                  "Mail and Calendar",
+                  "Install"
+                ]
+              }
+            },
+            "sources": [
+              "Build 26300 PC: the package microsoft.windowscommunicationsapps, which Windows lets the user remove",
+              "Microsoft Store's catalog, December 2026: product 9WZDNCRFHVQM is \"Mail and Calendar\", with this package family"
+            ]
+          },
+          "description": "Whether Mail and Calendar, which Outlook replaces, is installed."
+        },
+        "maps": {
+          "type": "boolean",
+          "markdownDescription": "Whether Maps is installed. Microsoft no longer offers it in the Store.",
+          "x-settle": {
+            "manual": {
+              "false": {
+                "uri": "ms-settings:appsfeatures",
+                "steps": [
+                  "Settings",
+                  "Apps",
+                  "Installed apps",
+                  "Windows Maps",
+                  "More",
+                  "Uninstall"
+                ]
+              },
+              "true": {
+                "steps": [
+                  "PowerShell",
+                  "Add-AppxPackage -RegisterByFamilyName -MainPackage Microsoft.WindowsMaps_8wekyb3d8bbwe"
+                ]
+              }
+            },
+            "sources": [
+              "Build 26300 PC: the package Microsoft.WindowsMaps, which Windows lets the user remove",
+              "Microsoft Store's catalog, December 2026: the product with this package family cannot be got"
+            ]
+          },
+          "description": "Whether Maps is installed. Microsoft no longer offers it in the Store."
+        },
+        "mediaPlayer": {
+          "type": "boolean",
+          "markdownDescription": "Whether Media Player is installed, the newer app. Windows Media Player Legacy is `optionalFeatures.windowsMediaPlayerLegacy` in `windows-machine`.",
+          "x-settle": {
+            "manual": {
+              "false": {
+                "uri": "ms-settings:appsfeatures",
+                "steps": [
+                  "Settings",
+                  "Apps",
+                  "Installed apps",
+                  "Windows Media Player",
+                  "More",
+                  "Uninstall"
+                ]
+              },
+              "true": {
+                "uri": "ms-windows-store://pdp/?ProductId=9WZDNCRFJ3PT",
+                "steps": [
+                  "Microsoft Store",
+                  "Windows Media Player",
+                  "Install"
+                ]
+              }
+            },
+            "sources": [
+              "Build 26300 PC: the package Microsoft.ZuneMusic, which Windows lets the user remove",
+              "Microsoft Store's catalog, December 2026: product 9WZDNCRFJ3PT is \"Windows Media Player\", with this package family"
+            ]
+          },
+          "description": "Whether Media Player is installed, the newer app. Windows Media Player Legacy is `optionalFeatures.windowsMediaPlayerLegacy` in `windows-machine`."
+        },
+        "news": {
+          "type": "boolean",
+          "markdownDescription": "Whether News is installed. The Widgets board has its own news.",
+          "x-settle": {
+            "manual": {
+              "false": {
+                "uri": "ms-settings:appsfeatures",
+                "steps": [
+                  "Settings",
+                  "Apps",
+                  "Installed apps",
+                  "Microsoft News",
+                  "More",
+                  "Uninstall"
+                ]
+              },
+              "true": {
+                "uri": "ms-windows-store://pdp/?ProductId=9WZDNCRFHVFW",
+                "steps": [
+                  "Microsoft Store",
+                  "Microsoft News",
+                  "Install"
+                ]
+              }
+            },
+            "sources": [
+              "Build 26300 PC: the package Microsoft.BingNews, which Windows lets the user remove",
+              "Microsoft Store's catalog, December 2026: product 9WZDNCRFHVFW is \"Microsoft News\", with this package family"
+            ]
+          },
+          "description": "Whether News is installed. The Widgets board has its own news."
+        },
+        "outlook": {
+          "type": "boolean",
+          "markdownDescription": "Whether the new Outlook, which comes with Windows, is installed. Classic Outlook, from Microsoft Office, does not count.",
+          "x-settle": {
+            "manual": {
+              "false": {
+                "uri": "ms-settings:appsfeatures",
+                "steps": [
+                  "Settings",
+                  "Apps",
+                  "Installed apps",
+                  "Outlook for Windows",
+                  "More",
+                  "Uninstall"
+                ]
+              },
+              "true": {
+                "uri": "ms-windows-store://pdp/?ProductId=9NRX63209R7B",
+                "steps": [
+                  "Microsoft Store",
+                  "Outlook for Windows",
+                  "Install"
+                ]
+              }
+            },
+            "sources": [
+              "Build 26300 PC: the package Microsoft.OutlookForWindows, which Windows lets the user remove",
+              "Microsoft Store's catalog, December 2026: product 9NRX63209R7B is \"Outlook for Windows\", with this package family"
+            ]
+          },
+          "description": "Whether the new Outlook, which comes with Windows, is installed. Classic Outlook, from Microsoft Office, does not count."
+        },
+        "people": {
+          "type": "boolean",
+          "markdownDescription": "Whether People is installed. Microsoft no longer offers it in the Store.",
+          "x-settle": {
+            "manual": {
+              "false": {
+                "uri": "ms-settings:appsfeatures",
+                "steps": [
+                  "Settings",
+                  "Apps",
+                  "Installed apps",
+                  "Microsoft People",
+                  "More",
+                  "Uninstall"
+                ]
+              },
+              "true": {
+                "steps": [
+                  "PowerShell",
+                  "Add-AppxPackage -RegisterByFamilyName -MainPackage Microsoft.People_8wekyb3d8bbwe"
+                ]
+              }
+            },
+            "sources": [
+              "Build 26300 PC: the package Microsoft.People, which Windows lets the user remove",
+              "Microsoft Store's catalog, December 2026: the product with this package family cannot be got"
+            ]
+          },
+          "description": "Whether People is installed. Microsoft no longer offers it in the Store."
+        },
+        "phoneLink": {
+          "type": "boolean",
+          "markdownDescription": "Whether Phone Link is installed.",
+          "x-settle": {
+            "manual": {
+              "false": {
+                "uri": "ms-settings:appsfeatures",
+                "steps": [
+                  "Settings",
+                  "Apps",
+                  "Installed apps",
+                  "Phone Link",
+                  "More",
+                  "Uninstall"
+                ]
+              },
+              "true": {
+                "uri": "ms-windows-store://pdp/?ProductId=9NMPJ99VJBWV",
+                "steps": [
+                  "Microsoft Store",
+                  "Phone Link",
+                  "Install"
+                ]
+              }
+            },
+            "sources": [
+              "Build 26300 PC: the package Microsoft.YourPhone, which Windows lets the user remove",
+              "Microsoft Store's catalog, December 2026: product 9NMPJ99VJBWV is \"Phone Link\", with this package family"
+            ]
+          },
+          "description": "Whether Phone Link is installed."
+        },
+        "photos": {
+          "type": "boolean",
+          "markdownDescription": "Whether Photos is installed, the package `Microsoft.OneDrive.Photos`, which OneDrive may install. Photo Viewer, `Microsoft.Windows.Photos`, stays, unlike with `start.pins.photos`, which covers both.",
+          "x-settle": {
+            "manual": {
+              "false": {
+                "uri": "ms-settings:appsfeatures",
+                "steps": [
+                  "Settings",
+                  "Apps",
+                  "Installed apps",
+                  "Photos",
+                  "More",
+                  "Uninstall"
+                ]
+              },
+              "true": {
+                "steps": [
+                  "PowerShell",
+                  "Add-AppxPackage -RegisterByFamilyName -MainPackage Microsoft.OneDrive.Photos_8wekyb3d8bbwe"
+                ]
+              }
+            },
+            "sources": [
+              "Build 26300 PC: the package Microsoft.OneDrive.Photos, which Windows lets the user remove",
+              "Microsoft Store's catalog, December 2026: no product has this package family"
+            ]
+          },
+          "description": "Whether Photos is installed, the package `Microsoft.OneDrive.Photos`, which OneDrive may install. Photo Viewer, `Microsoft.Windows.Photos`, stays, unlike with `start.pins.photos`, which covers both."
+        },
+        "powerAutomate": {
+          "type": "boolean",
+          "markdownDescription": "Whether Power Automate is installed.",
+          "x-settle": {
+            "manual": {
+              "false": {
+                "uri": "ms-settings:appsfeatures",
+                "steps": [
+                  "Settings",
+                  "Apps",
+                  "Installed apps",
+                  "Power Automate",
+                  "More",
+                  "Uninstall"
+                ]
+              },
+              "true": {
+                "uri": "ms-windows-store://pdp/?ProductId=9NFTCH6J7FHV",
+                "steps": [
+                  "Microsoft Store",
+                  "Power Automate",
+                  "Install"
+                ]
+              }
+            },
+            "sources": [
+              "Build 26300 PC: the package Microsoft.PowerAutomateDesktop, which Windows lets the user remove",
+              "Microsoft Store's catalog, December 2026: product 9NFTCH6J7FHV is \"Power Automate\", with this package family"
+            ]
+          },
+          "description": "Whether Power Automate is installed."
+        },
+        "quickAssist": {
+          "type": "boolean",
+          "markdownDescription": "Whether Quick Assist is installed.",
+          "x-settle": {
+            "manual": {
+              "false": {
+                "uri": "ms-settings:appsfeatures",
+                "steps": [
+                  "Settings",
+                  "Apps",
+                  "Installed apps",
+                  "Quick Assist",
+                  "More",
+                  "Uninstall"
+                ]
+              },
+              "true": {
+                "uri": "ms-windows-store://pdp/?ProductId=9P7BP5VNWKX5",
+                "steps": [
+                  "Microsoft Store",
+                  "Quick Assist",
+                  "Install"
+                ]
+              }
+            },
+            "sources": [
+              "Build 26300 PC: the package MicrosoftCorporationII.QuickAssist, which Windows lets the user remove",
+              "Microsoft Store's catalog, December 2026: product 9P7BP5VNWKX5 is \"Quick Assist\", with this package family"
+            ]
+          },
+          "description": "Whether Quick Assist is installed."
+        },
+        "solitaireAndCasualGames": {
+          "type": "boolean",
+          "markdownDescription": "Whether Solitaire & Casual Games is installed.",
+          "x-settle": {
+            "manual": {
+              "false": {
+                "uri": "ms-settings:appsfeatures",
+                "steps": [
+                  "Settings",
+                  "Apps",
+                  "Installed apps",
+                  "Solitaire & Casual Games",
+                  "More",
+                  "Uninstall"
+                ]
+              },
+              "true": {
+                "uri": "ms-windows-store://pdp/?ProductId=9WZDNCRFHWD2",
+                "steps": [
+                  "Microsoft Store",
+                  "Microsoft Solitaire Collection",
+                  "Install"
+                ]
+              }
+            },
+            "sources": [
+              "Build 26300 PC: the package Microsoft.MicrosoftSolitaireCollection, which Windows lets the user remove",
+              "Microsoft Store's catalog, December 2026: product 9WZDNCRFHWD2 is \"Microsoft Solitaire Collection\", with this package family"
+            ]
+          },
+          "description": "Whether Solitaire & Casual Games is installed."
+        },
+        "soundRecorder": {
+          "type": "boolean",
+          "markdownDescription": "Whether Sound Recorder is installed.",
+          "x-settle": {
+            "manual": {
+              "false": {
+                "uri": "ms-settings:appsfeatures",
+                "steps": [
+                  "Settings",
+                  "Apps",
+                  "Installed apps",
+                  "Windows Sound Recorder",
+                  "More",
+                  "Uninstall"
+                ]
+              },
+              "true": {
+                "uri": "ms-windows-store://pdp/?ProductId=9WZDNCRFHWKN",
+                "steps": [
+                  "Microsoft Store",
+                  "Windows Sound Recorder",
+                  "Install"
+                ]
+              }
+            },
+            "sources": [
+              "Build 26300 PC: the package Microsoft.WindowsSoundRecorder, which Windows lets the user remove",
+              "Microsoft Store's catalog, December 2026: product 9WZDNCRFHWKN is \"Windows Sound Recorder\", with this package family"
+            ]
+          },
+          "description": "Whether Sound Recorder is installed."
+        },
+        "stickyNotes": {
+          "type": "boolean",
+          "markdownDescription": "Whether Sticky Notes is installed. Notes that are not synced are lost with it.",
+          "x-settle": {
+            "manual": {
+              "false": {
+                "uri": "ms-settings:appsfeatures",
+                "steps": [
+                  "Settings",
+                  "Apps",
+                  "Installed apps",
+                  "Microsoft Sticky Notes",
+                  "More",
+                  "Uninstall"
+                ]
+              },
+              "true": {
+                "uri": "ms-windows-store://pdp/?ProductId=9NBLGGH4QGHW",
+                "steps": [
+                  "Microsoft Store",
+                  "Microsoft Sticky Notes",
+                  "Install"
+                ]
+              }
+            },
+            "sources": [
+              "Build 26300 PC: the package Microsoft.MicrosoftStickyNotes, which Windows lets the user remove",
+              "Microsoft Store's catalog, December 2026: product 9NBLGGH4QGHW is \"Microsoft Sticky Notes\", with this package family"
+            ]
+          },
+          "description": "Whether Sticky Notes is installed. Notes that are not synced are lost with it."
+        },
+        "teams": {
+          "type": "boolean",
+          "markdownDescription": "Whether Microsoft Teams is installed.",
+          "x-settle": {
+            "manual": {
+              "false": {
+                "uri": "ms-settings:appsfeatures",
+                "steps": [
+                  "Settings",
+                  "Apps",
+                  "Installed apps",
+                  "Microsoft Teams",
+                  "More",
+                  "Uninstall"
+                ]
+              },
+              "true": {
+                "steps": [
+                  "PowerShell",
+                  "Add-AppxPackage -RegisterByFamilyName -MainPackage MSTeams_8wekyb3d8bbwe"
+                ]
+              }
+            },
+            "sources": [
+              "Build 26300 PC: the package MSTeams, which Windows lets the user remove",
+              "Microsoft Store's catalog, December 2026: no product has this package family"
+            ]
+          },
+          "description": "Whether Microsoft Teams is installed."
+        },
+        "toDo": {
+          "type": "boolean",
+          "markdownDescription": "Whether Microsoft To Do is installed.",
+          "x-settle": {
+            "manual": {
+              "false": {
+                "uri": "ms-settings:appsfeatures",
+                "steps": [
+                  "Settings",
+                  "Apps",
+                  "Installed apps",
+                  "Microsoft To Do",
+                  "More",
+                  "Uninstall"
+                ]
+              },
+              "true": {
+                "uri": "ms-windows-store://pdp/?ProductId=9NBLGGH5R558",
+                "steps": [
+                  "Microsoft Store",
+                  "Microsoft To Do",
+                  "Install"
+                ]
+              }
+            },
+            "sources": [
+              "Build 26300 PC: the package Microsoft.Todos, which Windows lets the user remove",
+              "Microsoft Store's catalog, December 2026: product 9NBLGGH5R558 is \"Microsoft To Do\", with this package family"
+            ]
+          },
+          "description": "Whether Microsoft To Do is installed."
+        },
+        "weather": {
+          "type": "boolean",
+          "markdownDescription": "Whether Weather is installed. The Widgets board has its own weather.",
+          "x-settle": {
+            "manual": {
+              "false": {
+                "uri": "ms-settings:appsfeatures",
+                "steps": [
+                  "Settings",
+                  "Apps",
+                  "Installed apps",
+                  "MSN Weather",
+                  "More",
+                  "Uninstall"
+                ]
+              },
+              "true": {
+                "uri": "ms-windows-store://pdp/?ProductId=9WZDNCRFJ3Q2",
+                "steps": [
+                  "Microsoft Store",
+                  "MSN Weather",
+                  "Install"
+                ]
+              }
+            },
+            "sources": [
+              "Build 26300 PC: the package Microsoft.BingWeather, which Windows lets the user remove",
+              "Microsoft Store's catalog, December 2026: product 9WZDNCRFJ3Q2 is \"MSN Weather\", with this package family"
+            ]
+          },
+          "description": "Whether Weather is installed. The Widgets board has its own weather."
+        },
+        "xbox": {
+          "type": "boolean",
+          "markdownDescription": "Whether the Xbox app is installed. Xbox Identity Provider, which games use to sign in, stays.",
+          "x-settle": {
+            "manual": {
+              "false": {
+                "uri": "ms-settings:appsfeatures",
+                "steps": [
+                  "Settings",
+                  "Apps",
+                  "Installed apps",
+                  "XBOX",
+                  "More",
+                  "Uninstall"
+                ]
+              },
+              "true": {
+                "uri": "ms-windows-store://pdp/?ProductId=9MV0B5HZVK9Z",
+                "steps": [
+                  "Microsoft Store",
+                  "XBOX",
+                  "Install"
+                ]
+              }
+            },
+            "sources": [
+              "Build 26300 PC: the package Microsoft.GamingApp, which Windows lets the user remove",
+              "Not observed, from questions on Microsoft's forums: signing in to games fails without Xbox Identity Provider",
+              "Microsoft Store's catalog, December 2026: product 9MV0B5HZVK9Z is \"XBOX\", with this package family"
+            ]
+          },
+          "description": "Whether the Xbox app is installed. Xbox Identity Provider, which games use to sign in, stays."
+        },
+        "xboxLive": {
+          "type": "boolean",
+          "markdownDescription": "Whether Xbox Live is installed, the package `Microsoft.Xbox.TCUI`, which shows Xbox profiles and invitations inside games. It has no window of its own.",
+          "x-settle": {
+            "manual": {
+              "false": {
+                "uri": "ms-settings:appsfeatures",
+                "steps": [
+                  "Settings",
+                  "Apps",
+                  "Installed apps",
+                  "Xbox Live",
+                  "More",
+                  "Uninstall"
+                ]
+              },
+              "true": {
+                "uri": "ms-windows-store://pdp/?ProductId=9NKNC0LD5NN6",
+                "steps": [
+                  "Microsoft Store",
+                  "Xbox Live in-game experience",
+                  "Install"
+                ]
+              }
+            },
+            "sources": [
+              "Build 26300 PC: the package Microsoft.Xbox.TCUI, which Windows lets the user remove",
+              "Same PC: the package is named Xbox TCUI, but its app is Xbox Live. It handles xbox-tcui links and is not in Start",
+              "Microsoft Store's catalog, December 2026: product 9NKNC0LD5NN6 is \"Xbox Live in-game experience\", with this package family"
+            ]
+          },
+          "description": "Whether Xbox Live is installed, the package `Microsoft.Xbox.TCUI`, which shows Xbox profiles and invitations inside games. It has no window of its own."
+        }
+      },
+      "type": "object",
+      "additionalProperties": false
+    },
     "autoPlay": {
       "type": "boolean",
       "markdownDescription": "Whether AutoPlay runs when you insert media or connect a device.",

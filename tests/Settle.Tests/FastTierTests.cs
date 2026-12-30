@@ -323,13 +323,46 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         }
     }
 
+    /// <summary>
+    /// Uninstalls an app, or its stand-in, which settle cannot bring back. Another app stays. Where the real app was there, as on
+    /// CI, Windows still has its files, so the command that settle lists for apps the Store does not offer brings it back.
+    /// </summary>
+    [DisposableFact]
+    public void Apps_uninstall()
+    {
+        RefuseUnlessDisposable();
+        const string Weather = "Microsoft.BingWeather_8wekyb3d8bbwe";
+        const string Calculator = "Microsoft.WindowsCalculator_8wekyb3d8bbwe";
+        using var weather = StandInPackage.Named(Path.Combine(folder, "weather"), Weather);
+        using var calculator = StandInPackage.Calculator(Path.Combine(folder, "calculator"));
+        output.WriteLine($"Weather is {weather}, Calculator {calculator}.");
+        var file = WriteFile("\"apps\": { \"weather\": false }");
+
+        Assert.Equal(ExitCodes.Incomplete, Run("check", file));
+        Assert.True(Env.PackageInstalled(Weather));
+        Assert.Equal(ExitCodes.Success, Run("apply", file));
+        Assert.False(Env.PackageInstalled(Weather));
+        Assert.True(Env.PackageInstalled(Calculator));
+        Assert.Equal(ExitCodes.Success, Run("check", file));
+        Assert.Equal(ExitCodes.Success, Run("apply", "-v", file));
+        Assert.Equal("", lastStdout);
+
+        Assert.Equal(ExitCodes.Incomplete, Run("restore"));
+        Assert.Contains("do it by hand: Microsoft Store > MSN Weather > Install", lastStderr, StringComparison.Ordinal);
+        if (weather.IsReal)
+            StandInPackage.PowerShell($"Add-AppxPackage -RegisterByFamilyName -MainPackage {Weather}", StandInPackage.Limit);
+        using var again = StandInPackage.Named(Path.Combine(folder, "again"), Weather);
+        Assert.Equal(weather.IsReal, again.IsReal);
+        Assert.Equal(ExitCodes.Success, Run("restore"));
+    }
+
     /// <summary>A packaged app's startup task, from no state at all and from each one that Settings or the app leaves.</summary>
     [DisposableTheory]
     [MemberData(nameof(StartupTaskTests.Tasks), MemberType = typeof(StartupTaskTests))]
     public void Startup_task(string key, string family, string task)
     {
         RefuseUnlessDisposable();
-        using var app = StandInPackage.StartsAtSignIn(Path.Combine(folder, "app"), family, task);
+        using var app = StandInPackage.Named(Path.Combine(folder, "app"), family, task);
         var values = ((string[])["State", "UserEnabledStartupOnce", "LastDisabledTime"]).Select(n => StartupTaskTests.Value(family, task, n)).ToArray();
         var state = values[0];
         var stock = values.Select(registry.Read).ToArray();

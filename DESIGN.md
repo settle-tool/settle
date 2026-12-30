@@ -193,6 +193,12 @@ Start keeps its pins in `start2.bin`, which Windows encrypts, so settle asks the
 
 **Packaged apps at sign-in.** `startupApps.copilot` and `startupApps.mobileDevices` are startup tasks, which packages declare instead of an entry under `Run`. They are not in the original notes; the maintainer asked for them. Windows keeps each task's state per account, and settle writes what Settings writes: `State`, with `LastDisabledTime` when turning a task off and `UserEnabledStartupOnce` when turning it on. A task with no state yet is on, because both packages declare it so, and Windows keeps a state that settle writes first. Restoring an absent state deletes the task's key, which Windows makes again. An app that was never opened does not start until it is, though its state is on; settle calls that `true`, because it will start once the user opens it, and `false` prevents that. Windows' policies for startup tasks override the state without changing it, and so does `DisableCurrentUserRun`, although its name is about `Run`. `EnableFullTrustStartupTasks` = 1 even starts tasks that the user turned off. The policies for UWP startup tasks have no effect on either app.
 
+**Windows' own apps.** `apps` is a known collection (shape rule 6) of apps that come with Windows, for the current account only. The list is not in the original notes; the maintainer asked for it. It is fixed, one key per app and package family: settle takes no package names from a file and never installs an app, because it is not a package manager. `false` uninstalls the app through Windows' package API, which needs no administrator rights, and deletes the app's data with it, which restore cannot bring back. `true`, and so restore, is `manual`: settle lists the steps and keeps the entry until the app is back. The steps lead to the Store where its catalog offers the app. For `edgeForGameBar`, `maps`, `people`, `photos`, and `teams` it does not, so there they are a PowerShell command that works only while Windows still has the package's files, which was not observed. A feature update, the Store, or another app may bring an app back (perhaps Edge `edgeForGameBar` and OneDrive `photos`), which check reveals.
+
+An app has the same ID here as in `start.pins`, with one difference: `photos` is only `Microsoft.OneDrive.Photos`. Photo Viewer (`Microsoft.Windows.Photos`) stays. `copilot` is `Microsoft.MicrosoftOfficeHub`, which Windows shows as Copilot. `xboxLive` is `Microsoft.Xbox.TCUI`: the package is called Xbox TCUI, but its app is called Xbox Live. Left out: `Microsoft.Windows.DevHome`, which despite its name is Windows Advanced Settings on build 26300, and so part of Settings; and `Microsoft.XboxIdentityProvider`, with which games sign in. `Microsoft.XboxGameOverlay` (Xbox Game Bar Plugin) and `Microsoft.XboxSpeechToTextOverlay` (Game Speech Window) seem to serve only Game Bar, but nobody asked for them.
+
+Not observed, because Windows Sandbox has none of these apps: once Game Bar is gone, a game or controller that calls for it reportedly makes Windows ask for an app that opens `ms-gamingoverlay` links, which `gameBar.openWithController: false` avoids for the controller; and `bing` provides web results to Windows Search, so removing it may do by itself what `search.web: false` does. settle keeps the two independent, because each reads only its own state.
+
 **Desktop shortcuts.** `desktopShortcuts` is a known collection (shape rule 6) of browsers whose installers put a shortcut on the account's own desktop. It is not in the original notes; the maintainer asked for it. settle recognizes the shortcut by its app user model ID (`MSEdge` or `Chrome`) and the program it opens, never by its file name, which can be localized or changed. A shortcut to a web app has another ID, and one that Chrome made for a profile names the profile, so both are left alone. Rationale: restore could not make those again. `false` deletes the shortcut directly. `true`, and so restore, copies the browser's own shortcut from Start, which has the same ID, program, and icon, and never replaces a file that is there; without one in Start, settle lists the steps. The copy has the name it has in Start and may be in another place on the desktop. If OneDrive holds the desktop, the change reaches the user's other PCs, so it needs `--allow-sync`. The shared desktop (`C:\Users\Public\Desktop`), where Edge puts another copy, belongs to every account: `windows-user` neither reads nor changes it.
 
 **Start's placeholder pins.** `ads.startPins` covers the pins Windows adds during setup for promoted apps that are not installed (on the build 26300 PC: WhatsApp, Adobe Express, and LinkedIn), all at once, because they rotate and per-app IDs would change with them. The pins stay in `start2.bin`; a list that Windows downloads into `CloudStore`, `$$windows.data.placeholdertilecollection`, decides which of them Start shows, and Start's host reads it only when it starts. `true` means the list names an app. An empty list, which Windows leaves in place of a deleted one and a new account starts with, or no list, is `false`. Check reads the list's Bond compact binary format only far enough to count its apps, and anything else is an error. `false` deletes the list, whatever the prefix of its key, which differs between PCs, then ends Start's host, which Explorer starts again; pins for installed apps that the list names, such as Outlook, stay. This hides the pins rather than removing them, so they come back if Windows downloads the list again, which check reveals. Restore is impossible: settle cannot rebuild the list, so restoring `true` is reported like a value that cannot take effect, and the entry stays until Windows fills the list or `settle forget` drops it. Ending the host closes Start if it is open and touches nothing else, so it needs no flag, and settle does not wait for the host to return: Explorer starts it again after each of its first five ends, even six minutes apart, and after that, opening Start starts it. Rationale: removing the pins from `start2.bin` needs Start's own menu, and check could not read the result.
@@ -560,7 +566,6 @@ Settings the maintainer wants beyond the original notes, collected from December
 | Key | In Windows | Stored |
 |---|---|---|
 | `windows-machine` `desktopShortcuts.microsoftEdge`, `desktopShortcuts.googleChrome` | The browser's shortcut on the shared desktop, which every account sees | The shortcut file in `C:\Users\Public\Desktop`, recognized and copied from Start as in `windows-user`. Edge's is there in Windows Sandbox |
-| `windows-user` `apps.*`, listed below | Installed apps, Uninstall | The account's packages |
 | `windows-user` `notifications.apps.oneDrive` | System, Notifications, OneDrive | `Notifications\Settings\Microsoft.SkyDrive.Desktop` `Enabled`; absent |
 | `windows-user` `notifications.apps.phoneLinkSetup` | System, Notifications, Setup (via Phone Link) | `Notifications\Settings\Microsoft.YourPhone_8wekyb3d8bbwe!YourPhoneSetup` `Enabled`; absent |
 | `windows-user` `ads.share` | System, Share, Show me suggested apps in share surfaces | Seen: `CDP` `EnablePromotionalAppsForShare`; absent, on |
@@ -583,43 +588,9 @@ Settings the maintainer wants beyond the original notes, collected from December
 | `ads.windowsSecurity`; file type to be confirmed | Windows Security, Virus & threat protection, Ransomware protection, Dismiss | Perhaps `DataProtection_CloudBackupProviderSetupRequired`; see below |
 | `windows-user` advertising ID, tailored experiences, and inking and typing improvement; location, Find my device, and diagnostic data, whose scope is to be confirmed | The privacy page of Windows setup, and Privacy & security | Seen: `AdvertisingInfo` `Enabled`, with a copy in `CPSS\Store\AdvertisingInfo` `Value` and an `Id` that exists only while it is on; and, for tailored experiences, now called Personalized offers, `Privacy` `TailoredExperiencesWithDiagnosticDataEnabled`, which held 2 before the switch was first turned and showed Off. The others are not found yet. Keys to be named |
 
-`apps` is a known collection (shape rule 6) of apps that come with Windows, for the current account only. `false` removes the app and with it the app's data, which restore cannot bring back; `true` may need the Store. A feature update may bring a removed app back, and Edge may recreate its shortcut; check reveals both. `ads.mobileDevices` is under `ads` because its suggestions promote Phone Link (shape rule 3).
+`ads.mobileDevices` is under `ads` because its suggestions promote Phone Link (shape rule 3).
 
 Windows has to keep a dismissed warning somewhere, so check can probably read it, and the maintainer wants these supported. Windows Security's libraries name each warning (`AccountProtection_MicrosoftAccount_Disconnected`, `Defender_CloudProtectionDisabled`, `Defender_AutoSampleSubmissionDisabled`, `DefenderPua_PuaDisabled`), and on the build 26300 PC the `HKLM` key holds two values with such names, `DefenderPua_PuaDisabled` and `Hardware_HVCI_Off`, both 0. That suggests that a dismissal is a value named after its warning, so that it hides only that one. The account may write the `HKCU` key; only administrators may write the `HKLM` one, which users can read. No name mentions ransomware; `DataProtection_CloudBackupProviderSetupRequired`, kept per account under `State\Persist` and `State\Dynamic`, may be that warning. It asks the user to set up OneDrive, so it is under `ads` (shape rule 3); if it turns out to warn of anything else, it moves back beside the others. To confirm by dismissing each one: the values, their meaning, which file type each belongs to, whether a direct write lasts, and that a later, different problem still shows. `false` means dismissed.
-
-The apps, with the packages behind them, all installed and marked removable on the build 26300 PC:
-
-| Key under `apps` | Package |
-|---|---|
-| `bing` | `Microsoft.BingSearch` |
-| `camera` | `Microsoft.WindowsCamera` |
-| `clipchamp` | `Clipchamp.Clipchamp` |
-| `clock` | `Microsoft.WindowsAlarms` |
-| `copilot` | `Microsoft.MicrosoftOfficeHub`, which Windows shows as Copilot |
-| `edgeForGameBar` | `Microsoft.Edge.GameAssist` |
-| `feedbackHub` | `Microsoft.WindowsFeedbackHub` |
-| `gameBar` | `Microsoft.XboxGamingOverlay` |
-| `getHelp` | `Microsoft.GetHelp` |
-| `mailAndCalendar` | `microsoft.windowscommunicationsapps` |
-| `maps` | `Microsoft.WindowsMaps` |
-| `mediaPlayer` | `Microsoft.ZuneMusic` |
-| `news` | `Microsoft.BingNews` |
-| `outlook` | `Microsoft.OutlookForWindows` |
-| `people` | `Microsoft.People` |
-| `phoneLink` | `Microsoft.YourPhone` |
-| `photos` | `Microsoft.OneDrive.Photos` only. Photo Viewer (`Microsoft.Windows.Photos`) stays, unlike in `start.pins.photos`, which covers both |
-| `powerAutomate` | `Microsoft.PowerAutomateDesktop` |
-| `quickAssist` | `MicrosoftCorporationII.QuickAssist` |
-| `solitaireAndCasualGames` | `Microsoft.MicrosoftSolitaireCollection` |
-| `soundRecorder` | `Microsoft.WindowsSoundRecorder` |
-| `stickyNotes` | `Microsoft.MicrosoftStickyNotes` |
-| `teams` | `MSTeams` |
-| `toDo` | `Microsoft.Todos` |
-| `weather` | `Microsoft.BingWeather` |
-| `xbox` | `Microsoft.GamingApp` |
-| `xboxLive` | Probably `Microsoft.Xbox.TCUI`, whose own name is Xbox TCUI |
-
-An app has the same ID here as in `start.pins`. `Microsoft.Windows.DevHome` is left out: despite its name, build 26300 shows it as Windows Advanced Settings, so it looks like part of Settings. To research: what Windows does when a game or controller calls for Game Bar after it is removed; which of Xbox's other packages (`Microsoft.XboxGameOverlay`, `Microsoft.XboxSpeechToTextOverlay`, `Microsoft.XboxIdentityProvider`) can go too, since games may need the last one to sign in; whether removing `bing` changes what `search.web` controls; and whether Edge and OneDrive put back `edgeForGameBar` and `photos`.
 
 ### Candidates
 

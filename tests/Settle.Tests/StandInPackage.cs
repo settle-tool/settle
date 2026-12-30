@@ -14,8 +14,11 @@ internal sealed class StandInPackage : IDisposable
     readonly string name;
     readonly bool registered;
 
+    /// <summary>Whether the real package was there, so that nothing was registered.</summary>
+    public bool IsReal => !registered;
+
     /// <summary>Far longer than a step takes, which is seconds.</summary>
-    static readonly TimeSpan Limit = TimeSpan.FromMinutes(2);
+    public static readonly TimeSpan Limit = TimeSpan.FromMinutes(2);
 
     /// <summary>Makes Settings show the Widgets toggle. The stand-in has no widget board, so only the toggle works.</summary>
     /// <param name="folder">A new folder for the package.</param>
@@ -67,10 +70,10 @@ internal sealed class StandInPackage : IDisposable
         """AppListEntry="none" """,
         "");
 
-    /// <summary>Makes an app that starts at sign-in count as installed. The stand-in does nothing when it starts.</summary>
-    /// <param name="task">The ID of its startup task.</param>
+    /// <summary>Makes one of Windows' own apps count as installed. The stand-in does nothing.</summary>
+    /// <param name="startupTask">The ID of its startup task, or null if it has none.</param>
     /// <inheritdoc cref="Widgets"/>
-    public static StandInPackage StartsAtSignIn(string folder, string family, string task)
+    public static StandInPackage Named(string folder, string family, string? startupTask = null)
     {
         var name = family[..family.IndexOf('_', StringComparison.Ordinal)];
         var publisher = name.StartsWith("MicrosoftWindows.", StringComparison.Ordinal) ? "Microsoft Windows" : "Microsoft Corporation";
@@ -81,10 +84,10 @@ internal sealed class StandInPackage : IDisposable
             family,
             $"{name} stand-in",
             "",
-            $"""
+            startupTask is null ? "" : $"""
             <Extensions>
               <desktop:Extension Category="windows.startupTask" Executable="app.exe" EntryPoint="Windows.FullTrustApplication">
-                <desktop:StartupTask TaskId="{task}" Enabled="true" DisplayName="{name} stand-in" />
+                <desktop:StartupTask TaskId="{startupTask}" Enabled="true" DisplayName="{name} stand-in" />
               </desktop:Extension>
             </Extensions>
             """);
@@ -126,7 +129,7 @@ internal sealed class StandInPackage : IDisposable
             PowerShell($"Get-AppxPackage {name} | Remove-AppxPackage", Limit);
     }
 
-    internal static void PowerShell(string command, TimeSpan limit)
+    public static void PowerShell(string command, TimeSpan limit)
     {
         var start = new ProcessStartInfo("powershell.exe", ["-NoProfile", "-Command", "$ErrorActionPreference = 'Stop'; " + command])
         {

@@ -25,6 +25,12 @@ internal sealed class FakeEnvironment
     /// <summary>The package families the account has.</summary>
     public HashSet<string> Packages { get; } = [];
 
+    /// <summary>The package families that were uninstalled, in order.</summary>
+    public List<string> RemovedPackages { get; } = [];
+
+    /// <summary>What uninstalling a package family fails with.</summary>
+    public Dictionary<string, Exception> PackageErrors { get; } = [];
+
     public string ProcessAccount { get; set; } = @"PC\alice";
     public string? SessionAccount { get; set; } = @"PC\alice";
 
@@ -74,6 +80,7 @@ internal sealed class FakeEnvironment
         Defender,
         Programs,
         Packages.Contains,
+        RemovePackage,
         () => new Accounts(ProcessAccount, SessionAccount, Elevated),
         () => Sid,
         Stdout,
@@ -86,6 +93,14 @@ internal sealed class FakeEnvironment
         path => Files.Remove(path),
         Secure,
         path => HeldElsewhere.Contains(path) ? null : new Hold(Held, path));
+
+    void RemovePackage(string family)
+    {
+        if (PackageErrors.TryGetValue(family, out var error))
+            throw error;
+        Assert.True(Packages.Remove(family), $"{family} is not installed.");
+        RemovedPackages.Add(family);
+    }
 
     void Secure(string folder)
     {
