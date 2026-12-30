@@ -22,6 +22,7 @@ public class ExtensionTests
     const string TurnedOff = """{"disable_reasons":[1],"location":6}""";
     const string ForcedByPolicy = """{"location":7}""";
     const string Removed = "{}";
+    const string OnlyBookkeeping = """{"ack_external":true,"lastpingday":"13443004800676839"}""";
 
     /// <summary>Chrome with this stored for the extension, or nothing if null, and a file that asks for a value.</summary>
     static FakeEnvironment With(string value, string? entry, string profile = "Default")
@@ -52,6 +53,7 @@ public class ExtensionTests
     [InlineData(TurnedOff, true)]
     [InlineData(ForcedByPolicy, true)]
     [InlineData(Removed, false)]
+    [InlineData(OnlyBookkeeping, false)]
     [InlineData(null, false)]
     public void Check_tells_whether_the_extension_is_installed(string? entry, bool installed)
     {
@@ -69,7 +71,7 @@ public class ExtensionTests
 
     [Theory]
     [InlineData("\"on\"")]
-    [InlineData("""{"ack_external":true}""")]
+    [InlineData("""{"path":"extension"}""")]
     [InlineData("""{"location":"6"}""")]
     public void An_entry_settle_does_not_understand_is_an_error(string entry)
     {
@@ -78,7 +80,7 @@ public class ExtensionTests
         Assert.Equal(ExitCodes.Error, env.Run("apply", "m.json"));
         Assert.Equal(
             $"{Key}: cannot tell the current value: extensions.settings.{Id} in {SecurePreferences()} "
-            + "is neither an installed extension nor an empty entry.",
+            + "is not an entry settle understands.",
             env.Stderr.ToString().Trim());
     }
 

@@ -63,7 +63,10 @@ internal sealed class GoogleDocsOffline : Setting
             ? new PolicyReading(BoolValue.True, [], "ExtensionInstallForcelist or ExtensionSettings installs the extension")
             : null;
 
-    /// <summary>Where Chrome got the extension, or null if it is not installed. Chrome keeps an empty entry for a removed one.</summary>
+    /// <summary>
+    /// Where Chrome got the extension, or null if it is not installed. For one that is not, Chrome can keep an entry that is empty or
+    /// holds only bookkeeping, such as the day of the last update check. An installed one's entry has its origin and folder.
+    /// </summary>
     static int? ReadLocation(SettingContext context) => ReadLocation(Browser.SecurePreferencesPath(context), context);
 
     static int? ReadLocation(string path, SettingContext context)
@@ -78,12 +81,13 @@ internal sealed class GoogleDocsOffline : Setting
         }
         if (entry.ValueKind == JsonValueKind.Object)
         {
-            if (!entry.EnumerateObject().Any())
+            var hasLocation = entry.TryGetProperty("location", out var location);
+            if (!hasLocation && !entry.TryGetProperty("path", out _))
                 return null;
-            if (entry.TryGetProperty("location", out var location) && location.ValueKind == JsonValueKind.Number && location.TryGetInt32(out var number))
+            if (hasLocation && location.ValueKind == JsonValueKind.Number && location.TryGetInt32(out var number))
                 return number;
         }
         throw new SettingReadException(
-            $"extensions.settings.{Id} in {path} is neither an installed extension nor an empty entry.");
+            $"extensions.settings.{Id} in {path} is not an entry settle understands.");
     }
 }
