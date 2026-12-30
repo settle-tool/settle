@@ -46,7 +46,7 @@ internal sealed class ChromiumBrowser : WritePrecondition
     public required string Name { get; init; }
 
     /// <summary>The file name of the browser's program.</summary>
-    public required string ProgramName { private get; init; }
+    public required string ProgramName { get; init; }
 
     /// <summary>The policies that control this browser.</summary>
     public required string PolicyKey { get; init; }

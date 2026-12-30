@@ -49,3 +49,5 @@ DESKTOP_SLIDESHOW_STATE
 DesktopWallpaper
 IDesktopWallpaper
 SHLoadIndirectString
+PKEY_Link_Arguments
+PKEY_Link_TargetParsingPath

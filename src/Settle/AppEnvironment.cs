@@ -36,6 +36,7 @@ internal sealed record AppEnvironment(
     IStartMenu StartMenu,
     IDesktopBackground Desktop,
     ITaskbar Taskbar,
+    IShortcuts Shortcuts,
     IChromiumUi ChromiumUi,
     ISearchEngines SearchEngines,
     IComponents Components,
@@ -65,6 +66,7 @@ internal sealed record AppEnvironment(
         OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? new WindowsStartMenu() : new NoStartMenu(),
         OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? new WindowsDesktopBackground() : new NoDesktopBackground(),
         OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? new WindowsTaskbar() : new NoTaskbar(),
+        OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? new WindowsShortcuts() : new NoShortcuts(),
         OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? new WindowsChromiumUi() : new NoChromiumUi(),
         new WebDataSearchEngines(),
         OperatingSystem.IsWindows() ? new WindowsComponents() : new NoComponents(),
@@ -180,6 +182,16 @@ internal sealed record AppEnvironment(
         public bool? IsPinned(string appUserModelId) => throw new PlatformNotSupportedException();
         public void Unpin(string appUserModelId) => throw new PlatformNotSupportedException();
         public void PinInExplorer(string appUserModelId) => throw new PlatformNotSupportedException();
+    }
+
+    /// <inheritdoc cref="NoRegistry"/>
+    sealed class NoShortcuts : IShortcuts
+    {
+        public string Desktop => throw new PlatformNotSupportedException();
+        public IReadOnlyList<Shortcut> OnDesktop() => throw new PlatformNotSupportedException();
+        public IReadOnlyList<Shortcut> InStart() => throw new PlatformNotSupportedException();
+        public void Delete(Shortcut shortcut) => throw new PlatformNotSupportedException();
+        public void CopyToDesktop(Shortcut shortcut) => throw new PlatformNotSupportedException();
     }
 
     /// <inheritdoc cref="NoRegistry"/>

@@ -12,6 +12,7 @@ internal sealed class SettingContext(AppEnvironment env)
     public IStartMenu StartMenu { get; } = env.StartMenu;
     public IDesktopBackground Desktop { get; } = env.Desktop;
     public ITaskbar Taskbar { get; } = env.Taskbar;
+    public IShortcuts Shortcuts { get; } = env.Shortcuts;
     public IComponents Components { get; } = env.Components;
     public IDefender Defender { get; } = env.Defender;
 

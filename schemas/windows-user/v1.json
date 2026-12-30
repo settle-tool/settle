@@ -242,6 +242,88 @@
       "type": "object",
       "additionalProperties": false
     },
+    "desktopShortcuts": {
+      "markdownDescription": "Which browsers have their shortcut on your own desktop, the one the browser's installer puts there. A shortcut on the shared desktop, which every account sees, does not count, and settle leaves it alone. settle deletes a shortcut directly, and copies the browser's shortcut from Start to bring it back; the copy has its original name and may be in another place on the desktop. If OneDrive backs up your desktop, the change reaches your other PCs, so it needs `--allow-sync`.",
+      "x-settle": {
+        "sources": [
+          "Build 26300 PC, and Windows Sandbox, build 26100: the browser's shortcut has the app user model ID MSEdge or Chrome (System.AppUserModel.ID) and opens msedge.exe or chrome.exe, on the desktop and in Start alike. Only the file's name could differ by language",
+          "Windows Sandbox, build 26100: Edge has a shortcut on the account's own desktop and another on the shared desktop, and shortcuts in Start both for every account and for this one",
+          "Build 26300 PC: OneDrive keeps its folder in UserFolder under each key of HKCU\\Software\\Microsoft\\OneDrive\\Accounts. Not observed: a desktop inside that folder",
+          "Not observed: a policy that keeps settle from deleting or adding the shortcut. The browsers' updaters have policies about creating one when they install"
+        ]
+      },
+      "properties": {
+        "googleChrome": {
+          "type": "boolean",
+          "markdownDescription": "Whether Google Chrome has its shortcut on your own desktop. A shortcut that Chrome made for one of its profiles does not count.",
+          "x-settle": {
+            "manual": {
+              "false": {
+                "steps": [
+                  "Desktop",
+                  "Google Chrome",
+                  "Delete"
+                ]
+              },
+              "true": {
+                "steps": [
+                  "Start",
+                  "All",
+                  "Google Chrome",
+                  "More",
+                  "Open file location",
+                  "Google Chrome",
+                  "Copy",
+                  "Desktop",
+                  "Paste"
+                ]
+              }
+            },
+            "syncs": true,
+            "sources": [
+              "Build 26300 PC: the app user model ID is Chrome",
+              "Not observed, from Chromium's source: a shortcut for one profile passes --profile-directory"
+            ]
+          },
+          "description": "Whether Google Chrome has its shortcut on your own desktop. A shortcut that Chrome made for one of its profiles does not count."
+        },
+        "microsoftEdge": {
+          "type": "boolean",
+          "markdownDescription": "Whether Microsoft Edge has its shortcut on your own desktop.",
+          "x-settle": {
+            "manual": {
+              "false": {
+                "steps": [
+                  "Desktop",
+                  "Microsoft Edge",
+                  "Delete"
+                ]
+              },
+              "true": {
+                "steps": [
+                  "Start",
+                  "All",
+                  "Microsoft Edge",
+                  "More",
+                  "Open file location",
+                  "Microsoft Edge",
+                  "Copy",
+                  "Desktop",
+                  "Paste"
+                ]
+              }
+            },
+            "syncs": true,
+            "sources": [
+              "Windows Sandbox, build 26100, and a build 26300 PC: the app user model ID is MSEdge"
+            ]
+          },
+          "description": "Whether Microsoft Edge has its shortcut on your own desktop."
+        }
+      },
+      "type": "object",
+      "additionalProperties": false
+    },
     "feedback": {
       "markdownDescription": "When Windows asks for your feedback.",
       "properties": {

@@ -46,6 +46,7 @@
   "gameBar": { "openWithController": false },
   "lockScreen": { "background": "picture", "backgroundOnSignInScreen": false },
   "desktop": { "background": "picture" },
+  "desktopShortcuts": { "microsoftEdge": false, "googleChrome": false },
   "appPermissions": { "unpairedDevices": false },
   "windowsSecurity": { "accountProtectionNotifications": false },
   "search": {

@@ -15,6 +15,7 @@ internal sealed class FakeEnvironment
     public FakeStartMenu StartMenu { get; } = new();
     public FakeDesktopBackground Desktop { get; }
     public FakeTaskbar Taskbar { get; } = new();
+    public FakeShortcuts Shortcuts { get; } = new();
     public FakeChromiumUi ChromiumUi { get; } = new();
     public FakeSearchEngines SearchEngines { get; } = new();
     public FakeComponents Components { get; } = new();
@@ -66,6 +67,7 @@ internal sealed class FakeEnvironment
         StartMenu,
         Desktop,
         Taskbar,
+        Shortcuts,
         ChromiumUi,
         SearchEngines,
         Components,

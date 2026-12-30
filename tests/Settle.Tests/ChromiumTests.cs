@@ -16,14 +16,14 @@ public class ChromiumTests
         public string Schema => $"https://settle-tool.github.io/schemas/{Type}/v1.json";
     }
 
-    static readonly Browser Edge = new(
+    internal static readonly Browser Edge = new(
         "edge",
         "Edge",
         FakeEnvironment.LocalAppData + @"\Microsoft\Edge\User Data",
         @"Microsoft\EdgeUpdate\Clients\{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}",
         @"SOFTWARE\Policies\Microsoft\Edge");
 
-    static readonly Browser Chrome = new(
+    internal static readonly Browser Chrome = new(
         "chrome",
         "Chrome",
         FakeEnvironment.LocalAppData + @"\Google\Chrome\User Data",

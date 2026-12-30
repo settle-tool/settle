@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Runtime.Versioning;
 using System.Text.Json;
 using Settle.Chromium;
+using Settle.Features.WindowsUser;
 using Settle.Results;
 using Settle.Settings;
 using Settle.Windows;
@@ -408,6 +409,61 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
             RoundTrip(Pins(key, pinned), flag: "--allow-uia");
             Assert.Equal(!pinned, Pinned(app));
         }
+    }
+
+    /// <summary>
+    /// Deletes each installed browser's shortcut from the account's desktop and copies it back from Start. The shared
+    /// desktop's shortcuts, and every other file on the account's own, stay as they are. Where a browser was copied
+    /// into place without an installer, as Chrome is in Windows Sandbox, Start has nothing to copy, and settle says so.
+    /// </summary>
+    [DisposableFact]
+    [SupportedOSPlatform("windows10.0.22000")]
+    public void Desktop_shortcuts()
+    {
+        RefuseUnlessDisposable();
+        var shortcuts = new WindowsShortcuts();
+        var context = new SettingContext(Env);
+        foreach (var setting in DesktopShortcuts.Settings)
+        {
+            var id = setting.Key.Split('.')[1];
+            if (!setting.IsPresent(context))
+            {
+                Assert.NotEqual("microsoftEdge", id);
+                output.WriteLine($"{id} is not installed.");
+                Assert.Equal(ExitCodes.Success, Run("check", File(id, false)));
+                continue;
+            }
+            var shown = Shown(setting);
+            if (!shown && id == "googleChrome" && !shortcuts.InStart().Any(s => s.AppUserModelId == "Chrome"))
+            {
+                Assert.Equal(ExitCodes.Incomplete, Run("apply", File(id, true)));
+                Assert.Contains("Start has no shortcut to copy", lastStderr, StringComparison.Ordinal);
+                continue;
+            }
+            var (own, shared) = Desktops();
+            output.WriteLine($"{id}: {(shown ? "shown" : "not shown")}. Own desktop: {string.Join(", ", own)}. Shared: {string.Join(", ", shared)}.");
+
+            RoundTrip(File(id, !shown));
+            Assert.Equal(shown, Shown(setting));
+            Assert.Equal(ExitCodes.Success, Run("apply", File(id, !shown)));
+            Assert.Equal(ExitCodes.Success, Run("forget", "--all"));
+            RoundTrip(File(id, shown));
+            Assert.Equal(!shown, Shown(setting));
+            Assert.Equal(ExitCodes.Success, Run("apply", File(id, shown)));
+            Assert.Equal(ExitCodes.Success, Run("forget", "--all"));
+
+            Assert.Equal(own, Desktops().Own);
+            Assert.Equal(shared, Desktops().Shared);
+        }
+
+        bool Shown(Setting setting) => setting.Read(context).Effective == BoolValue.True;
+
+        string File(string key, bool on) => WriteFile($"\"desktopShortcuts\": {{ \"{key}\": {(on ? "true" : "false")} }}");
+
+        (string[] Own, string[] Shared) Desktops() =>
+            (Names(shortcuts.Desktop), Names(Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory)));
+
+        static string[] Names(string folder) => [.. Directory.GetFiles(folder).Select(f => Path.GetFileName(f)).Order(StringComparer.Ordinal)];
     }
 
     /// <summary>
