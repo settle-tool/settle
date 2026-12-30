@@ -6,7 +6,8 @@ namespace Settle.Settings;
 /// <summary>
 /// Whether this PC has a Windows component: a capability added, or a feature turned on. Turning a feature off keeps its
 /// files, so only adding a capability downloads anything. settle never restarts Windows; a change that waits for a restart
-/// counts as made, and each run says that a restart is needed.
+/// counts as made, and each run says that a restart is needed. Reading asks the registry first and DISM only when that does not
+/// say, because DISM takes seconds to answer its first question. Changes always go through DISM.
 /// </summary>
 /// <param name="name">
 /// A feature's name, or the start of a capability's, which is followed by a version (and, for some, a build number) that
@@ -19,12 +20,22 @@ internal sealed class ComponentSetting(string key, ComponentKind kind, string na
     public override string Key => key;
     public override SettingType Type => SettingType.Boolean;
 
-    public override bool IsPresent(SettingContext context) => Find(context) is not null;
+    /// <summary>A component that the registry shows as off counts as present. Whether this PC offers it at all matters only for true.</summary>
+    public override bool IsPresent(SettingContext context) => Recorded(context) is not null || Find(context) is not null;
 
     public override IReadOnlyCollection<Value> AbsenceSatisfies => [BoolValue.False];
 
+    /// <summary>The registry does not list components that this PC could add, so before adding one, DISM must know it.</summary>
+    public override string? Unsatisfiable(SettingContext context, Value desired) =>
+        desired == BoolValue.True && Find(context) is null ? Engine.Absent(desired) : null;
+
     public override Reading Read(SettingContext context)
     {
+        if (Recorded(context) is { } recorded)
+        {
+            var settled = recorded ? BoolValue.True : BoolValue.False;
+            return new Reading(settled, settled);
+        }
         var (full, state) = Find(context) ?? throw new SettingReadException($"DISM no longer lists {name}.");
         var (on, pending) = state switch
         {
@@ -86,6 +97,8 @@ internal sealed class ComponentSetting(string key, ComponentKind kind, string na
                 && registry.Read(new(RegistryRoot.LocalMachine, packageKey, name)) is not null;
         });
     }
+
+    bool? Recorded(SettingContext context) => ComponentRecords.IsOn(context.Registry, kind, name, parent);
 
     (string Name, ComponentState State)? Find(SettingContext context)
     {

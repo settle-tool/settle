@@ -1218,7 +1218,7 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         if (Environment.UserName == "WDAGUtilityAccount")
         {
             Assert.Equal(ExitCodes.Error, Run("check", all));
-            Assert.Contains("DISM could not list components (0x800F0831)", lastStderr, StringComparison.Ordinal);
+            Assert.Contains("(0x800F0831)", lastStderr, StringComparison.Ordinal); // for what the registry does not say
             return;
         }
         var timer = Stopwatch.StartNew();
@@ -1232,6 +1232,7 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
             output.WriteLine("Capabilities on this PC:");
             foreach (var (name, state) in components.Capabilities().OrderBy(c => c.Key, StringComparer.Ordinal))
                 output.WriteLine($"  {name}: {state}");
+            RecordsMatchDism(components);
         }
         finally
         {
@@ -1248,14 +1249,55 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         Assert.True(IsOn("optionalFeatures", "windowsMediaPlayerLegacy"), "optionalFeatures.windowsMediaPlayerLegacy is not on here.");
         Assert.Equal(ExitCodes.Success, Run("apply", ComponentFile("windowsFeatures", "mediaFeatures", false)));
         Assert.False(IsOn("windowsFeatures", "mediaFeatures"));
+        Assert.False(ComponentRecords.IsOn(registry, ComponentKind.Feature, "MediaPlayback", parent: null));
         Assert.True(IsOn("optionalFeatures", "windowsMediaPlayerLegacy"));
         Assert.Equal(ExitCodes.Success, Run("restore"));
         Assert.True(IsOn("windowsFeatures", "mediaFeatures"));
+        Assert.True(ComponentRecords.IsOn(registry, ComponentKind.Feature, "MediaPlayback", parent: null));
 
         // A capability: removing it deletes its files, so restore downloads it again.
         var capability = OptionalFeatureKeys.FirstOrDefault(k => IsOn("optionalFeatures", k));
         Assert.True(capability is not null, "None of the drafted capabilities is installed here, so none can be removed and added again.");
         ComponentRoundTrip("optionalFeatures", capability!);
+        components = new WindowsComponents(); // the first one keeps what it read
+        try
+        {
+            RecordsMatchDism(components);
+        }
+        finally
+        {
+            components.Close();
+        }
+    }
+
+    /// <summary>
+    /// Compares what the registry records about every component, not only settle's, with DISM's answer. The records are not
+    /// documented, so this is what shows that a build changed them.
+    /// </summary>
+    void RecordsMatchDism(WindowsComponents components)
+    {
+        const string Features = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\Notifications\OptionalFeatures";
+        var compared = 0;
+        var wrong = new List<string>();
+        foreach (var feature in registry.SubKeyNames(RegistryRoot.LocalMachine, Features))
+            Compare(ComponentKind.Feature, feature, components.Feature(feature));
+        foreach (var (name, state) in components.Capabilities())
+        {
+            if (name.IndexOf("~~~~", StringComparison.Ordinal) is var end and > 0) // the others are for one language
+                Compare(ComponentKind.Capability, name[..(end + 4)], state);
+        }
+        output.WriteLine($"Compared {compared} components' records with DISM.");
+        Assert.Empty(wrong);
+        Assert.NotEqual(0, compared);
+
+        void Compare(ComponentKind kind, string name, ComponentState? state)
+        {
+            if (ComponentRecords.IsOn(registry, kind, name, parent: null) is not { } recorded)
+                return;
+            compared++;
+            if (recorded != (state is ComponentState.Installed or ComponentState.InstallPending))
+                wrong.Add($"{name} is recorded as {(recorded ? "on" : "off")}, but DISM says {state?.ToString() ?? "unknown"}");
+        }
     }
 
     bool IsOn(string group, string key) => Run("check", ComponentFile(group, key, true)) == ExitCodes.Success;

@@ -47,7 +47,7 @@ internal static class Engine
                     {
                         report.Add(new Finding(
                             FindingKind.ActionNeeded,
-                            $"this PC does not have the feature, so {entry.Desired} cannot take effect.",
+                            Absent(entry.Desired),
                             setting.QualifiedKey));
                     }
                     continue;
@@ -130,6 +130,9 @@ internal static class Engine
         foreach (var write in writes.Where(w => w.Error is null && context.RestartNeeded.Contains(w.Setting)))
             report.AddOnce(RestartNeeded(write.Setting, write.Stored));
     }
+
+    /// <summary>Why a value cannot take effect on a PC without the feature.</summary>
+    internal static string Absent(Value desired) => $"this PC does not have the feature, so {desired} cannot take effect.";
 
     internal static Finding RestartNeeded(Setting setting, Value? value) =>
         new(FindingKind.RestartNeeded, $"restart Windows to finish changing this to {value?.ToJson() ?? "absent"}.", setting.QualifiedKey);

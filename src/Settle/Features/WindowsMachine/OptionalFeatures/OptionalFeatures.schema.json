@@ -8,7 +8,8 @@
         "sources": [
           "CI's Windows 11 runner (ARM64, build 26200): the DISM API lists all of these as installed capabilities, facial recognition as Hello.Face.20134~~~~0.0.1.0. Removing Windows PowerShell ISE and adding it again from Windows Update took 172 to 266 seconds, and DISM asked for no restart either way",
           "CI's Windows Server 2025 runner: Windows PowerShell ISE, Steps Recorder, Math Recognizer, Internet Explorer mode, and Windows Media Player Legacy are installed; the other three are not there",
-          "Windows Sandbox, build 26100: the DISM API, Get-WindowsOptionalFeature, and Win32_OptionalFeature all fail with 0x800F0831, so the sandbox cannot service components"
+          "Windows Sandbox, build 26100: the DISM API, Get-WindowsOptionalFeature, and Win32_OptionalFeature all fail with 0x800F0831, so the sandbox cannot service components",
+          "Build 26300: under HKLM's Component Based Servicing key, CapabilityIndex lists a capability's packages, and one is installed when its CurrentState under Packages is 112. VBSCRIPT and OpenSSH Client were listed so and had their files; Print Management, Steps Recorder, Math Recognizer, Windows Media Player Legacy, and Windows PowerShell ISE were not listed and had none"
         ]
       },
       "properties": {

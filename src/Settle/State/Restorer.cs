@@ -82,6 +82,7 @@ internal static class Restorer
             var applied = state.Applied[setting];
             Reading reading;
             Value? current, restored;
+            string? why;
             try
             {
                 if (!setting.IsPresent(context))
@@ -95,6 +96,7 @@ internal static class Restorer
                 reading = setting.Read(context);
                 current = reading.Stored;
                 restored = setting.Restorable(context, original);
+                why = current != original && current != restored && restored is { } wanted ? setting.Unsatisfiable(context, wanted) : null;
             }
             catch (Exception e) when (Engine.IsStorageError(e))
             {
@@ -109,7 +111,7 @@ internal static class Restorer
                 state.Drop(setting);
                 continue;
             }
-            if (restored is { } wanted && setting.Unsatisfiable(context, wanted) is { } why)
+            if (why is not null)
             {
                 report.Add(new Finding(FindingKind.ActionNeeded, why, setting.QualifiedKey));
                 continue;
