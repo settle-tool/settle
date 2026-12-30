@@ -3,7 +3,7 @@
   "browser": {
     "startupBoost": false,
     "backgroundApps": false,
-    "smartScreen": true,
+    "smartScreen": false,
     "typoProtection": false,
     "addressBar": { "searchAndSiteSuggestions": false }
   },
