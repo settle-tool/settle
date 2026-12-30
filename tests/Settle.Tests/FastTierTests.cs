@@ -273,19 +273,23 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
     }
 
     /// <summary>
-    /// Edge's startup entry, found by its prefix. Windows Sandbox has none until Edge turns on startup boost, so the test
-    /// adds one with Edge's command line where there is none.
+    /// The account's startup entries: Edge's, found by its prefix, and OneDrive's. Windows Sandbox has neither, because Edge adds
+    /// its own when it turns on startup boost, and OneDrive when it is set up, so the test adds a missing one with the app's
+    /// command line.
     /// </summary>
-    [DisposableFact]
-    public void Edge_startup_entry()
+    [DisposableTheory]
+    [InlineData("microsoftEdge", "MicrosoftEdgeAutoLaunch_", "0123456789ABCDEF0123456789ABCDEF", @"""C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"" --no-startup-window --win-session-start")]
+    [InlineData("oneDrive", "OneDrive", "", @"""C:\Program Files\Microsoft OneDrive\OneDrive.exe"" /background")]
+    public void Account_startup_entry(string key, string prefix, string hash, string command)
     {
         RefuseUnlessDisposable();
         using var run = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", writable: true)!;
-        var name = run.GetValueNames().FirstOrDefault(n => n.StartsWith("MicrosoftEdgeAutoLaunch_", StringComparison.OrdinalIgnoreCase));
+        var name = run.GetValueNames().FirstOrDefault(
+            n => n.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) && n.Length == prefix.Length + hash.Length);
         var added = name is null;
-        name ??= "MicrosoftEdgeAutoLaunch_0123456789ABCDEF0123456789ABCDEF";
+        name ??= prefix + hash;
         if (added)
-            run.SetValue(name, @"""C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"" --no-startup-window --win-session-start");
+            run.SetValue(name, command);
         var approved = new RegistryValueName(RegistryRoot.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run", name);
         var stock = registry.Read(approved);
         output.WriteLine($"Stock startup entry: {(added ? "absent" : "present")}; {approved}: {stock?.ToString() ?? "absent"}");
@@ -299,7 +303,7 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
                 else
                     registry.Write(approved, original);
                 var on = flags is null || flags % 2 == 0;
-                RoundTrip(WriteFile($"\"startupApps\": {{ \"microsoftEdge\": {(on ? "false" : "true")} }}"));
+                RoundTrip(WriteFile($"\"startupApps\": {{ \"{key}\": {(on ? "false" : "true")} }}"));
                 var restored = registry.Read(approved);
                 if (on)
                     Assert.Equal(original, restored);

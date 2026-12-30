@@ -569,7 +569,6 @@ Settings the maintainer wants beyond the original notes, collected from December
 | `windows-user` `taskbar.resume` | Personalization, Taskbar, Resume | Seen: `Explorer\Advanced` `IsEnabled`, despite its general name; absent, on |
 | `windows-user` `resume.enabled` | Apps, Resume | Seen: `CrossDeviceResume\Configuration` `IsResumeAllowed`; absent, on |
 | `windows-user` `resume.apps.oneDrive` | Apps, Resume, Control which apps can use Resume, OneDrive | Probably `CrossDeviceResume\Configuration` `IsOneDriveResumeAllowed`; 1. A child of the switch above |
-| `windows-user` `startupApps.oneDrive` | Apps, Startup, Microsoft OneDrive | The `Run` value `OneDrive`, the kind of entry settle already handles |
 | `windows-user` `startupApps.copilot` | Apps, Startup, Copilot | A packaged app's startup task, new to settle: `State` (2 while on) under `AppModel\SystemAppData\Microsoft.MicrosoftOfficeHub_8wekyb3d8bbwe\WebViewHostStartupId` |
 | `windows-user` `startupApps.mobileDevices` | Apps, Startup, Mobile devices | The same, under `MicrosoftWindows.CrossDevice_cw5n1h2txyewy\CrossDevice.Start` |
 | `windows-user` `xboxMode` | Gaming, XBOX mode, Enable XBOX mode | Not found yet; registered as `SystemSettings_Gaming_GamingPosture_EnableFullScreenExperienceToggle` |

@@ -1,0 +1,25 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "windows-user",
+  "properties": {
+    "startupApps": {
+      "properties": {
+        "oneDrive": {
+          "type": "boolean",
+          "markdownDescription": "Whether OneDrive starts when you sign in. While it is not running, it syncs nothing. OneDrive's own switch, \"Start OneDrive when I sign in to Windows\", adds and removes this startup entry; without the entry, only `false` is satisfied.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:startupapps",
+              "steps": ["Settings", "Apps", "Startup", "Microsoft OneDrive"]
+            },
+            "sources": [
+              "Build 26300 PC: OneDrive's startup entry is the value OneDrive under HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run, and StartupApproved\\Run has no value for it while Settings shows it on",
+              "Windows Sandbox, build 26100, which lacks the entry until OneDrive is set up, so a test entry OneDrive was added there: turning it off in Settings sets the value of the same name under HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run (REG_BINARY, 12 bytes) to 01 00 00 00 and the time, and turning it on sets it to zeros, as for Edge",
+              "Not observed, from Microsoft's documentation of the Do not process the legacy run list policy: DisableCurrentUserRun = 1, in HKLM or HKCU, ignores the account's startup entries"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

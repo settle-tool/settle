@@ -23,6 +23,13 @@ internal abstract class StartupEntry : Setting
     /// <summary>Policies that keep the app from starting when they are 1; 0 has no effect.</summary>
     protected abstract IReadOnlyList<RegistryValueName> Policies { get; }
 
+    /// <summary>The policy that ignores the account's startup entries, in either root.</summary>
+    protected static IReadOnlyList<RegistryValueName> IgnoreAccountEntries { get; } =
+    [
+        new(RegistryRoot.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer", "DisableCurrentUserRun"),
+        new(RegistryRoot.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Policies\Explorer", "DisableCurrentUserRun"),
+    ];
+
     protected string RunKey => $@"{Windows}\Run";
 
     string Windows => $@"{(Root == RegistryRoot.LocalMachine ? "SOFTWARE" : "Software")}\Microsoft\Windows\CurrentVersion";

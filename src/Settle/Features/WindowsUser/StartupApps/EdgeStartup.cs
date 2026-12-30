@@ -29,10 +29,5 @@ internal sealed class EdgeStartup : StartupEntry
         };
     }
 
-    /// <summary>The policy that ignores the account's startup entries, in either root.</summary>
-    protected override IReadOnlyList<RegistryValueName> Policies { get; } =
-    [
-        new(RegistryRoot.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer", "DisableCurrentUserRun"),
-        new(RegistryRoot.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Policies\Explorer", "DisableCurrentUserRun"),
-    ];
+    protected override IReadOnlyList<RegistryValueName> Policies => IgnoreAccountEntries;
 }

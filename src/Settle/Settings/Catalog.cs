@@ -46,6 +46,7 @@ internal static class Catalog
         new FeedbackFrequency(),
         .. FileExplorer.Settings,
         new EdgeStartup(),
+        new OneDriveStartup(),
         new DoNotTrack(ChromiumBrowser.Edge),
         new BackgroundApps(ChromiumBrowser.Edge),
         new StartupBoost(),
