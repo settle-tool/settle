@@ -74,15 +74,14 @@ internal sealed class ChromiumBrowser : WritePrecondition
     /// Whether the browser is installed for the machine or for this user. The key alone does not prove it: Edge's
     /// updater leaves a per-user key without a version where Edge is installed for the machine.
     /// </summary>
-    public bool IsInstalled(SettingContext context)
-    {
-        RegistryValueName[] versions =
-        [
-            new(RegistryRoot.LocalMachine, $@"SOFTWARE\WOW6432Node\{ClientKey}", "pv"),
-            new(RegistryRoot.CurrentUser, $@"Software\{ClientKey}", "pv"),
-        ];
-        return versions.Any(v => context.Registry.Read(v) is StringData { Value.Length: > 0 });
-    }
+    public bool IsInstalled(SettingContext context) =>
+        IsInstalledForEveryone(context) || HasVersion(context, new(RegistryRoot.CurrentUser, $@"Software\{ClientKey}", "pv"));
+
+    /// <summary>Whether the browser is installed for the machine.</summary>
+    public bool IsInstalledForEveryone(SettingContext context) =>
+        HasVersion(context, new(RegistryRoot.LocalMachine, $@"SOFTWARE\WOW6432Node\{ClientKey}", "pv"));
+
+    static bool HasVersion(SettingContext context, RegistryValueName version) => context.Registry.Read(version) is StringData { Value.Length: > 0 };
 
     /// <summary>The path of the browser's program, where Windows looks for it: an installation for this user comes first.</summary>
     /// <exception cref="UiException">Windows has no path for it.</exception>

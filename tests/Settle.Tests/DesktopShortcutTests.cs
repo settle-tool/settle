@@ -3,7 +3,7 @@ using Settle.Windows;
 
 namespace Settle.Tests;
 
-/// <summary>windows-user desktopShortcuts, the browsers' shortcuts on the account's own desktop, against in-memory ones.</summary>
+/// <summary>desktopShortcuts: windows-user, on the account's own desktop, and windows-machine, on the shared one, against in-memory ones.</summary>
 public class DesktopShortcutTests
 {
     const string EdgeKey = "windows-user:desktopShortcuts.microsoftEdge";
@@ -111,6 +111,84 @@ public class DesktopShortcutTests
         Assert.Contains("this PC does not have the feature", on.Stderr.ToString(), StringComparison.Ordinal);
     }
 
+    /// <summary>An elevated run with the browsers' shortcuts on the shared desktop too, and a windows-machine file with these settings.</summary>
+    static FakeEnvironment WithShared(string shortcuts)
+    {
+        var env = With("\"microsoftEdge\": false");
+        env.Elevated = true;
+        env.Shortcuts.Shared.AddRange([Edge with { Path = $@"{FakeShortcuts.SharedDesktop}\Microsoft Edge.lnk" }, Chrome with { Path = $@"{FakeShortcuts.SharedDesktop}\Google Chrome.lnk" }]);
+        env.Files["m.json"] = $$"""
+            { "$schema": "https://settle-tool.github.io/schemas/windows-machine/v1.json", "desktopShortcuts": { {{shortcuts}} } }
+            """;
+        return env;
+    }
+
+    [Theory]
+    [InlineData("microsoftEdge", "Microsoft Edge")]
+    [InlineData("googleChrome", "Google Chrome")]
+    public void The_machine_file_changes_only_the_shared_desktop(string key, string name)
+    {
+        var env = WithShared($"\"{key}\": false");
+
+        Assert.Equal(ExitCodes.Incomplete, env.Run("check", "m.json"));
+        Assert.Equal(ExitCodes.Success, env.Run("apply", "m.json"));
+        Assert.Equal([$@"delete {FakeShortcuts.SharedDesktop}\{name}.lnk"], env.Shortcuts.Changes);
+        Assert.Equal(2, env.Shortcuts.Files.Count);
+        Assert.Equal(ExitCodes.Success, env.Run("check", "m.json"));
+
+        Assert.Equal(ExitCodes.Success, env.Run("restore"));
+        Assert.Equal($@"copy {StartFolder}\{name}.lnk", env.Shortcuts.Changes[1]);
+        Assert.Contains(env.Shortcuts.Shared, s => s.Path == $@"{FakeShortcuts.SharedDesktop}\{name}.lnk");
+        Assert.Equal(2, env.Shortcuts.Files.Count);
+    }
+
+    [Fact]
+    public void The_user_file_leaves_the_shared_desktop_alone()
+    {
+        var env = WithShared("");
+
+        Assert.Equal(ExitCodes.Success, env.Run("apply", "u.json"));
+        Assert.Equal([$@"delete {Desktop}\Microsoft Edge.lnk"], env.Shortcuts.Changes);
+        Assert.Equal(2, env.Shortcuts.Shared.Count);
+    }
+
+    /// <summary>OneDrive never holds the shared desktop, so no flag is needed.</summary>
+    [Fact]
+    public void The_shared_desktop_does_not_sync()
+    {
+        var env = WithShared("\"microsoftEdge\": false");
+        env.Registry.Set(new(RegistryRoot.CurrentUser, @"Software\Microsoft\OneDrive\Accounts\Personal", "UserFolder"), new StringData(@"C:\Users\Public"));
+
+        Assert.Equal(ExitCodes.Success, env.Run("apply", "m.json"));
+        Assert.Single(env.Shortcuts.Changes);
+    }
+
+    /// <summary>One account's own shortcut in Start may open a program that others cannot use.</summary>
+    [Fact]
+    public void The_shared_desktop_gets_only_a_shortcut_that_Start_has_for_everyone()
+    {
+        var env = WithShared("\"googleChrome\": true");
+        env.Shortcuts.Shared.Clear();
+        env.Shortcuts.OwnStart.AddRange(env.Shortcuts.Start);
+        env.Shortcuts.Start.Clear();
+
+        Assert.Equal(ExitCodes.Incomplete, env.Run("apply", "m.json"));
+        Assert.Contains("windows-machine:desktopShortcuts.googleChrome: settle could not change this to true, because Start has no shortcut to copy", env.Stderr.ToString(), StringComparison.Ordinal);
+        Assert.Empty(env.Shortcuts.Changes);
+    }
+
+    [Fact]
+    public void A_browser_installed_for_one_account_does_not_belong_on_the_shared_desktop()
+    {
+        var version = new RegistryValueName(RegistryRoot.LocalMachine, $@"SOFTWARE\WOW6432Node\{ChromiumTests.Chrome.ClientKey}", "pv");
+        var env = WithShared("\"googleChrome\": true");
+        env.Registry.Delete(version);
+        env.Registry.Set(new(RegistryRoot.CurrentUser, $@"Software\{ChromiumTests.Chrome.ClientKey}", "pv"), new StringData("159.0.0.0"));
+
+        Assert.Equal(ExitCodes.Incomplete, env.Run("apply", "m.json"));
+        Assert.Contains("this PC does not have the feature", env.Stderr.ToString(), StringComparison.Ordinal);
+    }
+
     /// <summary>OneDrive can back up the desktop, and then a shortcut deleted here goes from the user's other PCs too.</summary>
     [Theory]
     [InlineData(@"C:\Users\alice\OneDrive\Desktop", true)]
@@ -120,7 +198,7 @@ public class DesktopShortcutTests
     public void A_desktop_that_OneDrive_syncs_needs_a_flag(string desktop, bool syncs)
     {
         var env = With("\"microsoftEdge\": false");
-        env.Shortcuts.Desktop = desktop;
+        env.Shortcuts.OwnDesktop = desktop;
         env.Registry.Set(new(RegistryRoot.CurrentUser, @"Software\Microsoft\OneDrive\Accounts\Personal", "UserFolder"), new StringData(@"C:\Users\alice\OneDrive"));
         env.Registry.Set(new(RegistryRoot.CurrentUser, @"Software\Microsoft\OneDrive\Accounts\Business1", "DisplayName"), new StringData("x"));
 

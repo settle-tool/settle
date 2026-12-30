@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Runtime.Versioning;
 using System.Text.Json;
 using Settle.Chromium;
+using Settle.Features.WindowsMachine;
 using Settle.Features.WindowsUser;
 using Settle.Results;
 using Settle.Settings;
@@ -588,18 +589,22 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
     }
 
     /// <summary>
-    /// Deletes each installed browser's shortcut from the account's desktop and copies it back from Start. The shared
-    /// desktop's shortcuts, and every other file on the account's own, stay as they are. Where a browser was copied
+    /// Deletes each installed browser's shortcut from the account's own desktop, or the shared one, and copies it back from
+    /// Start. The other desktop, and every other file on the same one, stay as they are. Where a browser was copied
     /// into place without an installer, as Chrome is in Windows Sandbox, Start has nothing to copy, and settle says so.
     /// </summary>
-    [DisposableFact]
+    [DisposableTheory]
+    [InlineData("windows-user")]
+    [InlineData("windows-machine")]
     [SupportedOSPlatform("windows10.0.22000")]
-    public void Desktop_shortcuts()
+    public void Desktop_shortcuts(string fileType)
     {
         RefuseUnlessDisposable();
         var shortcuts = new WindowsShortcuts();
+        var owner = fileType == "windows-machine" ? DesktopOwner.EveryAccount : DesktopOwner.ThisAccount;
+        var state = $"{fileType}.state.json";
         var context = new SettingContext(Env);
-        foreach (var setting in DesktopShortcuts.Settings)
+        foreach (var setting in fileType == "windows-machine" ? SharedDesktopShortcuts.Settings : DesktopShortcuts.Settings)
         {
             var id = setting.Key.Split('.')[1];
             if (!setting.IsPresent(context))
@@ -610,7 +615,7 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
                 continue;
             }
             var shown = Shown(setting);
-            if (!shown && id == "googleChrome" && !shortcuts.InStart().Any(s => s.AppUserModelId == "Chrome"))
+            if (!shown && id == "googleChrome" && !shortcuts.InStart(owner).Any(s => s.AppUserModelId == "Chrome"))
             {
                 Assert.Equal(ExitCodes.Incomplete, Run("apply", File(id, true)));
                 Assert.Contains("Start has no shortcut to copy", lastStderr, StringComparison.Ordinal);
@@ -619,11 +624,11 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
             var (own, shared) = Desktops();
             output.WriteLine($"{id}: {(shown ? "shown" : "not shown")}. Own desktop: {string.Join(", ", own)}. Shared: {string.Join(", ", shared)}.");
 
-            RoundTrip(File(id, !shown));
+            RoundTrip(File(id, !shown), state);
             Assert.Equal(shown, Shown(setting));
             Assert.Equal(ExitCodes.Success, Run("apply", File(id, !shown)));
             Assert.Equal(ExitCodes.Success, Run("forget", "--all"));
-            RoundTrip(File(id, shown));
+            RoundTrip(File(id, shown), state);
             Assert.Equal(!shown, Shown(setting));
             Assert.Equal(ExitCodes.Success, Run("apply", File(id, shown)));
             Assert.Equal(ExitCodes.Success, Run("forget", "--all"));
@@ -634,10 +639,10 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
 
         bool Shown(Setting setting) => setting.Read(context).Effective == BoolValue.True;
 
-        string File(string key, bool on) => WriteFile($"\"desktopShortcuts\": {{ \"{key}\": {(on ? "true" : "false")} }}");
+        string File(string key, bool on) => WriteFile($"\"desktopShortcuts\": {{ \"{key}\": {(on ? "true" : "false")} }}", fileType);
 
         (string[] Own, string[] Shared) Desktops() =>
-            (Names(shortcuts.Desktop), Names(Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory)));
+            (Names(shortcuts.Desktop(DesktopOwner.ThisAccount)), Names(shortcuts.Desktop(DesktopOwner.EveryAccount)));
 
         static string[] Names(string folder) => [.. Directory.GetFiles(folder).Select(f => Path.GetFileName(f)).Order(StringComparer.Ordinal)];
     }

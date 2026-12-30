@@ -18,6 +18,7 @@
     "workFoldersClient": false
   },
   "startupApps": { "windowsSecurityNotificationIcon": false },
+  "desktopShortcuts": { "microsoftEdge": false, "googleChrome": false },
   "windowsSecurity": {
     "cloudDeliveredProtection": false,
     "automaticSampleSubmission": false,

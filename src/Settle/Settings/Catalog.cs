@@ -24,6 +24,7 @@ internal static class Catalog
         new CloudDeliveredProtection(),
         new AutomaticSampleSubmission(),
         InformationalNotifications.Setting,
+        .. SharedDesktopShortcuts.Settings,
         new AutoPlay(),
         .. RegionalFormat.Settings,
         .. InputLanguageHotkeys.All,

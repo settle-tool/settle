@@ -202,11 +202,11 @@ internal sealed record AppEnvironment(
     /// <inheritdoc cref="NoRegistry"/>
     sealed class NoShortcuts : IShortcuts
     {
-        public string Desktop => throw new PlatformNotSupportedException();
-        public IReadOnlyList<Shortcut> OnDesktop() => throw new PlatformNotSupportedException();
-        public IReadOnlyList<Shortcut> InStart() => throw new PlatformNotSupportedException();
+        public string Desktop(DesktopOwner owner) => throw new PlatformNotSupportedException();
+        public IReadOnlyList<Shortcut> OnDesktop(DesktopOwner owner) => throw new PlatformNotSupportedException();
+        public IReadOnlyList<Shortcut> InStart(DesktopOwner owner) => throw new PlatformNotSupportedException();
         public void Delete(Shortcut shortcut) => throw new PlatformNotSupportedException();
-        public void CopyToDesktop(Shortcut shortcut) => throw new PlatformNotSupportedException();
+        public void CopyToDesktop(Shortcut shortcut, DesktopOwner owner) => throw new PlatformNotSupportedException();
     }
 
     /// <inheritdoc cref="NoRegistry"/>

@@ -7,6 +7,80 @@
     "$schema": {
       "const": "https://settle-tool.github.io/schemas/windows-machine/v1.json"
     },
+    "desktopShortcuts": {
+      "markdownDescription": "Which browsers have their shortcut on the shared desktop, which every account sees together with its own. `desktopShortcuts` in a windows-user file covers the account's own desktop. settle deletes a shortcut directly, and copies the one that Start has for every account to bring it back; the copy has its original name and may be in another place on the desktop.",
+      "x-settle": {
+        "sources": [
+          "Windows Sandbox, build 26100: Edge has a shortcut on the shared desktop, C:\\Users\\Public\\Desktop, besides the one on the account's own. Both have the app user model ID MSEdge (System.AppUserModel.ID) and open msedge.exe, as does the one in Start for every account",
+          "Same setup, elevated: settle deleted the shared shortcut and copied it back from Start, and the account's own stayed",
+          "Not observed: Chrome's shortcut on the shared desktop, and whether a browser's update puts a deleted one back"
+        ]
+      },
+      "properties": {
+        "googleChrome": {
+          "type": "boolean",
+          "markdownDescription": "Whether Google Chrome has its shortcut on the shared desktop. A Chrome that one account installed only for itself does not count, nor does a shortcut that Chrome made for one of its profiles.",
+          "x-settle": {
+            "manual": {
+              "false": {
+                "steps": [
+                  "File Explorer",
+                  "C:\\Users\\Public\\Desktop",
+                  "Google Chrome",
+                  "Delete"
+                ]
+              },
+              "true": {
+                "steps": [
+                  "Start",
+                  "All",
+                  "Google Chrome",
+                  "More",
+                  "Open file location",
+                  "Google Chrome",
+                  "Copy",
+                  "C:\\Users\\Public\\Desktop",
+                  "Paste"
+                ]
+              }
+            }
+          },
+          "description": "Whether Google Chrome has its shortcut on the shared desktop. A Chrome that one account installed only for itself does not count, nor does a shortcut that Chrome made for one of its profiles."
+        },
+        "microsoftEdge": {
+          "type": "boolean",
+          "markdownDescription": "Whether Microsoft Edge has its shortcut on the shared desktop.",
+          "x-settle": {
+            "manual": {
+              "false": {
+                "steps": [
+                  "File Explorer",
+                  "C:\\Users\\Public\\Desktop",
+                  "Microsoft Edge",
+                  "Delete"
+                ]
+              },
+              "true": {
+                "steps": [
+                  "Start",
+                  "All",
+                  "Microsoft Edge",
+                  "More",
+                  "Open file location",
+                  "Microsoft Edge",
+                  "Copy",
+                  "C:\\Users\\Public\\Desktop",
+                  "Paste"
+                ]
+              }
+            }
+          },
+          "description": "Whether Microsoft Edge has its shortcut on the shared desktop."
+        }
+      },
+      "type": "object",
+      "additionalProperties": false
+    },
     "newUserAccounts": {
       "markdownDescription": "What accounts created on this PC from now on start with. Accounts that exist already keep their own settings.",
       "properties": {

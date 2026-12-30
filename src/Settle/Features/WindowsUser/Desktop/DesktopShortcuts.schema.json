@@ -3,7 +3,7 @@
   "fileType": "windows-user",
   "properties": {
     "desktopShortcuts": {
-      "markdownDescription": "Which browsers have their shortcut on your own desktop, the one the browser's installer puts there. A shortcut on the shared desktop, which every account sees, does not count, and settle leaves it alone. settle deletes a shortcut directly, and copies the browser's shortcut from Start to bring it back; the copy has its original name and may be in another place on the desktop. If OneDrive backs up your desktop, the change reaches your other PCs, so it needs `--allow-sync`.",
+      "markdownDescription": "Which browsers have their shortcut on your own desktop, the one the browser's installer puts there. One on the shared desktop, which every account sees, does not count; `desktopShortcuts` in a windows-machine file covers those. settle deletes a shortcut directly, and copies the browser's shortcut from Start to bring it back; the copy has its original name and may be in another place on the desktop. If OneDrive backs up your desktop, the change reaches your other PCs, so it needs `--allow-sync`.",
       "x-settle": {
         "sources": [
           "Build 26300 PC, and Windows Sandbox, build 26100: the browser's shortcut has the app user model ID MSEdge or Chrome (System.AppUserModel.ID) and opens msedge.exe or chrome.exe, on the desktop and in Start alike. Only the file's name could differ by language",

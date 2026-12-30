@@ -10,20 +10,21 @@ internal sealed unsafe class WindowsShortcuts : IShortcuts
 {
     const string Pattern = "*.lnk";
 
-    public string Desktop => Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+    public string Desktop(DesktopOwner owner) => Environment.GetFolderPath(
+        owner == DesktopOwner.EveryAccount ? Environment.SpecialFolder.CommonDesktopDirectory : Environment.SpecialFolder.DesktopDirectory);
 
-    public IReadOnlyList<Shortcut> OnDesktop() => In(Desktop, SearchOption.TopDirectoryOnly);
+    public IReadOnlyList<Shortcut> OnDesktop(DesktopOwner owner) => In(Desktop(owner), SearchOption.TopDirectoryOnly);
 
-    public IReadOnlyList<Shortcut> InStart() =>
+    public IReadOnlyList<Shortcut> InStart(DesktopOwner owner) =>
     [
         .. In(Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms), SearchOption.AllDirectories),
-        .. In(Environment.GetFolderPath(Environment.SpecialFolder.Programs), SearchOption.AllDirectories),
+        .. owner == DesktopOwner.EveryAccount ? [] : In(Environment.GetFolderPath(Environment.SpecialFolder.Programs), SearchOption.AllDirectories),
     ];
 
     public void Delete(Shortcut shortcut) => File.Delete(shortcut.Path);
 
-    public void CopyToDesktop(Shortcut shortcut) =>
-        File.Copy(shortcut.Path, Path.Combine(Desktop, Path.GetFileName(shortcut.Path)), overwrite: false);
+    public void CopyToDesktop(Shortcut shortcut, DesktopOwner owner) =>
+        File.Copy(shortcut.Path, Path.Combine(Desktop(owner), Path.GetFileName(shortcut.Path)), overwrite: false);
 
     static List<Shortcut> In(string folder, SearchOption depth) => !Directory.Exists(folder) ? [] :
     [
