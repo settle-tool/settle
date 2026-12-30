@@ -11,6 +11,7 @@ internal sealed record Accounts(string Process, string? Session, bool Elevated);
 
 /// <summary>Everything settle reads from its surroundings, so tests can supply their own.</summary>
 /// <param name="ReadAllText">Reads a text file. If another process is using it, tries again for a moment before failing.</param>
+/// <param name="AppMenus">The apps' context menus, which StartMenu and Taskbar read. Each is kept until settle starts to write.</param>
 /// <param name="PackageInstalled">Whether the signed-in account has a package of this package family.</param>
 /// <param name="RemovePackage">Uninstalls a package family for the signed-in account only, or throws a ByHandException.</param>
 /// <param name="GetUserSid">The security identifier of the account settle runs as, which names its keys under HKLM.</param>
@@ -37,6 +38,7 @@ internal sealed record AppEnvironment(
     IStartMenu StartMenu,
     IDesktopBackground Desktop,
     ITaskbar Taskbar,
+    AppMenus AppMenus,
     IShortcuts Shortcuts,
     IChromiumUi ChromiumUi,
     ISearchEngines SearchEngines,
@@ -58,16 +60,20 @@ internal sealed record AppEnvironment(
     Action<string> SecureFolder,
     Func<string, IDisposable?> HoldFile)
 {
-    public static AppEnvironment Real() => new(
+    public static AppEnvironment Real() => Real(new AppMenus(
+        app => OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? ContextMenu.VerbsOf(app) : throw new PlatformNotSupportedException()));
+
+    static AppEnvironment Real(AppMenus menus) => new(
         File.Exists,
         ReadSharedText,
         OperatingSystem.IsWindows() ? Environment.OSVersion.Version.Build : 0,
         OperatingSystem.IsWindows() ? new WindowsRegistry() : new NoRegistry(),
         OperatingSystem.IsWindows() ? new WindowsRegionalFormats() : new NoRegionalFormats(),
         OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? new WindowsSettingsApp() : new NoSettingsApp(),
-        OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? new WindowsStartMenu() : new NoStartMenu(),
+        OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? new WindowsStartMenu(menus) : new NoStartMenu(),
         OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? new WindowsDesktopBackground() : new NoDesktopBackground(),
-        OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? new WindowsTaskbar() : new NoTaskbar(),
+        OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? new WindowsTaskbar(menus) : new NoTaskbar(),
+        menus,
         OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? new WindowsShortcuts() : new NoShortcuts(),
         OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? new WindowsChromiumUi() : new NoChromiumUi(),
         new WebDataSearchEngines(),
@@ -171,6 +177,7 @@ internal sealed record AppEnvironment(
     sealed class NoStartMenu : IStartMenu
     {
         public PinOffer? Offer(string appUserModelId) => throw new PlatformNotSupportedException();
+        public bool IsAnswering() => throw new PlatformNotSupportedException();
         public void ChangeInExplorer(string appUserModelId, bool pin, Func<bool> changed) => throw new PlatformNotSupportedException();
         public void RequestPin(string appUserModelId, Func<bool> changed) => throw new PlatformNotSupportedException();
     }

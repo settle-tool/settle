@@ -32,9 +32,6 @@ internal static class StartPins
 /// </param>
 internal sealed class StartPin(string id, params string[] apps) : Setting
 {
-    /// <summary>Settings, which Start always offers to pin or unpin while it answers.</summary>
-    const string SettingsApp = "windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel";
-
     public override FileType FileType => FileType.WindowsUser;
     public override string Key => $"start.pins.{id}";
     public override SettingType Type => SettingType.Boolean;
@@ -51,7 +48,7 @@ internal sealed class StartPin(string id, params string[] apps) : Setting
     {
         var offers = Installed(context).Select(app => app.Offer).ToList();
         var pinned = offers.Contains(PinOffer.Unpin);
-        if (!pinned && offers.Contains(PinOffer.Neither) && context.StartMenu.Offer(SettingsApp) is not (PinOffer.Pin or PinOffer.Unpin))
+        if (!pinned && offers.Contains(PinOffer.Neither) && !context.StartMenu.IsAnswering())
             throw new SettingReadException("Start is not answering: not even Settings offers to pin or unpin it. Try again in a moment.");
         var value = pinned ? BoolValue.True : BoolValue.False;
         return new Reading(value, value);

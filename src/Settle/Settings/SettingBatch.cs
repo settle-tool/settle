@@ -54,6 +54,7 @@ internal sealed class SettingWrite(Setting setting, Value? stored, WritePath pat
     /// <param name="held">What holds the preconditions, such as a closed browser. A browser cannot start while settle holds it closed.</param>
     public static void AttemptAll(IReadOnlyList<SettingWrite> writes, IDisposable held, SettingContext context)
     {
+        context.Env.AppMenus.StopKeeping();
         var byPath = writes.ToLookup(w => w.Path);
         AttemptAll(byPath[WritePath.Direct], context);
         held.Dispose();

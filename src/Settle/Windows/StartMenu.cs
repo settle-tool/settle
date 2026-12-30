@@ -10,6 +10,9 @@ internal interface IStartMenu
     /// <param name="appUserModelId">The app's ID in <c>shell:AppsFolder</c>.</param>
     PinOffer? Offer(string appUserModelId);
 
+    /// <summary>Whether Start answers now. While its host restarts, no app's menu offers to pin or unpin it.</summary>
+    bool IsAnswering();
+
     /// <summary>
     /// Pins or unpins an app through its context menu in an Explorer window, as a user would, then waits until that took
     /// effect. Only Explorer may use the menu's commands.

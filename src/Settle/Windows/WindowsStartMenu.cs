@@ -12,23 +12,35 @@ namespace Settle.Windows;
 /// item's context menu through UI Automation.
 /// </summary>
 [SupportedOSPlatform("windows10.0.22000")]
-internal sealed unsafe class WindowsStartMenu : IStartMenu
+/// <param name="menus">The apps' menus, shared with the taskbar, which reads the same ones.</param>
+internal sealed unsafe class WindowsStartMenu(AppMenus menus) : IStartMenu
 {
-    const string PinVerb = "PinToStartScreen";
-    const string UnpinVerb = "UnpinFromStartScreen";
+    const string PinVerb = AppMenus.PinToStart;
+    const string UnpinVerb = AppMenus.UnpinFromStart;
 
     public PinOffer? Offer(string appUserModelId)
     {
         try
         {
-            using var menu = ContextMenu.Of($@"{ContextMenu.AppsFolder}\{appUserModelId}");
-            if (menu is null)
+            if (menus.Verbs(appUserModelId) is not { } verbs)
                 return null;
-            return menu.Verbs.ContainsKey(UnpinVerb) ? PinOffer.Unpin : menu.Verbs.ContainsKey(PinVerb) ? PinOffer.Pin : PinOffer.Neither;
+            return verbs.ContainsKey(UnpinVerb) ? PinOffer.Unpin : verbs.ContainsKey(PinVerb) ? PinOffer.Pin : PinOffer.Neither;
         }
         catch (Exception e) when (UiAutomation.IsUiError(e))
         {
             throw new SettingReadException($"the shell does not show the context menu of {appUserModelId} ({e.Message}).");
+        }
+    }
+
+    public bool IsAnswering()
+    {
+        try
+        {
+            return menus.StartAnswers();
+        }
+        catch (Exception e) when (UiAutomation.IsUiError(e))
+        {
+            throw new SettingReadException($"the shell does not show the context menu of Settings ({e.Message}).");
         }
     }
 

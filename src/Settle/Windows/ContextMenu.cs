@@ -72,6 +72,14 @@ internal sealed unsafe class ContextMenu : IDisposable
         menu.InvokeCommand(&command);
     }
 
+    /// <summary>The verbs of an app's menu, or null if the app is not installed.</summary>
+    /// <param name="appUserModelId">The app's ID in <c>shell:AppsFolder</c>.</param>
+    public static IReadOnlyDictionary<string, string>? VerbsOf(string appUserModelId)
+    {
+        using var menu = Of($@"{AppsFolder}\{appUserModelId}");
+        return menu?.Verbs;
+    }
+
     /// <summary>The menu of the item with a parsing name, or null if there is no such item.</summary>
     public static ContextMenu? Of(string parsingName) => Item(parsingName) is { } item ? new(item) : null;
 

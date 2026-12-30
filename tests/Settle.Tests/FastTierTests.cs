@@ -472,9 +472,10 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
     public void Start_pins()
     {
         RefuseUnlessDisposable();
-        var start = new WindowsStartMenu();
-        UiAutomation.WaitUntil(
-            () => start.Offer(FakeStartMenu.Settings) is PinOffer.Pin or PinOffer.Unpin, TimeSpan.FromSeconds(60), "Start is not answering");
+        var menus = new AppMenus(ContextMenu.VerbsOf);
+        menus.StopKeeping();
+        var start = new WindowsStartMenu(menus);
+        UiAutomation.WaitUntil(start.IsAnswering, TimeSpan.FromSeconds(60), "Start is not answering");
         using var calculator = StandInPackage.Calculator(Path.Combine(folder, "calculator"));
         output.WriteLine($"Calculator from {calculator}. Edge offers {start.Offer(StartPinsTests.Edge)}, Calculator {start.Offer(StartPinsTests.Calculator)}.");
 

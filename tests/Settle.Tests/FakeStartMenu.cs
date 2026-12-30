@@ -28,6 +28,11 @@ internal sealed class FakeStartMenu : IStartMenu
     /// <summary>Makes every change do nothing, as if Start ignored it.</summary>
     public bool IgnoresChanges { get; set; }
 
+    /// <summary>Called before each change.</summary>
+    public Action? OnChange { get; set; }
+
+    public bool IsAnswering() => Apps[Settings] is PinOffer.Pin or PinOffer.Unpin;
+
     public PinOffer? Offer(string appUserModelId) => Apps.TryGetValue(appUserModelId, out var offer) ? offer : null;
 
     public void ChangeInExplorer(string appUserModelId, bool pin, Func<bool> changed)
@@ -53,6 +58,7 @@ internal sealed class FakeStartMenu : IStartMenu
     {
         Assert.True(Apps.ContainsKey(appUserModelId), $"{appUserModelId} is not installed.");
         Assert.False(changed(), "Start already shows this.");
+        OnChange?.Invoke();
         Changes.Add(change);
         if (!IgnoresChanges)
             Apps[appUserModelId] = pin ? PinOffer.Unpin : OnceUnpinned.GetValueOrDefault(appUserModelId, PinOffer.Pin);

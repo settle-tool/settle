@@ -10,7 +10,8 @@ namespace Settle.Windows;
 /// that command. Only Explorer's own menu offers to pin an app.
 /// </summary>
 [SupportedOSPlatform("windows10.0.22000")]
-internal sealed unsafe class WindowsTaskbar : ITaskbar
+/// <param name="menus">The apps' menus, shared with Start, which reads the same ones.</param>
+internal sealed unsafe class WindowsTaskbar(AppMenus menus) : ITaskbar
 {
     const string PinVerb = "taskbarpin";
     const string UnpinVerb = "taskbarunpin";
@@ -22,8 +23,7 @@ internal sealed unsafe class WindowsTaskbar : ITaskbar
     {
         try
         {
-            using var menu = ContextMenu.Of(Item(appUserModelId));
-            return menu?.Verbs.ContainsKey(UnpinVerb);
+            return menus.Verbs(appUserModelId)?.ContainsKey(UnpinVerb);
         }
         catch (Exception e) when (UiAutomation.IsUiError(e))
         {

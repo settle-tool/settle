@@ -1,3 +1,5 @@
+using Settle.Windows;
+
 namespace Settle.Tests;
 
 /// <summary>An in-memory environment: no test touches the real file system or machine.</summary>
@@ -15,6 +17,9 @@ internal sealed class FakeEnvironment
     public FakeStartMenu StartMenu { get; } = new();
     public FakeDesktopBackground Desktop { get; }
     public FakeTaskbar Taskbar { get; } = new();
+    /// <summary>The last run's menus, which the in-memory Start and taskbar do not use.</summary>
+    public AppMenus? AppMenus { get; private set; }
+
     public FakeShortcuts Shortcuts { get; } = new();
     public FakeChromiumUi ChromiumUi { get; } = new();
     public FakeSearchEngines SearchEngines { get; } = new();
@@ -73,6 +78,7 @@ internal sealed class FakeEnvironment
         StartMenu,
         Desktop,
         Taskbar,
+        AppMenus = new AppMenus(_ => null),
         Shortcuts,
         ChromiumUi,
         SearchEngines,
