@@ -20,14 +20,31 @@ internal sealed class FakeComponents : IComponents
     /// <summary>Makes adding anything that needs a download fail, as it does without a network.</summary>
     public bool Offline { get; set; }
 
-    /// <summary>Makes listing fail, as DISM does without elevation.</summary>
+    /// <summary>Makes reading fail, as DISM does without elevation.</summary>
     public bool FailReads { get; set; }
 
-    public IReadOnlyDictionary<string, ComponentState> List(ComponentKind kind) =>
-        FailReads ? throw new IOException("DISM failed (0x80070005): Access is denied.") : Of(kind);
+    /// <summary>What was read, without repeats: each feature by its name, and "every capability".</summary>
+    public HashSet<string> Reads { get; } = [];
+
+    /// <summary>Whether something was read or changed and nothing has closed the session since.</summary>
+    public bool IsOpen { get; private set; }
+
+    public ComponentState? Feature(string name) => Read(name, Features).TryGetValue(name, out var state) ? state : null;
+
+    IReadOnlyDictionary<string, ComponentState> IComponents.Capabilities() => Read("every capability", Capabilities);
+
+    Dictionary<string, ComponentState> Read(string what, Dictionary<string, ComponentState> components)
+    {
+        IsOpen = true;
+        Reads.Add(what);
+        return FailReads ? throw new IOException("DISM failed (0x80070005): Access is denied.") : components;
+    }
+
+    public void Close() => IsOpen = false;
 
     public bool Add(ComponentKind kind, string name)
     {
+        IsOpen = true;
         var components = Of(kind);
         var state = components[name];
         if (Offline && (kind == ComponentKind.Capability || state == ComponentState.Removed) && state != ComponentState.UninstallPending)
@@ -40,6 +57,7 @@ internal sealed class FakeComponents : IComponents
 
     public bool Remove(ComponentKind kind, string name)
     {
+        IsOpen = true;
         var components = Of(kind);
         Changes.Add($"remove {name}");
         var off = kind == ComponentKind.Feature ? ComponentState.Staged : ComponentState.NotPresent;

@@ -6,27 +6,34 @@ namespace Settle.Windows;
 
 /// <summary>
 /// Windows components through the DISM API, which is what dism.exe, Settings, and Windows features use. CsWin32's metadata
-/// does not cover it, so the calls are declared here. Each call opens its own session; listings are kept until a change.
+/// does not cover it, so the calls are declared here. The first call opens a session, which loads Windows' servicing data for
+/// seconds, so it stays open for the rest of the run. What was read is kept until a change.
 /// </summary>
 [SupportedOSPlatform("windows")]
 internal sealed unsafe partial class WindowsComponents : IComponents
 {
     const string OnlineImage = "DISM_{53BFAE52-B167-4E2F-A258-0A37B57FF845}"; // DISM_ONLINE_IMAGE
+    const int ReloadRequired = 1; // DISMAPI_S_RELOAD_IMAGE_SESSION_REQUIRED
     const int RebootRequired = 3010; // ERROR_SUCCESS_REBOOT_REQUIRED, which DISM returns as a success
+    const int UnknownFeature = unchecked((int)0x800F080C); // CBS_E_UNKNOWN_UPDATE
     const int LogErrors = 0; // DismLogErrors
     const int NoPackage = 0; // DismPackageNone
 
-    /// <summary>A DismFeature or DismCapability: a name and a state, packed to 1 byte as dismapi.h declares them.</summary>
+    /// <summary>A DismCapability: a name and a state, packed to 1 byte as dismapi.h declares it. A DismFeatureInfo starts with the same two.</summary>
     static readonly int EntrySize = nint.Size + sizeof(int);
 
-    readonly Dictionary<ComponentKind, IReadOnlyDictionary<string, ComponentState>> listed = [];
+    readonly Dictionary<string, ComponentState?> features = new(StringComparer.OrdinalIgnoreCase);
+    Dictionary<string, ComponentState>? capabilities;
+    uint? open;
 
-    public IReadOnlyDictionary<string, ComponentState> List(ComponentKind kind)
+    public ComponentState? Feature(string name)
     {
-        if (!listed.TryGetValue(kind, out var components))
-            listed[kind] = components = InSession("list components", session => Read(session, kind));
-        return components;
+        if (!features.TryGetValue(name, out var state))
+            features[name] = state = ReadFeature(Session($"read {name}"), name);
+        return state;
     }
+
+    public IReadOnlyDictionary<string, ComponentState> Capabilities() => capabilities ??= ReadCapabilities(Session("list components"));
 
     public bool Add(ComponentKind kind, string name) => Change($"add {name}", session => kind == ComponentKind.Feature
         ? DismEnableFeature(session, name, null, NoPackage, limitAccess: 0, null, 0, enableAll: 0, 0, 0, 0)
@@ -36,20 +43,57 @@ internal sealed unsafe partial class WindowsComponents : IComponents
         ? DismDisableFeature(session, name, null, removePayload: 0, 0, 0, 0)
         : DismRemoveCapability(session, name, 0, 0, 0));
 
-    bool Change(string what, Func<uint, int> call)
+    public void Close()
     {
-        listed.Clear();
-        var result = InSession(what, session => Check(call(session), what));
-        return result == RebootRequired;
+        if (open is not { } session)
+            return;
+        open = null;
+        _ = DismCloseSession(session);
+        _ = DismShutdown();
     }
 
-    static Dictionary<string, ComponentState> Read(uint session, ComponentKind kind)
+    /// <summary>Changing one component can change others, such as a feature's children, so everything is read again.</summary>
+    bool Change(string what, Func<uint, int> call)
+    {
+        features.Clear();
+        capabilities = null;
+        var session = Session(what);
+        var usable = false;
+        try
+        {
+            var result = Check(call(session), what);
+            usable = result != ReloadRequired;
+            return result == RebootRequired;
+        }
+        finally
+        {
+            if (!usable)
+                Close(); // the next call opens another
+        }
+    }
+
+    static ComponentState? ReadFeature(uint session, string name)
+    {
+        nint info;
+        var result = DismGetFeatureInfo(session, name, null, NoPackage, &info);
+        if (result == UnknownFeature)
+            return null;
+        Check(result, $"read {name}");
+        try
+        {
+            return StateOf((byte*)info);
+        }
+        finally
+        {
+            _ = DismDelete(info);
+        }
+    }
+
+    static Dictionary<string, ComponentState> ReadCapabilities(uint session)
     {
         nint entries;
         uint count;
-        Check(kind == ComponentKind.Feature
-            ? DismGetFeatures(session, null, NoPackage, &entries, &count)
-            : DismGetCapabilities(session, &entries, &count), "list components");
+        Check(DismGetCapabilities(session, &entries, &count), "list components");
         try
         {
             var components = new Dictionary<string, ComponentState>(StringComparer.OrdinalIgnoreCase);
@@ -57,7 +101,7 @@ internal sealed unsafe partial class WindowsComponents : IComponents
             {
                 var entry = (byte*)entries + (i * EntrySize);
                 var name = new string(Unsafe.ReadUnaligned<nint>(entry) is var text and not 0 ? (char*)text : null);
-                components[name] = (ComponentState)Unsafe.ReadUnaligned<int>(entry + nint.Size);
+                components[name] = StateOf(entry);
             }
             return components;
         }
@@ -67,26 +111,25 @@ internal sealed unsafe partial class WindowsComponents : IComponents
         }
     }
 
-    static T InSession<T>(string what, Func<uint, T> action)
+    static ComponentState StateOf(byte* entry) => (ComponentState)Unsafe.ReadUnaligned<int>(entry + nint.Size);
+
+    /// <summary>The open session, or a new one.</summary>
+    uint Session(string what)
     {
+        if (open is { } session)
+            return session;
         Check(DismInitialize(LogErrors, null, null), what);
         try
         {
-            uint session;
             Check(DismOpenSession(OnlineImage, null, null, &session), what);
-            try
-            {
-                return action(session);
-            }
-            finally
-            {
-                _ = DismCloseSession(session);
-            }
         }
-        finally
+        catch (IOException)
         {
             _ = DismShutdown();
+            throw;
         }
+        open = session;
+        return session;
     }
 
     /// <summary>Throws for a failed HRESULT, with DISM's own message, and returns a successful one.</summary>
@@ -133,7 +176,7 @@ internal sealed unsafe partial class WindowsComponents : IComponents
     private static partial int DismGetLastErrorMessage(nint* message);
 
     [LibraryImport("dismapi.dll", StringMarshalling = StringMarshalling.Utf16)]
-    private static partial int DismGetFeatures(uint session, string? identifier, int packageIdentifier, nint* features, uint* count);
+    private static partial int DismGetFeatureInfo(uint session, string featureName, string? identifier, int packageIdentifier, nint* featureInfo);
 
     [LibraryImport("dismapi.dll")]
     private static partial int DismGetCapabilities(uint session, nint* capabilities, uint* count);

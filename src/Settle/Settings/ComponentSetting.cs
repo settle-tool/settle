@@ -41,7 +41,7 @@ internal sealed class ComponentSetting(string key, ComponentKind kind, string na
     /// <summary>A feature whose parent is off is turned on by hand, because settle would have to turn on the parent too.</summary>
     public override WritePath WritePathTo(SettingContext context, Value? stored) =>
         stored == BoolValue.True && parent is not null
-            && context.Components.List(ComponentKind.Feature).GetValueOrDefault(parent) is not (ComponentState.Installed or ComponentState.InstallPending)
+            && context.Components.Feature(parent) is not (ComponentState.Installed or ComponentState.InstallPending)
             ? WritePath.Manual
             : WritePath.Direct;
 
@@ -72,10 +72,9 @@ internal sealed class ComponentSetting(string key, ComponentKind kind, string na
 
     (string Name, ComponentState State)? Find(SettingContext context)
     {
-        var components = context.Components.List(kind);
         if (kind == ComponentKind.Feature)
-            return components.TryGetValue(name, out var state) ? (name, state) : null;
-        var matches = components.Where(c => c.Key.StartsWith(name, StringComparison.OrdinalIgnoreCase)).ToList();
+            return context.Components.Feature(name) is { } state ? (name, state) : null;
+        var matches = context.Components.Capabilities().Where(c => c.Key.StartsWith(name, StringComparison.OrdinalIgnoreCase)).ToList();
         return matches.Count switch
         {
             0 => null,

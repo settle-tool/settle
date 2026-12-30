@@ -249,6 +249,33 @@ public class ComponentTests
         Assert.Equal($"{IseKey}: cannot tell the current value: DISM failed (0x80070005): Access is denied.", env.Stderr.ToString().Trim());
     }
 
+    /// <summary>Windows took 9 seconds to list every feature on one PC, but a fifth of a second to read one.</summary>
+    [Fact]
+    public void Only_the_features_a_run_needs_are_read()
+    {
+        var env = With("\"windowsFeatures\": { \"workFoldersClient\": true, \"internetPrintingClient\": true }");
+        Assert.Equal(ExitCodes.Success, env.Run("check", "m.json"));
+        Assert.Equal(["Printing-Foundation-InternetPrinting-Client", WorkFolders], env.Components.Reads.Order(StringComparer.Ordinal));
+
+        env = WithIse(true);
+        Assert.Equal(ExitCodes.Success, env.Run("check", "m.json"));
+        Assert.Equal(["every capability"], env.Components.Reads);
+    }
+
+    /// <summary>Opening a session takes seconds, so a run keeps one open until it ends.</summary>
+    [Theory]
+    [InlineData("check", false)]
+    [InlineData("apply", false)]
+    [InlineData("check", true)]
+    public void A_run_closes_its_session(string command, bool fail)
+    {
+        var env = WithWorkFolders(false);
+        env.Components.FailReads = fail;
+        env.Run(command, "m.json");
+        Assert.NotEmpty(env.Components.Reads);
+        Assert.False(env.Components.IsOpen);
+    }
+
     [Fact]
     public void Every_drafted_component_is_a_key()
     {

@@ -1063,17 +1063,24 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
             Assert.Contains("DISM could not list components (0x800F0831)", lastStderr, StringComparison.Ordinal);
             return;
         }
+        var timer = Stopwatch.StartNew();
         Assert.NotEqual(ExitCodes.Error, Run("check", all)); // every key reads, on Windows Server too
-        if (IsServer)
-            return;
+        output.WriteLine($"Checking every component took {timer.Elapsed.TotalSeconds:F0} s.");
 
         var components = new WindowsComponents();
-        foreach (var kind in Enum.GetValues<ComponentKind>())
+        try
         {
-            output.WriteLine($"{(kind == ComponentKind.Feature ? "Features" : "Capabilities")} on this PC:");
-            foreach (var (name, state) in components.List(kind).OrderBy(c => c.Key, StringComparer.Ordinal))
+            Assert.Null(components.Feature("settle-No-Such-Feature"));
+            output.WriteLine("Capabilities on this PC:");
+            foreach (var (name, state) in components.Capabilities().OrderBy(c => c.Key, StringComparer.Ordinal))
                 output.WriteLine($"  {name}: {state}");
         }
+        finally
+        {
+            components.Close();
+        }
+        if (IsServer)
+            return;
 
         // A feature: turning it off keeps its files, so restore turns it on again without a download.
         ComponentRoundTrip("windowsFeatures", "workFoldersClient");

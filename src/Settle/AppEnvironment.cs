@@ -169,9 +169,11 @@ internal sealed record AppEnvironment(
     /// <inheritdoc cref="NoRegistry"/>
     sealed class NoComponents : IComponents
     {
-        public IReadOnlyDictionary<string, ComponentState> List(ComponentKind kind) => throw new PlatformNotSupportedException();
+        public ComponentState? Feature(string name) => throw new PlatformNotSupportedException();
+        public IReadOnlyDictionary<string, ComponentState> Capabilities() => throw new PlatformNotSupportedException();
         public bool Add(ComponentKind kind, string name) => throw new PlatformNotSupportedException();
         public bool Remove(ComponentKind kind, string name) => throw new PlatformNotSupportedException();
+        public void Close() { }
     }
 
     /// <inheritdoc cref="NoRegistry"/>

@@ -39,26 +39,33 @@ internal static class App
         }
 
         var report = new Report();
-        switch (parsed.Command)
+        try
         {
-            case ApplyCommand apply:
-                if (SettingsFileLoader.LoadAll(apply.Files, env, report) is { } toApply && ContextCheck.Verify(toApply, env, report))
-                    Engine.Apply(toApply, new SettingContext(env), apply.Options.SkipPolicyControlled, Allowed(apply.Options), new StateStore(env), report);
-                break;
-            case CheckCommand check:
-                if (SettingsFileLoader.LoadAll(check.Files, env, report) is { } files && ContextCheck.Verify(files, env, report))
-                    Engine.Check(files, new SettingContext(env), check.Options.SkipPolicyControlled, report);
-                break;
-            case RestoreCommand restore:
-                if (ContextCheck.Scope(env, report) is { } toRestore)
-                    Restorer.Restore(restore.ForceKey, toRestore, Allowed(restore.Options), new SettingContext(env), new StateStore(env), report);
-                break;
-            case ForgetCommand forget:
-                if (ContextCheck.Scope(env, report) is { } toForget)
-                    Restorer.Forget(forget.Key, toForget, new SettingContext(env), new StateStore(env), report);
-                break;
-            default:
-                throw new InvalidOperationException($"Unhandled command {parsed.Command}.");
+            switch (parsed.Command)
+            {
+                case ApplyCommand apply:
+                    if (SettingsFileLoader.LoadAll(apply.Files, env, report) is { } toApply && ContextCheck.Verify(toApply, env, report))
+                        Engine.Apply(toApply, new SettingContext(env), apply.Options.SkipPolicyControlled, Allowed(apply.Options), new StateStore(env), report);
+                    break;
+                case CheckCommand check:
+                    if (SettingsFileLoader.LoadAll(check.Files, env, report) is { } files && ContextCheck.Verify(files, env, report))
+                        Engine.Check(files, new SettingContext(env), check.Options.SkipPolicyControlled, report);
+                    break;
+                case RestoreCommand restore:
+                    if (ContextCheck.Scope(env, report) is { } toRestore)
+                        Restorer.Restore(restore.ForceKey, toRestore, Allowed(restore.Options), new SettingContext(env), new StateStore(env), report);
+                    break;
+                case ForgetCommand forget:
+                    if (ContextCheck.Scope(env, report) is { } toForget)
+                        Restorer.Forget(forget.Key, toForget, new SettingContext(env), new StateStore(env), report);
+                    break;
+                default:
+                    throw new InvalidOperationException($"Unhandled command {parsed.Command}.");
+            }
+        }
+        finally
+        {
+            env.Components.Close();
         }
 
         var options = parsed.Command switch

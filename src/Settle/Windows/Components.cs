@@ -26,9 +26,13 @@ internal enum ComponentState
 /// <summary>Windows components through DISM, so tests can supply in-memory ones. Every call needs elevation.</summary>
 internal interface IComponents
 {
-    /// <summary>Every component of a kind that this PC knows, by name, with its state.</summary>
+    /// <summary>A feature's state, or null if this PC does not know the feature. Reading one is much faster than listing them all.</summary>
     /// <exception cref="IOException">DISM failed.</exception>
-    IReadOnlyDictionary<string, ComponentState> List(ComponentKind kind);
+    ComponentState? Feature(string name);
+
+    /// <summary>Every capability that this PC knows, by its full name, with its state.</summary>
+    /// <exception cref="IOException">DISM failed.</exception>
+    IReadOnlyDictionary<string, ComponentState> Capabilities();
 
     /// <summary>Adds a capability, downloading it if needed, or turns a feature on, without its parents.</summary>
     /// <returns>Whether Windows must restart to finish.</returns>
@@ -39,4 +43,7 @@ internal interface IComponents
     /// <returns>Whether Windows must restart to finish.</returns>
     /// <exception cref="IOException">DISM failed.</exception>
     bool Remove(ComponentKind kind, string name);
+
+    /// <summary>Ends the session with DISM that the first call opened. A later call opens another.</summary>
+    void Close();
 }
