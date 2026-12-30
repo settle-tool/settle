@@ -60,6 +60,29 @@
           },
           "description": "Whether the lock screen shows fun facts, tips, tricks, and more over your picture or slideshow. Windows spotlight always shows them, so a file cannot turn them off and choose `\"spotlight\"` as `lockScreen.background`."
         },
+        "mobileDevices": {
+          "type": "boolean",
+          "markdownDescription": "Whether Windows shows suggestions for using your mobile device with it, which promote Phone Link.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:mobile-devices",
+              "steps": [
+                "Settings",
+                "Bluetooth & devices",
+                "Mobile devices",
+                "Show me suggestions for using my mobile device with Windows"
+              ],
+              "automationId": "SystemSettings_Device_Phone_MobileOptInToggle_ToggleSwitch"
+            },
+            "sources": [
+              "A PC on build 26300, not a clean install: the switch sets HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Mobility OptedIn (REG_DWORD) to 0 or 1. The Cross Device app watches that key, by the names in its code",
+              "Windows Sandbox, build 26100, which has no Mobile devices page: the switch's settings handler agrees, and says Off when the value is missing, as on a clean install. Process Monitor: a Windows service reads the value as soon as another program writes it",
+              "Same sandbox: no policy tried changes the switch, in HKLM or HKCU: EnableMmx under Software\\Policies\\Microsoft\\Windows\\System, or DisableWindowsConsumerFeatures, DisableSoftLanding, and DisableWindowsSpotlightFeatures under Software\\Policies\\Microsoft\\Windows\\CloudContent",
+              "Builds 26100 and 26300 register the switch under HKLM\\SOFTWARE\\Microsoft\\SystemSettings\\SettingId, as SystemSettings_Device_Phone_MobileOptInToggle. No build without it was at hand"
+            ]
+          },
+          "description": "Whether Windows shows suggestions for using your mobile device with it, which promote Phone Link."
+        },
         "settingsApp": {
           "type": "boolean",
           "markdownDescription": "Whether the Settings app shows recommendations and offers.",
@@ -80,6 +103,29 @@
             ]
           },
           "description": "Whether the Settings app shows recommendations and offers."
+        },
+        "settingsNotifications": {
+          "type": "boolean",
+          "markdownDescription": "Whether the Settings app shows notifications about your account, such as suggestions to back up this PC or to sign in with a Microsoft account.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:privacy-general",
+              "steps": [
+                "Settings",
+                "Privacy & security",
+                "Recommendations & offers",
+                "Show notifications in settings"
+              ],
+              "automationId": "SystemSettings_Privacy_EnableAccountNotificationsInSettings_ToggleSwitch"
+            },
+            "sources": [
+              "A PC on build 26300, not a clean install: the switch sets HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\SystemSettings\\AccountNotifications EnableAccountNotifications (REG_DWORD) to 0 or 1. It was absent before, showing On",
+              "Windows Sandbox, build 26100, whose Settings does not list the switch: its settings handler agrees, and also says On when the value is missing. Process Monitor: no process reads the value when another program writes it, so Settings may show the change only when it next opens",
+              "Same sandbox: DisableAccountNotifications under Software\\Policies\\Microsoft\\Windows\\CurrentVersion\\AccountNotifications has no effect on the switch, in HKLM or HKCU",
+              "Builds 26100 and 26300 register the switch under HKLM\\SOFTWARE\\Microsoft\\SystemSettings\\SettingId, as SystemSettings_Privacy_EnableAccountNotificationsInSettings. No build without it was at hand"
+            ]
+          },
+          "description": "Whether the Settings app shows notifications about your account, such as suggestions to back up this PC or to sign in with a Microsoft account."
         },
         "share": {
           "type": "boolean",
@@ -1534,6 +1580,67 @@
             ]
           },
           "description": "Whether the sign-in screen shows the lock screen's background too. settle changes this in the Settings app, so it needs `--allow-uia`."
+        },
+        "widgets": {
+          "markdownDescription": "Widgets on the lock screen.",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "markdownDescription": "Whether the lock screen shows widgets.",
+              "x-settle": {
+                "manual": {
+                  "uri": "ms-settings:lockscreen",
+                  "steps": [
+                    "Settings",
+                    "Personalization",
+                    "Lock screen",
+                    "Widgets"
+                  ],
+                  "automationId": "SystemSettings_Personalize_LockScreenWidgetsEnabled_ToggleSwitch"
+                },
+                "sources": [
+                  "A PC on build 26300, not a clean install: the switch sets HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Lock Screen LockScreenWidgetsEnabled (REG_DWORD) to 0 or 1. It was absent before, showing On",
+                  "Windows Sandbox, build 26100: Settings greys the switch out, off, and offers to install widgets until the package Microsoft.WidgetsPlatformRuntime is there. With the package that Windows keeps in %SystemRoot%\\InboxApps, the switch shows the stored value, and On when it is missing",
+                  "Same setup: DisableWidgetsOnLockScreen = 0 or AllowNewsAndInterests = 0 under HKLM\\SOFTWARE\\Policies\\Microsoft\\Dsh turns the switch off and locks it. Despite the first one's name, 1 has no effect, and its definition file agrees: enabling that policy stores 0. HKCU has no effect, nor has DisableWidgetsBoard",
+                  "Same setup, Process Monitor: no process reads the value when another program writes it. The sandbox does not show the lock screen, so what it then does was not seen",
+                  "Builds 26100 and 26300 register the switch under HKLM\\SOFTWARE\\Microsoft\\SystemSettings\\SettingId, as SystemSettings_Personalize_LockScreenWidgetsEnabled. No build without it was at hand"
+                ]
+              },
+              "description": "Whether the lock screen shows widgets."
+            }
+          },
+          "type": "object",
+          "additionalProperties": false
+        }
+      },
+      "type": "object",
+      "additionalProperties": false
+    },
+    "mobileDevices": {
+      "markdownDescription": "Using your phone or tablet with this PC.",
+      "properties": {
+        "access": {
+          "type": "boolean",
+          "markdownDescription": "Whether this PC may use content and features of your mobile devices, such as their photos and camera. `true` does not add a device; you do that in Settings.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:mobile-devices",
+              "steps": [
+                "Settings",
+                "Bluetooth & devices",
+                "Mobile devices",
+                "Allow this PC to access content and capabilities from your mobile device"
+              ]
+            },
+            "sources": [
+              "A PC on build 26300, not a clean install: the switch sets HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Mobility CrossDeviceEnabled (REG_DWORD) to 0 or 1",
+              "Same PC: the Cross Device app (MicrosoftWindows.CrossDevice), which does the work, watches that key, by the names in its code, and its manifest offers its parts to Windows' search only while the value is 1. What Settings shows when the value is missing was not seen",
+              "Windows Sandbox, build 26100, stores 0 but has no Mobile devices page, so a direct write was not seen taking effect. The switch's settings handler names a dialog that installs the app",
+              "From Microsoft's documentation, not observed: EnableMmx = 0 under HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\System keeps the PC from being linked to phones, from the next restart on",
+              "Builds 26100 and 26300 register the switch under HKLM\\SOFTWARE\\Microsoft\\SystemSettings\\SettingId, as SystemSettings_Device_Phone_CrossDeviceEnabled_NonDialogToggle. No build without it was at hand"
+            ]
+          },
+          "description": "Whether this PC may use content and features of your mobile devices, such as their photos and camera. `true` does not add a device; you do that in Settings."
         }
       },
       "type": "object",
@@ -1799,6 +1906,36 @@
     "resume": {
       "markdownDescription": "Continuing on this PC what you were doing in an app on another device. `taskbar.resume` controls only whether the taskbar shows it.",
       "properties": {
+        "apps": {
+          "markdownDescription": "Which apps can use Resume while it is on.",
+          "properties": {
+            "oneDrive": {
+              "type": "boolean",
+              "markdownDescription": "Whether Resume offers files you had open from OneDrive.",
+              "x-settle": {
+                "manual": {
+                  "uri": "ms-settings:system-resume",
+                  "steps": [
+                    "Settings",
+                    "Apps",
+                    "Resume",
+                    "Control which apps can use Resume",
+                    "OneDrive"
+                  ],
+                  "automationId": "onedrive_ToggleSwitch"
+                },
+                "sources": [
+                  "A PC on build 26300, not a clean install: the switch sets HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\CrossDeviceResume\\Configuration\\DynamicAppListing\\onedrive IsEnabled (REG_DWORD) to 0 or 1. IsOneDriveResumeAllowed, two keys up, belongs to an earlier switch and stayed as it was",
+                  "Windows Sandbox, build 26100, has no such entry, and its Resume page then lists no apps. With one added (AppName, AppIcon, and IsSupported = 1, as on the other PC), the page lists OneDrive with this automation ID, greyed out, showing the stored value, and On when it is missing. Turning Resume off left the value and what the switch shows as they were",
+                  "Not observed: Resume itself after a direct write, for which the sandbox has no device"
+                ]
+              },
+              "description": "Whether Resume offers files you had open from OneDrive."
+            }
+          },
+          "type": "object",
+          "additionalProperties": false
+        },
         "enabled": {
           "type": "boolean",
           "markdownDescription": "Whether Resume is on.",

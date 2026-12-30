@@ -39,6 +39,29 @@
               "GitHub's runners, Windows 11 build 26200 and Windows Server 2025: the switch is not greyed out there, and settle turned it in Settings and back"
             ]
           }
+        },
+        "widgets": {
+          "markdownDescription": "Widgets on the lock screen.",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "markdownDescription": "Whether the lock screen shows widgets.",
+              "x-settle": {
+                "manual": {
+                  "uri": "ms-settings:lockscreen",
+                  "steps": ["Settings", "Personalization", "Lock screen", "Widgets"],
+                  "automationId": "SystemSettings_Personalize_LockScreenWidgetsEnabled_ToggleSwitch"
+                },
+                "sources": [
+                  "A PC on build 26300, not a clean install: the switch sets HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Lock Screen LockScreenWidgetsEnabled (REG_DWORD) to 0 or 1. It was absent before, showing On",
+                  "Windows Sandbox, build 26100: Settings greys the switch out, off, and offers to install widgets until the package Microsoft.WidgetsPlatformRuntime is there. With the package that Windows keeps in %SystemRoot%\\InboxApps, the switch shows the stored value, and On when it is missing",
+                  "Same setup: DisableWidgetsOnLockScreen = 0 or AllowNewsAndInterests = 0 under HKLM\\SOFTWARE\\Policies\\Microsoft\\Dsh turns the switch off and locks it. Despite the first one's name, 1 has no effect, and its definition file agrees: enabling that policy stores 0. HKCU has no effect, nor has DisableWidgetsBoard",
+                  "Same setup, Process Monitor: no process reads the value when another program writes it. The sandbox does not show the lock screen, so what it then does was not seen",
+                  "Builds 26100 and 26300 register the switch under HKLM\\SOFTWARE\\Microsoft\\SystemSettings\\SettingId, as SystemSettings_Personalize_LockScreenWidgetsEnabled. No build without it was at hand"
+                ]
+              }
+            }
+          }
         }
       }
     },

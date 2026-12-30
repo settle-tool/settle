@@ -17,5 +17,6 @@ internal static class Resume
         {
             Registration = @"SOFTWARE\Microsoft\SystemSettings\SettingId\SystemSettings_Toggle_Resume",
         },
+        new OneDriveResume(),
     ];
 }

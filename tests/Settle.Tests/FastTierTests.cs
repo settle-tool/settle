@@ -185,7 +185,17 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
             return;
         }
         using var lifted = new LiftedPolicies(registry, PoliciesOf(key));
-        using var gameBar = key == "gameBar.openWithController" ? StandInPackage.GameBar(Path.Combine(folder, "gameBar")) : null;
+        var package = Path.Combine(folder, "package");
+        using var app = key switch
+        {
+            "gameBar.openWithController" => StandInPackage.GameBar(package),
+            "lockScreen.widgets.enabled" => StandInPackage.Named(package, RegistrySettingTests.WidgetsPlatform),
+            "mobileDevices.access" => StandInPackage.Named(package, RegistrySettingTests.CrossDevice),
+            _ => null,
+        };
+        var listed = key == "resume.apps.oneDrive" && registry.Read(RegistrySettingTests.OneDriveName) is null;
+        if (listed)
+            registry.Write(RegistrySettingTests.OneDriveName, new StringData("ResumeOneDrive"));
         var names = rows.SelectMany(r => RegistrySettingTests.Parse(r.Item3).Select(p => p.Name)).Distinct().ToList();
         var stock = names.Select(registry.Read).ToList();
         output.WriteLine($"Stock: {string.Join("; ", names.Zip(stock, (n, d) => $"{n} {d?.ToString() ?? "absent"}"))}");
@@ -221,6 +231,8 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         finally
         {
             Put(stock);
+            if (listed)
+                registry.DeleteKey(RegistryRoot.CurrentUser, RegistrySettingTests.OneDriveName.Key);
         }
 
         void Put(IReadOnlyList<RegistryData?> data)

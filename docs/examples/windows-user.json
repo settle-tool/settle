@@ -7,7 +7,9 @@
     "tips": false,
     "finishSetup": false,
     "lockScreen": false,
-    "share": false
+    "share": false,
+    "settingsNotifications": false,
+    "mobileDevices": false
   },
   "notifications": {
     "onLockScreen": false,
@@ -50,10 +52,18 @@
   "feedback": { "frequency": "never" },
   "gameBar": { "openWithController": false },
   "gameMode": false,
-  "resume": { "enabled": false },
+  "resume": {
+    "enabled": false,
+    "apps": { "oneDrive": false }
+  },
   "advertisingId": false,
   "personalizedOffers": false,
-  "lockScreen": { "background": "picture", "backgroundOnSignInScreen": false },
+  "lockScreen": {
+    "background": "picture",
+    "backgroundOnSignInScreen": false,
+    "widgets": { "enabled": false }
+  },
+  "mobileDevices": { "access": false },
   "apps": {
     "bing": false,
     "camera": false,

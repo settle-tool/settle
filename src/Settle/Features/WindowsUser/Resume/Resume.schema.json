@@ -21,6 +21,27 @@
               "Builds 26100 and 26300 register the switch under HKLM\\SOFTWARE\\Microsoft\\SystemSettings\\SettingId, as SystemSettings_Toggle_Resume. No build without it was at hand"
             ]
           }
+        },
+        "apps": {
+          "markdownDescription": "Which apps can use Resume while it is on.",
+          "properties": {
+            "oneDrive": {
+              "type": "boolean",
+              "markdownDescription": "Whether Resume offers files you had open from OneDrive.",
+              "x-settle": {
+                "manual": {
+                  "uri": "ms-settings:system-resume",
+                  "steps": ["Settings", "Apps", "Resume", "Control which apps can use Resume", "OneDrive"],
+                  "automationId": "onedrive_ToggleSwitch"
+                },
+                "sources": [
+                  "A PC on build 26300, not a clean install: the switch sets HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\CrossDeviceResume\\Configuration\\DynamicAppListing\\onedrive IsEnabled (REG_DWORD) to 0 or 1. IsOneDriveResumeAllowed, two keys up, belongs to an earlier switch and stayed as it was",
+                  "Windows Sandbox, build 26100, has no such entry, and its Resume page then lists no apps. With one added (AppName, AppIcon, and IsSupported = 1, as on the other PC), the page lists OneDrive with this automation ID, greyed out, showing the stored value, and On when it is missing. Turning Resume off left the value and what the switch shows as they were",
+                  "Not observed: Resume itself after a direct write, for which the sandbox has no device"
+                ]
+              }
+            }
+          }
         }
       }
     }

@@ -23,6 +23,21 @@ public class RegistrySettingTests
     /// <summary>Game Bar's package family.</summary>
     internal const string GameBar = "Microsoft.XboxGamingOverlay_8wekyb3d8bbwe";
 
+    /// <summary>The package family of the platform that draws widgets on the lock screen.</summary>
+    internal const string WidgetsPlatform = "Microsoft.WidgetsPlatformRuntime_8wekyb3d8bbwe";
+
+    /// <summary>The Cross Device app's package family.</summary>
+    internal const string CrossDevice = "MicrosoftWindows.CrossDevice_cw5n1h2txyewy";
+
+    const string WidgetsRegistration = @"SOFTWARE\Microsoft\SystemSettings\SettingId\SystemSettings_Personalize_LockScreenWidgetsEnabled";
+    const string OneDriveEntry = @"CrossDeviceResume\Configuration\DynamicAppListing\onedrive";
+    const string LockScreenWidgets = "Lock Screen LockScreenWidgetsEnabled";
+    const string Dsh = @"SOFTWARE\Policies\Microsoft\Dsh";
+
+    /// <summary>Names OneDrive on Settings' Resume page. Windows Sandbox lacks it.</summary>
+    internal static readonly RegistryValueName OneDriveName = new(
+        RegistryRoot.CurrentUser, $@"Software\Microsoft\Windows\CurrentVersion\{OneDriveEntry}", "AppName");
+
     /// <summary>The settings only some builds have, and the HKLM key where those register the setting for the Settings app.</summary>
     internal static readonly IReadOnlyDictionary<string, string> Registrations = new Dictionary<string, string>
     {
@@ -33,6 +48,9 @@ public class RegistrySettingTests
         ["taskbar.resume"] = @"SOFTWARE\Microsoft\SystemSettings\SettingId\SystemSettings_DesktopTaskbar_XdrNotification",
         ["resume.enabled"] = @"SOFTWARE\Microsoft\SystemSettings\SettingId\SystemSettings_Toggle_Resume",
         ["ads.share"] = @"SOFTWARE\Microsoft\SystemSettings\SettingId\SystemSettings_SharedExperiences_SharePromotionalApps",
+        ["ads.settingsNotifications"] = @"SOFTWARE\Microsoft\SystemSettings\SettingId\SystemSettings_Privacy_EnableAccountNotificationsInSettings",
+        ["ads.mobileDevices"] = @"SOFTWARE\Microsoft\SystemSettings\SettingId\SystemSettings_Device_Phone_MobileOptInToggle",
+        ["mobileDevices.access"] = @"SOFTWARE\Microsoft\SystemSettings\SettingId\SystemSettings_Device_Phone_CrossDeviceEnabled_NonDialogToggle",
     };
 
     /// <summary>Each value, and what Windows stores for it, which is what settle writes.</summary>
@@ -74,6 +92,16 @@ public class RegistrySettingTests
         { "gameMode", "false", $"{GameMode}=0" },
         { "personalizedOffers", "true", "Privacy TailoredExperiencesWithDiagnosticDataEnabled=1" },
         { "personalizedOffers", "false", "Privacy TailoredExperiencesWithDiagnosticDataEnabled=0" },
+        { "ads.settingsNotifications", "true", @"SystemSettings\AccountNotifications EnableAccountNotifications=1" },
+        { "ads.settingsNotifications", "false", @"SystemSettings\AccountNotifications EnableAccountNotifications=0" },
+        { "ads.mobileDevices", "true", "Mobility OptedIn=1" },
+        { "ads.mobileDevices", "false", "Mobility OptedIn=0" },
+        { "mobileDevices.access", "true", "Mobility CrossDeviceEnabled=1" },
+        { "mobileDevices.access", "false", "Mobility CrossDeviceEnabled=0" },
+        { "resume.apps.oneDrive", "true", $"{OneDriveEntry} IsEnabled=1" },
+        { "resume.apps.oneDrive", "false", $"{OneDriveEntry} IsEnabled=0" },
+        { "lockScreen.widgets.enabled", "true", $"{LockScreenWidgets}=1" },
+        { "lockScreen.widgets.enabled", "false", $"{LockScreenWidgets}=0" },
         { "windowsSecurity.accountProtectionNotifications", "true", $"{Account}DisableNotifications=0, {Account}DisableWindowsHelloNotifications=0, {Account}DisableDynamiclockNotifications=0" },
         { "windowsSecurity.accountProtectionNotifications", "false", $"{Account}DisableNotifications=1, {Account}DisableWindowsHelloNotifications=1, {Account}DisableDynamiclockNotifications=1" },
         { "search.microsoftAccountContent", "true", "SearchSettings IsMSACloudSearchEnabled=1" },
@@ -123,6 +151,11 @@ public class RegistrySettingTests
         { "ads.share", "true" },
         { "gameMode", "true" },
         { "personalizedOffers", "false" },
+        { "ads.settingsNotifications", "true" },
+        { "ads.mobileDevices", "false" },
+        { "mobileDevices.access", "false" },
+        { "resume.apps.oneDrive", "true" },
+        { "lockScreen.widgets.enabled", "true" },
         { "windowsSecurity.accountProtectionNotifications", "true" },
         { "search.microsoftAccountContent", "true" },
         { "search.workOrSchoolContent", "true" },
@@ -176,6 +209,11 @@ public class RegistrySettingTests
         { "ads.share", "CDP EnablePromotionalAppsForShare=2" },
         { "gameMode", $"{GameMode}=2" },
         { "personalizedOffers", "Privacy TailoredExperiencesWithDiagnosticDataEnabled=3" },
+        { "ads.settingsNotifications", @"SystemSettings\AccountNotifications EnableAccountNotifications=2" },
+        { "ads.mobileDevices", "Mobility OptedIn=2" },
+        { "mobileDevices.access", "Mobility CrossDeviceEnabled=2" },
+        { "resume.apps.oneDrive", $"{OneDriveEntry} IsEnabled=2" },
+        { "lockScreen.widgets.enabled", $"{LockScreenWidgets}=2" },
         { "windowsSecurity.accountProtectionNotifications", $"{Account}DisableNotifications=1" },
         { "windowsSecurity.accountProtectionNotifications", $"{Account}DisableNotifications=0, {Account}DisableWindowsHelloNotifications=1, {Account}DisableDynamiclockNotifications=0" },
         { "shareAcrossDevices", "CDP RomeSdkChannelUserAuthzPolicy=0, CDP CdpSessionUserAuthzPolicy=2" },
@@ -218,6 +256,9 @@ public class RegistrySettingTests
         { "ads.share", @"HKLM\SOFTWARE\Policies\Microsoft\Windows\ShareSheet DisableShareAppPromotions=1", "false" },
         { "start.accountNotifications", @"HKCU\Software\Policies\Microsoft\Windows\CurrentVersion\AccountNotifications DisableAccountNotifications=1", "false" },
         { "personalizedOffers", $"HKCU\\{CloudContent}DisableTailoredExperiencesWithDiagnosticData=1", "false" },
+        { "mobileDevices.access", @"HKLM\SOFTWARE\Policies\Microsoft\Windows\System EnableMmx=0", "false" },
+        { "lockScreen.widgets.enabled", $@"HKLM\{Dsh} DisableWidgetsOnLockScreen=0", "false" },
+        { "lockScreen.widgets.enabled", $@"HKLM\{Dsh} AllowNewsAndInterests=0", "false" },
         { "windowsSecurity.accountProtectionNotifications", @"HKLM\SOFTWARE\Policies\Microsoft\Windows Defender Security Center\Notifications DisableNotifications=1", "false" },
         { "notifications.onLockScreen", $"HKLM\\{PushPolicy}NoToastApplicationNotificationOnLockScreen=1", "false" },
         { "notifications.onLockScreen", $"HKCU\\{PushPolicy}NoToastApplicationNotificationOnLockScreen=1", "false" },
@@ -251,6 +292,10 @@ public class RegistrySettingTests
         { "start.accountNotifications", @"HKCU\Software\Policies\Microsoft\Windows\CurrentVersion\AccountNotifications DisableAccountNotifications=0" },
         { "personalizedOffers", $"HKCU\\{CloudContent}DisableTailoredExperiencesWithDiagnosticData=0" },
         { "personalizedOffers", $"HKLM\\{CloudContent}DisableTailoredExperiencesWithDiagnosticData=1" },
+        { "mobileDevices.access", @"HKLM\SOFTWARE\Policies\Microsoft\Windows\System EnableMmx=1" },
+        { "lockScreen.widgets.enabled", $@"HKLM\{Dsh} DisableWidgetsOnLockScreen=1" },
+        { "lockScreen.widgets.enabled", $@"HKLM\{Dsh} AllowNewsAndInterests=1" },
+        { "lockScreen.widgets.enabled", $@"HKCU\{Dsh} DisableWidgetsOnLockScreen=0" },
         { "ads.share", @"HKCU\Software\Policies\Microsoft\Windows\ShareSheet DisableShareAppPromotions=1" },
         { "start.recent", $"HKLM\\{ExplorerPolicy}HideRecommendedSection=1" },
         { "search.microsoftStore", $"{SearchPolicy}ConnectedSearchUseWeb=0" },
@@ -390,6 +435,12 @@ public class RegistrySettingTests
     [InlineData("resume.enabled", "false")]
     [InlineData("ads.share", "true")]
     [InlineData("ads.share", "false")]
+    [InlineData("ads.settingsNotifications", "true")]
+    [InlineData("ads.settingsNotifications", "false")]
+    [InlineData("ads.mobileDevices", "true")]
+    [InlineData("ads.mobileDevices", "false")]
+    [InlineData("mobileDevices.access", "true")]
+    [InlineData("mobileDevices.access", "false")]
     public void A_build_without_the_switch_cannot_take_a_value(string key, string value)
     {
         var env = With(key, value, "", registered: false);
@@ -397,6 +448,58 @@ public class RegistrySettingTests
         Assert.Equal(ExitCodes.Incomplete, env.Run("apply", "u.json"));
         Assert.Contains($"windows-user:{key}: this PC does not have the feature", env.Stderr.ToString(), StringComparison.Ordinal);
         Assert.Empty(env.Registry.Changes);
+    }
+
+    /// <summary>Only the platform draws widgets there, and Settings greys the switch out, off, without it.</summary>
+    [Fact]
+    public void Without_the_widgets_platform_the_lock_screen_shows_none()
+    {
+        var off = With("lockScreen.widgets.enabled", "false", "", installed: false);
+        Assert.Equal(ExitCodes.Success, off.Run("apply", "u.json"));
+        Assert.Empty(off.Registry.Changes);
+
+        var on = With("lockScreen.widgets.enabled", "true", "", installed: false);
+        Assert.Equal(ExitCodes.Incomplete, on.Run("apply", "u.json"));
+        Assert.Contains("windows-user:lockScreen.widgets.enabled: this PC does not have the feature", on.Stderr.ToString(), StringComparison.Ordinal);
+        Assert.Empty(on.Registry.Changes);
+    }
+
+    /// <summary>The platform is there for the taskbar too, so an earlier build may show widgets with no switch to stop it.</summary>
+    [Fact]
+    public void A_build_without_the_switch_for_lock_screen_widgets_cannot_turn_them_off()
+    {
+        var env = With("lockScreen.widgets.enabled", "false", "", registered: false);
+
+        Assert.Equal(ExitCodes.Incomplete, env.Run("apply", "u.json"));
+        Assert.Contains("windows-user:lockScreen.widgets.enabled: this version of Windows has no switch", env.Stderr.ToString(), StringComparison.Ordinal);
+        Assert.Empty(env.Registry.Changes);
+    }
+
+    /// <summary>Windows adds the entry. Without it, an older switch may still decide, so not even false is certain.</summary>
+    [Theory]
+    [InlineData("true")]
+    [InlineData("false")]
+    public void Without_its_entry_OneDrive_cannot_take_a_value_for_Resume(string value)
+    {
+        var env = With("resume.apps.oneDrive", value, "", installed: false);
+
+        Assert.Equal(ExitCodes.Incomplete, env.Run("apply", "u.json"));
+        Assert.Contains("windows-user:resume.apps.oneDrive: this PC does not have the feature", env.Stderr.ToString(), StringComparison.Ordinal);
+        Assert.Empty(env.Registry.Changes);
+    }
+
+    /// <summary>Turning it on in Settings installs the app, which settle does not.</summary>
+    [Fact]
+    public void Without_the_Cross_Device_app_mobile_devices_can_only_lose_access()
+    {
+        var on = With("mobileDevices.access", "true", "", installed: false);
+        Assert.Equal(ExitCodes.Incomplete, on.Run("apply", "u.json"));
+        Assert.Contains("windows-user:mobileDevices.access: needs the Cross Device app", on.Stderr.ToString(), StringComparison.Ordinal);
+        Assert.Empty(on.Registry.Changes);
+
+        var off = With("mobileDevices.access", "false", "Mobility CrossDeviceEnabled=1", installed: false);
+        Assert.Equal(ExitCodes.Success, off.Run("apply", "u.json"));
+        Assert.Equal(Parse("Mobility CrossDeviceEnabled=0"), Stored(off, "Mobility CrossDeviceEnabled=0"));
     }
 
     [Fact]
@@ -439,8 +542,13 @@ public class RegistrySettingTests
         var env = new FakeEnvironment();
         if (registered && Registrations.TryGetValue(key, out var registration))
             env.Registry.AddKey(RegistryRoot.LocalMachine, registration);
+        if (registered)
+            env.Registry.AddKey(RegistryRoot.LocalMachine, WidgetsRegistration);
         if (installed)
-            env.Packages.Add(GameBar);
+        {
+            env.Packages.UnionWith([GameBar, WidgetsPlatform, CrossDevice]);
+            env.Registry.Set(OneDriveName, new StringData("ResumeOneDrive"));
+        }
         foreach (var (name, data) in Parse(state))
         {
             if (data is not null)

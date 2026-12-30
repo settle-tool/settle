@@ -205,7 +205,7 @@ An app has the same ID here as in `start.pins`, with one difference: `photos` is
 
 Not observed, because Windows Sandbox has none of these apps: once Game Bar is gone, a game or controller that calls for it reportedly makes Windows ask for an app that opens `ms-gamingoverlay` links, which `gameBar.openWithController: false` avoids for the controller; and `bing` provides web results to Windows Search, so removing it may do by itself what `search.web: false` does. settle keeps the two independent, because each reads only its own state.
 
-**Switches beyond the original notes.** The maintainer asked for `start.recent`, `start.accountNotifications`, `taskbar.resume`, `resume.enabled`, `gameMode`, `ads.share`, `advertisingId`, and `personalizedOffers`. The last two are not under `ads`, because they decide what promotions are based on, not whether they appear. `start.accountNotifications` is not under `ads`, although some of what it shows promotes backup or sign-in, because it may also carry real problems with the account. The policy against Game Mode counts as keeping `true` from taking effect, not as forcing `false`, because no documentation says what it does.
+**Switches beyond the original notes.** The maintainer asked for `start.recent`, `start.accountNotifications`, `taskbar.resume`, `resume.enabled`, `gameMode`, `ads.share`, `ads.settingsNotifications`, `ads.mobileDevices`, `mobileDevices.access`, `resume.apps.oneDrive`, `lockScreen.widgets.enabled`, `advertisingId`, and `personalizedOffers`. The last two are not under `ads`, because they decide what promotions are based on, not whether they appear. `start.accountNotifications` is not under `ads`, although some of what it shows promotes backup or sign-in, because it may also carry real problems with the account. `ads.mobileDevices` is under `ads` because its suggestions promote Phone Link (shape rule 3). `mobileDevices.access: true` needs the Cross Device app, which Settings installs when its switch is turned on; settle does not, and says to turn it on there once. `lockScreen.widgets.enabled` counts as absent without the package that draws widgets, as for `taskbar.widgets`. `resume.apps.oneDrive` counts as absent until Windows lists OneDrive on the Resume page, and then not even `false` is satisfied, because an earlier switch may still decide there. The policy against Game Mode counts as keeping `true` from taking effect, not as forcing `false`, because no documentation says what it does.
 
 **Desktop shortcuts.** `desktopShortcuts` is a known collection (shape rule 6) of browsers whose installers put a shortcut on the account's own desktop. It is not in the original notes; the maintainer asked for it. settle recognizes the shortcut by its app user model ID (`MSEdge` or `Chrome`) and the program it opens, never by its file name, which can be localized or changed. A shortcut to a web app has another ID, and one that Chrome made for a profile names the profile, so both are left alone. Rationale: restore could not make those again. `false` deletes the shortcut directly. `true`, and so restore, copies the browser's own shortcut from Start, which has the same ID, program, and icon, and never replaces a file that is there; without one in Start, settle lists the steps. The copy has the name it has in Start and may be in another place on the desktop. If OneDrive holds the desktop, the change reaches the user's other PCs, so it needs `--allow-sync`. The shared desktop (`C:\Users\Public\Desktop`), where Edge puts another copy, belongs to every account, so its shortcuts are `windows-machine` `desktopShortcuts`, with the same two keys. Neither file type reads or changes the other's desktop: to be rid of a shortcut, a user may need both. On the shared desktop, settle copies only a shortcut that Start has for every account, and a browser that one account installed for itself counts as missing, because other accounts could not open it. OneDrive never holds that desktop, so it needs no `--allow-sync`.
 
@@ -581,21 +581,14 @@ Settings the maintainer wants beyond the original notes, collected from December
 
 | Key | In Windows | Stored |
 |---|---|---|
-| `windows-user` `ads.mobileDevices` | Bluetooth & devices, Mobile devices, Show me suggestions for using my mobile device with Windows | Seen on 26300: `Mobility` `OptedIn`; 1 on, 0 off |
-| `windows-user` `mobileDevices.access` | Bluetooth & devices, Mobile devices, Allow this PC to access content and capabilities from your mobile device | Seen on 26300: `Mobility` `CrossDeviceEnabled`; 1 on, 0 off |
-| `windows-user` `lockScreen.widgets.enabled` | Personalization, Lock screen, Widgets | Seen on 26300: `Lock Screen` `LockScreenWidgetsEnabled`; absent, on. Settings also writes copies beside it, named `WidgetSettingsUpgradeSnapshot...` |
-| `windows-user` `lockScreen.widgets.weather` | Personalization, Lock screen, Widgets, Weather, Remove | Seen on 26300, but not as one value; see below. A child of the switch above, so the two may need a batch that removes the widget first |
-| `windows-user` `resume.apps.oneDrive` | Apps, Resume, Control which apps can use Resume, OneDrive | Seen on 26300: `CrossDeviceResume\Configuration\DynamicAppListing\onedrive` `IsEnabled`; 1 on, 0 off. `IsOneDriveResumeAllowed`, one key up, stayed 1. A child of `resume.enabled`. Windows Sandbox has no OneDrive entry on that page |
+| `windows-user` `lockScreen.widgets.weather` | Personalization, Lock screen, Widgets, Weather, Remove | Seen on 26300, but not as one value; see below. A child of `lockScreen.widgets.enabled`, so the two may need a batch that removes the widget first |
 | `windows-user` `xboxMode` | Gaming, XBOX mode, Enable XBOX mode | Seen on 26300: `GamingConfiguration` `GamingHomeApp`, a text value: the Xbox app's ID on, empty off; absent before. Whether absent shows On was not noted, though the values suggest it. The name suggests that it holds whichever app is chosen as the home app, so any ID may mean on |
-| `windows-user` `ads.settingsNotifications` | Privacy & security, Recommendations & offers, Show notifications in settings | Seen on 26300: `SystemSettings\AccountNotifications` `EnableAccountNotifications`; absent, on |
 | `windowsSecurity.warnings.virusAndThreatProtectionSettings`, `.microsoftAccount`, `.reputationBasedProtection`; the last two `windows-user`, the first to be confirmed | Windows Security, Dismiss under each of these | Seen on 26300 for the last two, one value each in `HKCU\Software\Microsoft\Windows Security Health\State`; the first not found; see below |
 | `windows-machine` `windowsSecurity.smartScreen.appsAndFiles`; file type to be confirmed | Windows Security, App & browser control, Reputation-based protection settings, Check apps and files | Perhaps `HKLM\...\Explorer` `SmartScreenEnabled`, a text value; absent, on |
 | `windows-user` `windowsSecurity.smartScreen.storeApps`; file type to be confirmed | The same page, SmartScreen for Microsoft Store apps | Perhaps `AppHost` `EnableWebContentEvaluation`; absent, on, while the same value in `HKLM` is 1 |
 | `windows-user` `appActions.copilot`, `appActions.paint`, `appActions.photoViewer` | Apps, Actions, Windows can recommend actions from these apps | Seen on 26300: `DisabledApps` in a Windows package's own settings, not in the registry; see below |
 | `ads.windowsSecurity`; file type to be confirmed | Windows Security, Virus & threat protection, Ransomware protection, Dismiss | Not found; see below |
 | `windows-user` `diagnosticData.inkingAndTyping`; `windows-machine` `diagnosticData.optional` and `locationServices` | The privacy page of Windows setup, and Privacy & security | Seen on 26300; see below |
-
-`ads.mobileDevices` is under `ads` because its suggestions promote Phone Link (shape rule 3).
 
 **The privacy settings seen on 26300.**
 - Inking and typing: `HKCU\Software\Microsoft\Input\TIPC` `Enabled`, 1 on and 0 off, with a copy in `CPSS\Store\ImproveInkingAndTyping` `Value`. Settings greys the switch out while optional diagnostic data is off, so it is a child of that switch, though the two differ in scope.
@@ -621,13 +614,9 @@ The account may write the `HKCU` key; only administrators may write the `HKLM` o
 
 | Key | Page | `automationId`, without the ending |
 |---|---|---|
-| `ads.mobileDevices` | `ms-settings:mobile-devices` | `SystemSettings_Device_Phone_MobileOptInToggle` |
-| `resume.apps.oneDrive` | `ms-settings:system-resume` | `onedrive` |
 | `xboxMode` | `ms-settings:gaming-fullscreen` | `SystemSettings_Gaming_GamingPosture_EnableFullScreenExperienceToggle_Old` |
-| `ads.settingsNotifications` | `ms-settings:privacy-general` | `SystemSettings_Privacy_EnableAccountNotificationsInSettings` |
 | `appActions.*` | `ms-settings:appactions` | The app's package family name |
 | Optional diagnostic data | `ms-settings:privacy-feedback` | `SystemSettings_Privacy_Diagnostic_Data_Toggle_2` |
-| `lockScreen.widgets.enabled` | `ms-settings:lockscreen` | `SystemSettings_Personalize_LockScreenWidgetsEnabled` |
 
 ### Candidates
 

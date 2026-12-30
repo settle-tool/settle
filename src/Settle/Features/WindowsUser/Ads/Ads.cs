@@ -36,6 +36,22 @@ internal static class Ads
         {
             Registration = @"SOFTWARE\Microsoft\SystemSettings\SettingId\SystemSettings_SharedExperiences_SharePromotionalApps",
         },
+        new RegistryToggle(
+            FileType.WindowsUser,
+            "ads.settingsNotifications",
+            new(RegistryRoot.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\SystemSettings\AccountNotifications", "EnableAccountNotifications"),
+            whenMissing: true)
+        {
+            Registration = @"SOFTWARE\Microsoft\SystemSettings\SettingId\SystemSettings_Privacy_EnableAccountNotificationsInSettings",
+        },
+        new RegistryToggle(
+            FileType.WindowsUser,
+            "ads.mobileDevices",
+            new(RegistryRoot.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Mobility", "OptedIn"),
+            whenMissing: false)
+        {
+            Registration = @"SOFTWARE\Microsoft\SystemSettings\SettingId\SystemSettings_Device_Phone_MobileOptInToggle",
+        },
     ];
 
     static RegistryValueName Content(int kind) => new(RegistryRoot.CurrentUser, ContentDelivery, $"SubscribedContent-{kind}Enabled");

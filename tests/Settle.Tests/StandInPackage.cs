@@ -14,8 +14,8 @@ internal sealed class StandInPackage : IDisposable
     readonly string name;
     readonly bool registered;
 
-    /// <summary>Whether the real package was there, so that nothing was registered.</summary>
-    public bool IsReal => !registered;
+    /// <summary>Whether this is the real package. Where only another account had it, this account has it until the test ends.</summary>
+    public bool IsReal { get; }
 
     /// <summary>Far longer than a step takes, which is seconds.</summary>
     public static readonly TimeSpan Limit = TimeSpan.FromMinutes(2);
@@ -111,17 +111,32 @@ internal sealed class StandInPackage : IDisposable
         this.name = name;
         folder = Directory.CreateDirectory(folder).FullName;
         if (AppEnvironment.Real().PackageInstalled(family))
+        {
+            IsReal = true;
             return;
+        }
         File.WriteAllText(Path.Combine(folder, "AppxManifest.xml"), Manifest(name, publisher, displayName, visualElements, extensions));
         File.Copy(Path.Combine(Environment.SystemDirectory, "where.exe"), Path.Combine(folder, "app.exe"));
         File.WriteAllBytes(Path.Combine(folder, "logo.png"), Convert.FromBase64String(Pixel));
         Microsoft.Win32.Registry.SetValue(
             @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock", "AllowDevelopmentWithoutDevLicense", 1);
-        PowerShell($"Add-AppxPackage -Register '{Path.Combine(folder, "AppxManifest.xml")}'", Limit);
+        // Windows refuses a stand-in for a package that another account has (0x80073CFB), as on one of CI's runners.
+        var real = Path.Combine(folder, "real");
+        PowerShell(
+            $$"""
+            try { Add-AppxPackage -Register '{{Path.Combine(folder, "AppxManifest.xml")}}' }
+            catch {
+                if ("$_" -notmatch '0x80073CFB') { throw }
+                Add-AppxPackage -RegisterByFamilyName -MainPackage '{{family}}'
+                New-Item '{{real}}' | Out-Null
+            }
+            """,
+            Limit);
         registered = true;
+        IsReal = File.Exists(real);
     }
 
-    public override string ToString() => registered ? "a stand-in" : "the real package";
+    public override string ToString() => IsReal ? "the real package" : "a stand-in";
 
     public void Dispose()
     {

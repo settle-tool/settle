@@ -71,6 +71,40 @@
               "Builds 26100 and 26300 register the switch under HKLM\\SOFTWARE\\Microsoft\\SystemSettings\\SettingId, as SystemSettings_SharedExperiences_SharePromotionalApps. No build without it was at hand"
             ]
           }
+        },
+        "settingsNotifications": {
+          "type": "boolean",
+          "markdownDescription": "Whether the Settings app shows notifications about your account, such as suggestions to back up this PC or to sign in with a Microsoft account.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:privacy-general",
+              "steps": ["Settings", "Privacy & security", "Recommendations & offers", "Show notifications in settings"],
+              "automationId": "SystemSettings_Privacy_EnableAccountNotificationsInSettings_ToggleSwitch"
+            },
+            "sources": [
+              "A PC on build 26300, not a clean install: the switch sets HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\SystemSettings\\AccountNotifications EnableAccountNotifications (REG_DWORD) to 0 or 1. It was absent before, showing On",
+              "Windows Sandbox, build 26100, whose Settings does not list the switch: its settings handler agrees, and also says On when the value is missing. Process Monitor: no process reads the value when another program writes it, so Settings may show the change only when it next opens",
+              "Same sandbox: DisableAccountNotifications under Software\\Policies\\Microsoft\\Windows\\CurrentVersion\\AccountNotifications has no effect on the switch, in HKLM or HKCU",
+              "Builds 26100 and 26300 register the switch under HKLM\\SOFTWARE\\Microsoft\\SystemSettings\\SettingId, as SystemSettings_Privacy_EnableAccountNotificationsInSettings. No build without it was at hand"
+            ]
+          }
+        },
+        "mobileDevices": {
+          "type": "boolean",
+          "markdownDescription": "Whether Windows shows suggestions for using your mobile device with it, which promote Phone Link.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:mobile-devices",
+              "steps": ["Settings", "Bluetooth & devices", "Mobile devices", "Show me suggestions for using my mobile device with Windows"],
+              "automationId": "SystemSettings_Device_Phone_MobileOptInToggle_ToggleSwitch"
+            },
+            "sources": [
+              "A PC on build 26300, not a clean install: the switch sets HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Mobility OptedIn (REG_DWORD) to 0 or 1. The Cross Device app watches that key, by the names in its code",
+              "Windows Sandbox, build 26100, which has no Mobile devices page: the switch's settings handler agrees, and says Off when the value is missing, as on a clean install. Process Monitor: a Windows service reads the value as soon as another program writes it",
+              "Same sandbox: no policy tried changes the switch, in HKLM or HKCU: EnableMmx under Software\\Policies\\Microsoft\\Windows\\System, or DisableWindowsConsumerFeatures, DisableSoftLanding, and DisableWindowsSpotlightFeatures under Software\\Policies\\Microsoft\\Windows\\CloudContent",
+              "Builds 26100 and 26300 register the switch under HKLM\\SOFTWARE\\Microsoft\\SystemSettings\\SettingId, as SystemSettings_Device_Phone_MobileOptInToggle. No build without it was at hand"
+            ]
+          }
         }
       }
     }

@@ -41,6 +41,8 @@ internal static class Catalog
         new LockScreenBackground(),
         new BackgroundOnSignInScreen(),
         new LockScreenAds(),
+        new LockScreenWidgets(),
+        new MobileDeviceAccess(),
         new OpenGameBarWithController(),
         new GameMode(),
         .. Resume.Settings,
