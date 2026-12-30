@@ -1004,7 +1004,9 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
 
     /// <summary>
     /// Defender's cloud settings, from each value a PC can start with. Windows Sandbox has Defender stopped, which shows what
-    /// settle says then, and lets an administrator start it. CI's images change these values, so each start is set first.
+    /// settle says then, and lets an administrator start it. CI's images change these values, so each start is set first. On a new
+    /// CI machine Defender's service may restart to update itself, which fails or ignores writes for about a second, so this waits
+    /// until it answers, and starts the round trips over if it restarts during them.
     /// </summary>
     [DisposableTheory]
     [SupportedOSPlatform("windows10.0.22000")]
@@ -1028,7 +1030,32 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
                 return registry.Read(location) == new DwordData(0);
             });
         }
+        WaitUntil(Answers, "Defender answers");
+        var service = Service();
         try
+        {
+            try
+            {
+                RoundTrips();
+            }
+            catch (Exception e)
+            {
+                WaitUntil(Answers, "Defender answers");
+                if (Service() == service)
+                    throw;
+                output.WriteLine($"Defender's service restarted, so this starts over: {e.Message}");
+                Assert.Equal(ExitCodes.Success, Run("forget", "--all"));
+                RoundTrips();
+            }
+        }
+        finally
+        {
+            defender.Set(preference, stock is DwordData { Value: var value } ? (byte)value : null);
+        }
+
+        string Setting(bool value) => WriteFile($"\"windowsSecurity\": {{ \"{key}\": {(value ? "true" : "false")} }}", "windows-machine");
+
+        void RoundTrips()
         {
             foreach (var start in (byte?[])[null, (byte)on, 0])
             {
@@ -1039,12 +1066,27 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
                 Assert.Equal(original, registry.Read(location));
             }
         }
-        finally
-        {
-            defender.Set(preference, stock is DwordData { Value: var value } ? (byte)value : null);
-        }
 
-        string Setting(bool value) => WriteFile($"\"windowsSecurity\": {{ \"{key}\": {(value ? "true" : "false")} }}", "windows-machine");
+        static int? Service() => Process.GetProcessesByName("MsMpEng").FirstOrDefault()?.Id;
+
+        // Both values, because one may be there already.
+        bool Answers()
+        {
+            try
+            {
+                foreach (var value in (byte[])[0, (byte)on])
+                {
+                    defender.Set(preference, value);
+                    if (registry.Read(location) != new DwordData(value))
+                        return false;
+                }
+                return true;
+            }
+            catch (IOException)
+            {
+                return false;
+            }
+        }
     }
 
     /// <summary>The values of the switch, from the stock ones and from none. Windows Sandbox has no Windows Security app to show it.</summary>
