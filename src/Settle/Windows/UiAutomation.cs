@@ -118,8 +118,13 @@ internal sealed class UiAutomation
         return pattern ?? throw new UiException("a control does not work as expected");
     }
 
-    /// <summary>The handles of the top-level windows of a window class, to tell later which ones were already open.</summary>
-    public HashSet<nint> WindowHandles(string className) => [.. Windows(className).Select(Handle)];
+    /// <summary>
+    /// The handles of the top-level windows of a window class, to tell later which ones were already open. One that is closing,
+    /// such as the one settle used just before, can go away while it is asked for its handle, so an error means to list again.
+    /// </summary>
+    /// <exception cref="UiException">A window keeps failing to answer.</exception>
+    public HashSet<nint> WindowHandles(string className) => WaitFor(
+        () => Windows(className).Select(Handle).ToHashSet(), TimeSpan.FromSeconds(10), "an open window did not answer");
 
     /// <summary>Closes a window, unless it is one of those that were already open. One that does not close is no failure: the change is made.</summary>
     public static void TryClose(IUIAutomationElement window, IReadOnlySet<nint> unless)
