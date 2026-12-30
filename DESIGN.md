@@ -388,7 +388,7 @@ The goal is that every line in `docs/notes/` is one of: applied by settle, liste
 15. **Edge.** First, check signed in the Wallet settings that a signed-out profile does not show (see [Triage results](#triage-results)); any still missing becomes unsupported. Then the keys shared with Chrome, then Edge's own. While Edge syncs settings, most of them go through its page (see [Browsers](#browsers)), so before the second such setting they share one browser session instead of a launch each.
 16. **Search engines**, in both browsers. They come last because they live in a SQLite database, which nothing else needs.
 
-Not needed for this goal, so they come after it: the first public release (code signing, winget, a README, publishing the schemas), the UI test tier, and verification records. Until the schemas are published, moving a key between file types stays free.
+Not needed for this goal, so they come after it: the first public release (code signing, winget, a README, publishing the schemas), the UI test tier, and verification records. Until the schemas are published, moving a key between file types stays free. The README says that `docs/examples/` shows every key with one person's choices, not recommendations, and that some of them turn off security protections, such as SmartScreen and Defender's cloud protection, so people should copy only what they want. Rationale: several keys need that warning, and leaving them out would break the rule that the examples set every key.
 
 ## Distribution and license
 
