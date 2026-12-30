@@ -35,7 +35,7 @@ internal sealed class ComponentSetting(string key, ComponentKind kind, string na
             _ => throw new SettingReadException($"DISM reports {full} as {state}."),
         };
         var value = on ? BoolValue.True : BoolValue.False;
-        return new Reading(value, value, pending);
+        return new Reading(value, value, pending || WaitsForRestart(context.Registry));
     }
 
     /// <summary>A feature whose parent is off is turned on by hand, because settle would have to turn on the parent too.</summary>
@@ -68,6 +68,23 @@ internal sealed class ComponentSetting(string key, ComponentKind kind, string na
         }
         if (restart)
             context.RestartNeeded.Add(this);
+    }
+
+    /// <summary>
+    /// Whether the registry shows this feature among the changes that wait for a restart. DISM reports a feature as settled
+    /// when its change waits only because its files are in use. The registry lists every feature of a waiting package, so one
+    /// that did not change counts too when another in its package did. Packages that wait for an update do not count.
+    /// </summary>
+    bool WaitsForRestart(IRegistry registry)
+    {
+        const string Waiting = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\PackagesPending";
+        const string Dism = "DISM Package Manager Provider";
+        return kind == ComponentKind.Feature && registry.SubKeyNames(RegistryRoot.LocalMachine, Waiting).Any(package =>
+        {
+            var packageKey = $@"{Waiting}\{package}";
+            return registry.Read(new(RegistryRoot.LocalMachine, packageKey, "PendingPackageClientID")) == new StringData(Dism)
+                && registry.Read(new(RegistryRoot.LocalMachine, packageKey, name)) is not null;
+        });
     }
 
     (string Name, ComponentState State)? Find(SettingContext context)

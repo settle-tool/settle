@@ -135,6 +135,31 @@ public class ComponentTests
         Assert.Empty(env.Stderr.ToString());
     }
 
+    /// <summary>
+    /// On build 26300, DISM reported a feature whose files were in use as off, with nothing pending, and only the registry showed
+    /// that it waited for a restart. An update that waits for one lists the features in its packages too.
+    /// </summary>
+    [Theory]
+    [InlineData("DISM Package Manager Provider", WorkFolders, true)]
+    [InlineData("DISM Package Manager Provider", "MediaPlayback", false)]
+    [InlineData("UpdateAgentLCU", WorkFolders, false)]
+    public void A_change_that_only_the_registry_shows_as_waiting_needs_a_restart(string client, string feature, bool waits)
+    {
+        var env = WithWorkFolders(false);
+        env.Components.Features[WorkFolders] = ComponentState.Staged;
+        const string Package = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\PackagesPending\Some-Package~31bf3856ad364e35~amd64~~10.0.26100.1";
+        env.Registry.Set(new(RegistryRoot.LocalMachine, Package, "PendingPackageClientID"), new StringData(client));
+        env.Registry.Set(new(RegistryRoot.LocalMachine, Package, feature), new DwordData(112));
+
+        foreach (var command in (string[])["check", "apply"])
+        {
+            env.ClearOutput();
+            Assert.Equal(ExitCodes.Success, env.Run(command, "m.json"));
+            Assert.Equal(waits ? $"{WorkFoldersKey}: restart Windows to finish changing this to false." : "", env.Stderr.ToString().Trim());
+        }
+        Assert.Empty(env.Components.Changes);
+    }
+
     [Fact]
     public void Restore_before_the_restart_undoes_the_pending_change()
     {
