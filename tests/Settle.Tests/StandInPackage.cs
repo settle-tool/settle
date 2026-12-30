@@ -67,6 +67,29 @@ internal sealed class StandInPackage : IDisposable
         """AppListEntry="none" """,
         "");
 
+    /// <summary>Makes an app that starts at sign-in count as installed. The stand-in does nothing when it starts.</summary>
+    /// <param name="task">The ID of its startup task.</param>
+    /// <inheritdoc cref="Widgets"/>
+    public static StandInPackage StartsAtSignIn(string folder, string family, string task)
+    {
+        var name = family[..family.IndexOf('_', StringComparison.Ordinal)];
+        var publisher = name.StartsWith("MicrosoftWindows.", StringComparison.Ordinal) ? "Microsoft Windows" : "Microsoft Corporation";
+        return new(
+            folder,
+            name,
+            $"CN={publisher}, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+            family,
+            $"{name} stand-in",
+            "",
+            $"""
+            <Extensions>
+              <desktop:Extension Category="windows.startupTask" Executable="app.exe" EntryPoint="Windows.FullTrustApplication">
+                <desktop:StartupTask TaskId="{task}" Enabled="true" DisplayName="{name} stand-in" />
+              </desktop:Extension>
+            </Extensions>
+            """);
+    }
+
     /// <summary>A made-up app for Start to pin, so that a test can uninstall it and leave its pin behind.</summary>
     /// <inheritdoc cref="Widgets"/>
     public static StandInPackage Promoted(string folder) => new(
@@ -126,9 +149,10 @@ internal sealed class StandInPackage : IDisposable
         <?xml version="1.0" encoding="utf-8"?>
         <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
                  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+                 xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
                  xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
                  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
-                 IgnorableNamespaces="uap uap3 rescap">
+                 IgnorableNamespaces="uap uap3 desktop rescap">
           <Identity Name="{name}" Version="1.0.0.0" Publisher="{publisher}"
                     ProcessorArchitecture="{(RuntimeInformation.OSArchitecture == Architecture.Arm64 ? "arm64" : "x64")}" />
           <Properties>

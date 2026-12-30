@@ -48,6 +48,7 @@ internal static class Catalog
         .. FileExplorer.Settings,
         new EdgeStartup(),
         new OneDriveStartup(),
+        .. StartupTasks.Settings,
         new DoNotTrack(ChromiumBrowser.Edge),
         new BackgroundApps(ChromiumBrowser.Edge),
         new StartupBoost(),

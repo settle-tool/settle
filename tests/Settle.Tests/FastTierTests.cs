@@ -323,6 +323,42 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         }
     }
 
+    /// <summary>A packaged app's startup task, from no state at all and from each one that Settings or the app leaves.</summary>
+    [DisposableTheory]
+    [MemberData(nameof(StartupTaskTests.Tasks), MemberType = typeof(StartupTaskTests))]
+    public void Startup_task(string key, string family, string task)
+    {
+        RefuseUnlessDisposable();
+        using var app = StandInPackage.StartsAtSignIn(Path.Combine(folder, "app"), family, task);
+        var values = ((string[])["State", "UserEnabledStartupOnce", "LastDisabledTime"]).Select(n => StartupTaskTests.Value(family, task, n)).ToArray();
+        var state = values[0];
+        var stock = values.Select(registry.Read).ToArray();
+        output.WriteLine($"{key} is {app}. Stock: {string.Join("; ", values.Zip(stock, (v, d) => $"{v.Name} {d?.ToString() ?? "absent"}"))}");
+        try
+        {
+            foreach (var start in (uint?[])[null, 0, 1, 2])
+            {
+                if (start is { } s)
+                    registry.Write(state, new DwordData(s));
+                else
+                    registry.DeleteKey(RegistryRoot.CurrentUser, state.Key);
+                var on = start is null or 2;
+                RoundTrip(WriteFile($"\"startupApps\": {{ \"{key}\": {(on ? "false" : "true")} }}"));
+                Assert.Equal(start is null ? null : new DwordData(on ? 2u : 1u), registry.Read(state));
+            }
+        }
+        finally
+        {
+            foreach (var (value, data) in values.Zip(stock))
+            {
+                if (data is null)
+                    registry.Delete(value);
+                else
+                    registry.Write(value, data);
+            }
+        }
+    }
+
     /// <summary>
     /// Flips the toggle in the real Settings app, both ways. Windows 11 denies writing the value, so settle itself makes
     /// the stored 0 that the second round starts from.

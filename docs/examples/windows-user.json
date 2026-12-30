@@ -41,7 +41,7 @@
     }
   },
   "shareAcrossDevices": false,
-  "startupApps": { "microsoftEdge": false, "oneDrive": false },
+  "startupApps": { "microsoftEdge": false, "oneDrive": false, "copilot": false, "mobileDevices": false },
   "feedback": { "frequency": "never" },
   "gameBar": { "openWithController": false },
   "lockScreen": { "background": "picture", "backgroundOnSignInScreen": false },

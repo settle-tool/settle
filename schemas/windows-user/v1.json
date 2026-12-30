@@ -1270,6 +1270,32 @@
     "startupApps": {
       "markdownDescription": "Which apps start when you sign in.",
       "properties": {
+        "copilot": {
+          "type": "boolean",
+          "markdownDescription": "Whether Copilot starts when you sign in. Without the app, only `false` is satisfied.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:startupapps",
+              "steps": [
+                "Settings",
+                "Apps",
+                "Startup",
+                "Copilot"
+              ]
+            },
+            "sources": [
+              "Build 26300 PC: the package Microsoft.MicrosoftOfficeHub, which Windows shows as Copilot, declares the startup task WebViewHostStartupId, on by default",
+              "Windows Sandbox, build 26100, with stand-in packages of the same names and tasks: Settings changes values under HKCU\\Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\CurrentVersion\\AppModel\\SystemAppData\\<package family>\\<task>. Off sets State = 1 (REG_DWORD) and LastDisabledTime (REG_QWORD, seconds since 1970). On sets State = 2 and UserEnabledStartupOnce = 1",
+              "Same setup: another program's write counts. Settings shows it, and at the next sign-in Windows starts the task or does not. That holds also when settle's write comes before Windows first makes the key, which has no State until Windows needs it",
+              "Same setup: a task with State = 2 starts only if UserEnabledStartupOnce is 1 or the app was opened before; until then Settings shows it off",
+              "Microsoft's documentation of StartupTaskState: 0 Disabled, 1 DisabledByUser, 2 Enabled, 3 DisabledByPolicy, 4 EnabledByPolicy. In the sandbox, Settings greys out the switch for 3, off, and for 4, on",
+              "Same setup: at sign-in, EnableFullTrustStartupTasks under HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System = 0 starts no task, 1 starts every task, even one turned off, and 2 (stock) leaves the choice to the user. SupportFullTrustStartupTasks = 0 there (stock 1) starts none, nor does DisableCurrentUserRun = 1 under Policies\\Explorer in HKCU. None of them changes State",
+              "Same setup: EnableUwpStartupTasks = 0 and SupportUwpStartupTasks = 0 have no effect on a full-trust app, whichever way its package declares the task",
+              "Not observed, from Microsoft's documentation of the Do not process the legacy run list policy: DisableCurrentUserRun in HKLM does the same as in HKCU"
+            ]
+          },
+          "description": "Whether Copilot starts when you sign in. Without the app, only `false` is satisfied."
+        },
         "microsoftEdge": {
           "type": "boolean",
           "markdownDescription": "Whether Microsoft Edge starts in the background when you sign in. Edge's own startup boost switch adds and removes this startup entry; without the entry, only `false` is satisfied.",
@@ -1289,6 +1315,26 @@
             ]
           },
           "description": "Whether Microsoft Edge starts in the background when you sign in. Edge's own startup boost switch adds and removes this startup entry; without the entry, only `false` is satisfied."
+        },
+        "mobileDevices": {
+          "type": "boolean",
+          "markdownDescription": "Whether Mobile devices, the part of Windows that connects to your phone, starts when you sign in. Without it, only `false` is satisfied.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:startupapps",
+              "steps": [
+                "Settings",
+                "Apps",
+                "Startup",
+                "Mobile devices"
+              ]
+            },
+            "sources": [
+              "Build 26300 PC: the package MicrosoftWindows.CrossDevice declares the startup task CrossDevice.Start, on by default",
+              "The rest is as for startupApps.copilot"
+            ]
+          },
+          "description": "Whether Mobile devices, the part of Windows that connects to your phone, starts when you sign in. Without it, only `false` is satisfied."
         },
         "oneDrive": {
           "type": "boolean",
