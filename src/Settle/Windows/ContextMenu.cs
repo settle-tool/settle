@@ -17,13 +17,15 @@ internal sealed unsafe class ContextMenu : IDisposable
     const int FileNotFound = unchecked((int)0x80070002);
 
     readonly HMENU handle = PInvoke.CreatePopupMenu();
+    readonly IContextMenu menu;
     readonly Dictionary<string, string> verbs = new(StringComparer.OrdinalIgnoreCase);
+    readonly Dictionary<string, uint> commands = new(StringComparer.OrdinalIgnoreCase);
 
     ContextMenu(IShellItem item)
     {
         try
         {
-            item.BindToHandler(null, PInvoke.BHID_SFUIObject, out IContextMenu menu);
+            item.BindToHandler(null, PInvoke.BHID_SFUIObject, out menu);
             menu.QueryContextMenu(handle, 0, 1, 0x7fff, 0);
             var count = PInvoke.GetMenuItemCount(handle);
             var verb = stackalloc char[260];
@@ -44,7 +46,8 @@ internal sealed unsafe class ContextMenu : IDisposable
                 }
                 text[0] = '\0';
                 _ = PInvoke.GetMenuString(handle, id, new PWSTR(text), 260, MENU_ITEM_FLAGS.MF_BYCOMMAND);
-                verbs.TryAdd(new string(verb), WithoutAccessKey(new string(text)));
+                if (verbs.TryAdd(new string(verb), WithoutAccessKey(new string(text))))
+                    commands.Add(new string(verb), id - 1);
             }
         }
         catch
@@ -56,6 +59,18 @@ internal sealed unsafe class ContextMenu : IDisposable
 
     /// <summary>The canonical verbs of the menu's commands, with the text of each in the display language.</summary>
     public IReadOnlyDictionary<string, string> Verbs => verbs;
+
+    /// <summary>Invokes a command in this process, which Windows allows only for some.</summary>
+    public void Invoke(string verb)
+    {
+        var command = new CMINVOKECOMMANDINFO
+        {
+            cbSize = (uint)sizeof(CMINVOKECOMMANDINFO),
+            lpVerb = new PCSTR((byte*)commands[verb]), // a number this small stands for the command, not for its name
+            nShow = 1, // SW_SHOWNORMAL
+        };
+        menu.InvokeCommand(&command);
+    }
 
     /// <summary>The menu of the item with a parsing name, or null if there is no such item.</summary>
     public static ContextMenu? Of(string parsingName) => Item(parsingName) is { } item ? new(item) : null;

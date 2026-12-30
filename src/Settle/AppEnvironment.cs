@@ -33,6 +33,7 @@ internal sealed record AppEnvironment(
     ISettingsApp SettingsApp,
     IStartMenu StartMenu,
     IDesktopBackground Desktop,
+    ITaskbar Taskbar,
     IChromiumUi ChromiumUi,
     ISearchEngines SearchEngines,
     IComponents Components,
@@ -61,6 +62,7 @@ internal sealed record AppEnvironment(
         OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? new WindowsSettingsApp() : new NoSettingsApp(),
         OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? new WindowsStartMenu() : new NoStartMenu(),
         OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? new WindowsDesktopBackground() : new NoDesktopBackground(),
+        OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? new WindowsTaskbar() : new NoTaskbar(),
         OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? new WindowsChromiumUi() : new NoChromiumUi(),
         new WebDataSearchEngines(),
         OperatingSystem.IsWindows() ? new WindowsComponents() : new NoComponents(),
@@ -145,6 +147,14 @@ internal sealed record AppEnvironment(
         public ShownBackground Shown() => throw new PlatformNotSupportedException();
         public void ShowPicture(string? file) => throw new PlatformNotSupportedException();
         public void ShowColor() => throw new PlatformNotSupportedException();
+    }
+
+    /// <inheritdoc cref="NoRegistry"/>
+    sealed class NoTaskbar : ITaskbar
+    {
+        public bool? IsPinned(string appUserModelId) => throw new PlatformNotSupportedException();
+        public void Unpin(string appUserModelId) => throw new PlatformNotSupportedException();
+        public void PinInExplorer(string appUserModelId) => throw new PlatformNotSupportedException();
     }
 
     /// <inheritdoc cref="NoRegistry"/>

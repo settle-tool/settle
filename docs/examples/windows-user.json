@@ -29,7 +29,17 @@
     }
   },
   "autoPlay": false,
-  "taskbar": { "search": false, "taskView": false, "widgets": false },
+  "taskbar": {
+    "search": false,
+    "taskView": false,
+    "widgets": false,
+    "pins": {
+      "microsoftEdge": false,
+      "outlook": false,
+      "microsoftStore": false,
+      "copilot": false
+    }
+  },
   "shareAcrossDevices": false,
   "startupApps": { "microsoftEdge": false },
   "feedback": { "frequency": "never" },

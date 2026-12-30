@@ -407,6 +407,50 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
     }
 
     /// <summary>
+    /// Unpins Edge, a desktop app, and Microsoft Store, a packaged one, directly, and pins them through Explorer. A stand-in
+    /// replaces the Store where it is missing, as in Windows Sandbox. The taskbar's own list of pins proves each change.
+    /// Explorer's classic menu needs a screen that no other program covers.
+    /// </summary>
+    [DisposableFact]
+    [Trait("Needs", "Screen")]
+    [SupportedOSPlatform("windows10.0.22000")]
+    public void Taskbar_pins()
+    {
+        RefuseUnlessDisposable();
+        using var store = StandInPackage.MicrosoftStore(Path.Combine(folder, "store"));
+        output.WriteLine($"Microsoft Store from {store}. Pinned: Edge {Pinned(TaskbarPinsTests.Edge)}, Store {Pinned(TaskbarPinsTests.Store)}.");
+
+        foreach (var (key, app) in new[] { ("microsoftEdge", TaskbarPinsTests.Edge), ("microsoftStore", TaskbarPinsTests.Store) })
+        {
+            // Pinned first, so that both values are applied and restored whatever the stock value is.
+            if (!Pinned(app))
+            {
+                Assert.Equal(ExitCodes.Incomplete, Run("apply", Pins(key, true)));
+                Assert.Contains("Add --allow-uia", lastStderr, StringComparison.Ordinal);
+                Assert.Equal(ExitCodes.Success, Run("apply", "--allow-uia", Pins(key, true)));
+                Assert.Equal(ExitCodes.Success, Run("forget", "--all"));
+                Assert.True(Pinned(app));
+            }
+            RoundTrip(Pins(key, false), flag: "--allow-uia");
+            Assert.True(Pinned(app));
+
+            Assert.Equal(ExitCodes.Success, Run("apply", Pins(key, false))); // without the flag
+            Assert.Equal(ExitCodes.Success, Run("forget", "--all"));
+            Assert.False(Pinned(app));
+            RoundTrip(Pins(key, true), flag: "--allow-uia");
+            Assert.False(Pinned(app));
+        }
+
+        // Every file has the same path, so each is written just before it is used.
+        string Pins(string key, bool pinned) => WriteFile($"\"taskbar\": {{ \"pins\": {{ \"{key}\": {(pinned ? "true" : "false")} }} }}");
+
+        // Explorer stores the list as shell items, which name each app by its ID.
+        bool Pinned(string app) =>
+            registry.Read(new(RegistryRoot.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Taskband", "Favorites")) is BinaryData list
+            && list.Value.AsSpan().IndexOf(System.Text.Encoding.Unicode.GetBytes(app)) >= 0;
+    }
+
+    /// <summary>
     /// Makes Start show a placeholder pin, as Windows does for a promoted app that is not installed: a stand-in app is pinned,
     /// then uninstalled, and Start's layout from before the uninstall comes back with a collection that names the app. false
     /// hides the pin, and restore cannot bring it back. Windows Server's Start shows no placeholders, so there only the collection

@@ -29,6 +29,7 @@ internal static class Catalog
         .. InputLanguageHotkeys.All,
         new Widgets(),
         .. Taskbar.Settings,
+        .. TaskbarPins.Settings,
         .. Notifications.Settings,
         .. Start.Settings,
         .. StartPins.Settings,

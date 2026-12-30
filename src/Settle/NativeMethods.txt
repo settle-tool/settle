@@ -48,3 +48,4 @@ IWbemClassObject
 DESKTOP_SLIDESHOW_STATE
 DesktopWallpaper
 IDesktopWallpaper
+SHLoadIndirectString

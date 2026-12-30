@@ -42,6 +42,17 @@ internal sealed class StandInPackage : IDisposable
         "",
         "");
 
+    /// <summary>An app with Microsoft Store's ID, which the taskbar pins and unpins like the real one.</summary>
+    /// <inheritdoc cref="Widgets"/>
+    public static StandInPackage MicrosoftStore(string folder) => new(
+        folder,
+        "Microsoft.WindowsStore",
+        "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+        "Microsoft.WindowsStore_8wekyb3d8bbwe",
+        "Microsoft Store stand-in",
+        "",
+        "");
+
     /// <summary>Makes Game Bar count as installed. The stand-in opens nothing.</summary>
     /// <inheritdoc cref="Widgets"/>
     public static StandInPackage GameBar(string folder) => new(

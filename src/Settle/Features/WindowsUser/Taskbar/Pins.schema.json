@@ -1,0 +1,72 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "windows-user",
+  "properties": {
+    "taskbar": {
+      "markdownDescription": "What the taskbar shows.",
+      "properties": {
+        "pins": {
+          "markdownDescription": "Which apps are pinned to the taskbar, anywhere on it; settle never moves a pin. List only the pins you want removed. settle unpins an app directly. Only Explorer may pin one, so settle does that through the app's context menu in an Explorer window it opens, and restoring a pin needs `--allow-uia`. An app that is not installed counts as not pinned.",
+          "x-settle": {
+            "sources": [
+              "Windows Sandbox, build 26100, and a build 26300 PC: an app's item in shell:AppsFolder offers the canonical verb taskbarunpin in its context menu while the app is pinned to the taskbar, and no verb for the taskbar otherwise. File Explorer never offers it, although it is pinned",
+              "Windows Sandbox, build 26100: Explorer keeps the pins in HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Taskband, and the verb follows that list at once, even while Explorer or Start's host restarts",
+              "Same setup: any process may invoke taskbarunpin, elevated or at medium integrity, and the pin is gone in less than 0.4 seconds. On a build 26300 PC, settle unpinned Edge, Outlook, Microsoft Store, and Copilot this way",
+              "Same setup: no direct way to pin works. Windows.UI.Shell.TaskbarManager needs a caller with package identity, and the shell's own undocumented interface reports success but changes nothing. In an Explorer window on shell:AppsFolder, the item's context menu offers \"Pin to taskbar\", text 5386 of shell32.dll, and invoking it through UI Automation pins the app",
+              "Same setup: NoPinningToTaskbar and TaskbarNoPinnedList = 1 under Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer, in HKLM or HKCU, change neither the verb nor unpinning"
+            ]
+          },
+          "properties": {
+            "microsoftEdge": {
+              "type": "boolean",
+              "markdownDescription": "Whether Microsoft Edge is pinned to the taskbar.",
+              "x-settle": {
+                "manual": {
+                  "false": { "steps": ["Taskbar", "Microsoft Edge", "Unpin from taskbar"] },
+                  "true": { "steps": ["Start", "All", "Microsoft Edge", "More", "Pin to taskbar"] }
+                },
+                "sources": ["Windows Sandbox, build 26100, and a build 26300 PC: Edge is MSEdge in shell:AppsFolder"]
+              }
+            },
+            "outlook": {
+              "type": "boolean",
+              "markdownDescription": "Whether Outlook, the new one that Windows pins, is pinned to the taskbar. Classic Outlook, from Microsoft Office, does not count.",
+              "x-settle": {
+                "manual": {
+                  "false": { "steps": ["Taskbar", "Outlook", "Unpin from taskbar"] },
+                  "true": { "steps": ["Start", "All", "Outlook", "More", "Pin to taskbar"] }
+                },
+                "sources": ["Build 26300 PC: Outlook is Microsoft.OutlookForWindows_8wekyb3d8bbwe!Microsoft.OutlookforWindows in shell:AppsFolder"]
+              }
+            },
+            "microsoftStore": {
+              "type": "boolean",
+              "markdownDescription": "Whether Microsoft Store is pinned to the taskbar.",
+              "x-settle": {
+                "manual": {
+                  "false": { "steps": ["Taskbar", "Microsoft Store", "Unpin from taskbar"] },
+                  "true": { "steps": ["Start", "All", "Microsoft Store", "More", "Pin to taskbar"] }
+                },
+                "sources": ["Build 26300 PC: Microsoft Store is Microsoft.WindowsStore_8wekyb3d8bbwe!App in shell:AppsFolder"]
+              }
+            },
+            "copilot": {
+              "type": "boolean",
+              "markdownDescription": "Whether Copilot is pinned to the taskbar: the current app, or the Microsoft Copilot app of earlier builds. `false` unpins both, and `true` pins the current one where it is installed.",
+              "x-settle": {
+                "manual": {
+                  "false": { "steps": ["Taskbar", "Copilot", "Unpin from taskbar"] },
+                  "true": { "steps": ["Start", "All", "Copilot", "More", "Pin to taskbar"] }
+                },
+                "sources": [
+                  "Build 26300 PC: Copilot is Microsoft.MicrosoftOfficeHub_8wekyb3d8bbwe!Microsoft.MicrosoftOfficeHub in shell:AppsFolder, which Microsoft's documentation of the SetCopilotHardwareKey policy also calls the Microsoft Copilot app",
+                  "Not seen on a PC: Microsoft's documentation names the package Microsoft.Copilot, and a list of app IDs on elevenforum.com gives Microsoft.Copilot_8wekyb3d8bbwe!App for it"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
