@@ -1499,10 +1499,18 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         RefuseUnlessDisposable();
         var userData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Google\Chrome\User Data");
         var preferences = Path.Combine(userData, "Default", "Secure Preferences");
-        StartBrowser("chrome", userData);
-        StopBrowser("chrome");
-        var installed = Directory.Exists(Path.Combine(userData, "Default", "Extensions", "ghbmnnjooekpmoecnnnilnnbdlolhkhi"));
-        output.WriteLine($"Installed: {installed}");
+        const string Extension = "ghbmnnjooekpmoecnnnilnnbdlolhkhi";
+        bool installed;
+        for (var tries = 1; ; tries++)
+        {
+            StartBrowser("chrome", userData);
+            StopBrowser("chrome");
+            installed = Directory.Exists(Path.Combine(userData, "Default", "Extensions", Extension));
+            var entry = StoredJson(preferences, $"extensions.settings.{Extension}");
+            output.WriteLine($"Installed: {installed}, after {tries} launches");
+            if (installed || entry is null || tries == 3)
+                break; // otherwise Chrome was closed while it was installing the extension
+        }
         var before = File.ReadAllText(preferences);
 
         Assert.Equal(ExitCodes.Success, Run("apply", Asking(installed)));
