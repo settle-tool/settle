@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Settle.Chromium;
 using Settle.Windows;
 
@@ -9,6 +10,7 @@ namespace Settle;
 internal sealed record Accounts(string Process, string? Session, bool Elevated);
 
 /// <summary>Everything settle reads from its surroundings, so tests can supply their own.</summary>
+/// <param name="ReadAllText">Reads a text file. If another process is using it, tries again for a moment before failing.</param>
 /// <param name="PackageInstalled">Whether the signed-in account has a package of this package family.</param>
 /// <param name="GetUserSid">The security identifier of the account settle runs as, which names its keys under HKLM.</param>
 /// <param name="UserStateFolder">The folder that holds the user scope's state files.</param>
@@ -55,7 +57,7 @@ internal sealed record AppEnvironment(
 {
     public static AppEnvironment Real() => new(
         File.Exists,
-        File.ReadAllText,
+        ReadSharedText,
         OperatingSystem.IsWindows() ? Environment.OSVersion.Version.Build : 0,
         OperatingSystem.IsWindows() ? new WindowsRegistry() : new NoRegistry(),
         OperatingSystem.IsWindows() ? new WindowsRegionalFormats() : new NoRegionalFormats(),
@@ -82,6 +84,30 @@ internal sealed record AppEnvironment(
         path => { if (OperatingSystem.IsWindows()) ProtectedFolder.Ensure(path); },
         Hold);
 
+    const int SharingViolation = unchecked((int)0x80070020);
+
+    /// <summary>
+    /// Reads a file that another process may be using, such as a browser saving its settings: while it is in use, tries again for
+    /// up to two seconds. Sharing delete access lets the other process replace the file meanwhile, which leaves this read with the
+    /// old contents, whole. Write access is not shared, because the file could then be read half-written.
+    /// </summary>
+    static string ReadSharedText(string path)
+    {
+        var waited = Stopwatch.StartNew();
+        while (true)
+        {
+            try
+            {
+                using var reader = new StreamReader(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete));
+                return reader.ReadToEnd();
+            }
+            catch (IOException e) when (e.HResult == SharingViolation && waited.Elapsed < TimeSpan.FromSeconds(2))
+            {
+                Thread.Sleep(50);
+            }
+        }
+    }
+
     /// <summary>Writes a temporary file next to the target, then renames it over the target.</summary>
     static void WriteAtomically(string path, string text)
     {
@@ -93,7 +119,6 @@ internal sealed record AppEnvironment(
 
     static FileStream? Hold(string path)
     {
-        const int SharingViolation = unchecked((int)0x80070020);
         try
         {
             return new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.Read, 1, FileOptions.DeleteOnClose);
