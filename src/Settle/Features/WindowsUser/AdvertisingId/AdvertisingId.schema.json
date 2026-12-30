@@ -1,0 +1,22 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "windows-user",
+  "properties": {
+    "advertisingId": {
+      "type": "boolean",
+      "markdownDescription": "Whether apps get an advertising ID for your account, with which ads can be based on what you do across apps. `false` also deletes the ID you have; if you turn it on again, or restore it, Windows makes a new one.",
+      "x-settle": {
+        "manual": {
+          "uri": "ms-settings:privacy-general",
+          "steps": ["Settings", "Privacy & security", "Recommendations & offers", "Advertising ID"],
+          "automationId": "SystemSettings_Privacy_AdvertisingIdEnabled_ToggleSwitch"
+        },
+        "sources": [
+          "Windows Sandbox, build 26100: the switch sets HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo Enabled (REG_DWORD) to 0 or 1, with a copy in CPSS\\Store\\AdvertisingInfo Value beside that key. Turning it off deletes Id in the first key, and turning it on makes one",
+          "Same setup: after another program wrote Enabled, the API that apps use (Windows.System.UserProfile.AdvertisingManager.AdvertisingId) gave an ID for 1 and none for 0 at once, and updated the copy. With Enabled missing, the API and Settings followed the copy, and with both missing they said off and stored 0. While Enabled is 0, an Id that is left does not reach apps",
+          "Same setup: DisabledByGroupPolicy = 1 under HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\AdvertisingInfo turns the switch off and locks it. 0 has no effect, nor has either in HKCU"
+        ]
+      }
+    }
+  }
+}

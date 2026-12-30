@@ -269,6 +269,63 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         }
     }
 
+    /// <summary>Asks for the ID as apps do, because Windows also keeps a copy of the value, which it might prefer.</summary>
+    [DisposableFact]
+    public void Advertising_ID()
+    {
+        RefuseUnlessDisposable();
+        const string Info = @"Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo";
+        List<RegistryValueName> names =
+        [
+            new(RegistryRoot.CurrentUser, Info, "Enabled"),
+            new(RegistryRoot.CurrentUser, Info, "Id"),
+            new(RegistryRoot.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\CPSS\Store\AdvertisingInfo", "Value"),
+        ];
+        var stock = names.Select(registry.Read).ToList();
+        output.WriteLine($"Stock: {string.Join("; ", names.Zip(stock, (n, d) => $"{n.Name} {(d is null ? "absent" : n.Name == "Id" ? "present" : d)}"))}");
+        try
+        {
+            foreach (var start in (bool?[])[true, false, null])
+            {
+                foreach (var name in names)
+                    registry.Delete(name);
+                if (start is { } on)
+                    registry.Write(names[0], new DwordData(on ? 1u : 0u));
+                Assert.Equal(start ?? false, HasId());
+                if (start is null)
+                    names.ForEach(registry.Delete);
+                var file = WriteFile($"\"advertisingId\": {(start is true ? "false" : "true")}");
+                Assert.Equal(ExitCodes.Success, Run("apply", file));
+                Assert.Equal(start is not true, HasId());
+                Assert.Equal(ExitCodes.Success, Run("check", file));
+                Assert.Equal(ExitCodes.Success, Run("restore"));
+                Assert.Equal(start ?? false, HasId());
+                RoundTrip(file);
+            }
+        }
+        finally
+        {
+            foreach (var (name, data) in names.Zip(stock))
+            {
+                if (data is null)
+                    registry.Delete(name);
+                else
+                    registry.Write(name, data);
+            }
+        }
+
+        static bool HasId()
+        {
+            const string Ask = "[Windows.System.UserProfile.AdvertisingManager, Windows.System.UserProfile, ContentType = WindowsRuntime]::AdvertisingId.Length";
+            var start = new ProcessStartInfo("powershell.exe", ["-NoProfile", "-Command", Ask]) { RedirectStandardOutput = true };
+            start.Environment.Remove("PSModulePath");
+            using var process = Process.Start(start)!;
+            var length = process.StandardOutput.ReadToEnd().Trim();
+            Assert.Contains(length, (string[])["0", "32"]);
+            return length == "32";
+        }
+    }
+
     /// <summary>Windows Sandbox lacks the startup entry a normal PC has, so this adds it there.</summary>
     [DisposableFact]
     public void WindowsSecurityNotificationIcon()

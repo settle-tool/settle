@@ -44,6 +44,8 @@ internal static class Catalog
         new OpenGameBarWithController(),
         new GameMode(),
         .. Resume.Settings,
+        new AdvertisingId(),
+        new PersonalizedOffers(),
         new UnpairedDevices(),
         AccountProtectionNotifications.Setting,
         .. Search.Settings,

@@ -51,6 +51,8 @@
   "gameBar": { "openWithController": false },
   "gameMode": false,
   "resume": { "enabled": false },
+  "advertisingId": false,
+  "personalizedOffers": false,
   "lockScreen": { "background": "picture", "backgroundOnSignInScreen": false },
   "apps": {
     "bing": false,

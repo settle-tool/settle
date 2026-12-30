@@ -1,0 +1,22 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "windows-user",
+  "properties": {
+    "personalizedOffers": {
+      "type": "boolean",
+      "markdownDescription": "Whether Microsoft may use this PC's diagnostic data to personalize the tips, ads, and recommendations you see. Whether you see any is up to the keys under `ads`.",
+      "x-settle": {
+        "manual": {
+          "uri": "ms-settings:privacy-general",
+          "steps": ["Settings", "Privacy & security", "Recommendations & offers", "Personalized offers"],
+          "automationId": "SystemSettings_Privacy_TailoredExperiences2_ToggleSwitch"
+        },
+        "sources": [
+          "Windows Sandbox, build 26100: the switch sets HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Privacy TailoredExperiencesWithDiagnosticDataEnabled (REG_DWORD) to 0 or 1. A clean install stores 2, which shows Off, as a missing value does",
+          "Same setup, Process Monitor: no process reads the value when another program writes it",
+          "Same setup: DisableTailoredExperiencesWithDiagnosticData = 1 under HKCU\\Software\\Policies\\Microsoft\\Windows\\CloudContent turns the switch off and locks it. 0 has no effect, nor has either in HKLM"
+        ]
+      }
+    }
+  }
+}
