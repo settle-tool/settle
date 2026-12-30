@@ -10,7 +10,8 @@
   },
   "notifications": {
     "onLockScreen": false,
-    "remindersAndVoipCallsOnLockScreen": false
+    "remindersAndVoipCallsOnLockScreen": false,
+    "apps": { "oneDrive": false, "phoneLinkSetup": false }
   },
   "start": {
     "recentlyAddedApps": false,

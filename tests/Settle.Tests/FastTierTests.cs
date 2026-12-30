@@ -323,6 +323,35 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         }
     }
 
+    /// <summary>Turns off a sender whose key is there or not. Only Settings can turn it on, which deletes the value.</summary>
+    [DisposableTheory]
+    [MemberData(nameof(AppNotificationTests.Senders), MemberType = typeof(AppNotificationTests))]
+    public void App_notifications(string key, string sender, string name)
+    {
+        RefuseUnlessDisposable();
+        var enabled = AppNotificationTests.Enabled(sender);
+        var stock = registry.Read(enabled);
+        output.WriteLine($"Stock {name}: {stock?.ToString() ?? "absent"}");
+        var file = WriteFile($"\"notifications\": {{ \"apps\": {{ \"{key}\": false }} }}");
+        try
+        {
+            registry.Delete(enabled);
+            Assert.Equal(ExitCodes.Incomplete, Run("check", file));
+            Assert.Equal(ExitCodes.Success, Run("apply", file));
+            Assert.Equal(ExitCodes.Success, Run("check", file));
+            Assert.Equal(new DwordData(0), registry.Read(enabled));
+            Assert.Equal(ExitCodes.Incomplete, Run("restore"));
+            Assert.Contains("do it by hand: Settings > System > Notifications", lastStderr, StringComparison.Ordinal);
+            registry.Delete(enabled);
+            Assert.Equal(ExitCodes.Success, Run("restore"));
+        }
+        finally
+        {
+            if (stock is not null)
+                registry.Write(enabled, stock);
+        }
+    }
+
     /// <summary>
     /// Uninstalls an app, or its stand-in, which settle cannot bring back. Another app stays. Where the real app was there, as on
     /// CI, Windows still has its files, so the command that settle lists for apps the Store does not offer brings it back.

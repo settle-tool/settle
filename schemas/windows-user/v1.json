@@ -1482,6 +1482,59 @@
         ]
       },
       "properties": {
+        "apps": {
+          "markdownDescription": "Which apps and other senders may show notifications. settle can turn a sender off, but only Settings can turn it on again, so for `true`, and to restore it, settle lists the steps.",
+          "x-settle": {
+            "sources": [
+              "Windows Sandbox, build 26100: turning a sender off in Settings sets Enabled = 0 (REG_DWORD) in HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Notifications\\Settings\\<app user model ID>, and turning it on deletes the value, as before it was first turned off",
+              "Same setup: once another program writes Enabled = 0, the sender's next notification does not appear, also if it is the sender's first. After that, deleting the value or setting it to 1 does not bring the notifications back, and Settings keeps showing the switch off; turning the switch on there does bring them back",
+              "Same setup: NoToastApplicationNotification = 1, described above, keeps every sender's notifications from appearing once Windows' notification service has started again",
+              "Same setup: a switch's automation ID is the sender's package family or app user model ID, a number that changed between visits to the page, and _ToggleSwitch"
+            ]
+          },
+          "properties": {
+            "oneDrive": {
+              "type": "boolean",
+              "markdownDescription": "Whether OneDrive may show notifications. These include its warnings about sync problems.",
+              "x-settle": {
+                "manual": {
+                  "uri": "ms-settings:notifications",
+                  "steps": [
+                    "Settings",
+                    "System",
+                    "Notifications",
+                    "OneDrive"
+                  ]
+                },
+                "sources": [
+                  "Build 26300 PC, and Windows Sandbox, build 26100: the sender is Microsoft.SkyDrive.Desktop"
+                ]
+              },
+              "description": "Whether OneDrive may show notifications. These include its warnings about sync problems."
+            },
+            "phoneLinkSetup": {
+              "type": "boolean",
+              "markdownDescription": "Whether Setup, the part of Phone Link that suggests connecting your phone, may show notifications. Phone Link's other notifications are not affected.",
+              "x-settle": {
+                "manual": {
+                  "uri": "ms-settings:notifications",
+                  "steps": [
+                    "Settings",
+                    "System",
+                    "Notifications",
+                    "Setup"
+                  ]
+                },
+                "sources": [
+                  "Build 26300 PC: the sender is Microsoft.YourPhone_8wekyb3d8bbwe!YourPhoneSetup, which Settings shows as Setup, via Phone Link"
+                ]
+              },
+              "description": "Whether Setup, the part of Phone Link that suggests connecting your phone, may show notifications. Phone Link's other notifications are not affected."
+            }
+          },
+          "type": "object",
+          "additionalProperties": false
+        },
         "onLockScreen": {
           "type": "boolean",
           "markdownDescription": "Whether notifications appear on the lock screen.",
