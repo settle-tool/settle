@@ -47,6 +47,7 @@ internal static class Catalog
         new MobileDeviceAccess(),
         new OpenGameBarWithController(),
         new GameMode(),
+        new XboxMode(),
         .. Resume.Settings,
         new AdvertisingId(),
         new PersonalizedOffers(),

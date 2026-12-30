@@ -2878,6 +2878,29 @@
       },
       "type": "object",
       "additionalProperties": false
+    },
+    "xboxMode": {
+      "type": "boolean",
+      "markdownDescription": "Whether you can switch Windows to XBOX mode, which fills the screen with the Xbox app for playing with a controller.",
+      "x-settle": {
+        "manual": {
+          "uri": "ms-settings:gaming-fullscreen",
+          "steps": [
+            "Settings",
+            "Gaming",
+            "XBOX mode",
+            "Enable XBOX mode"
+          ],
+          "automationId": "SystemSettings_Gaming_GamingPosture_EnableFullScreenExperienceToggle_Old_ToggleSwitch"
+        },
+        "sources": [
+          "A PC on build 26300, not a clean install, with the Xbox app: the switch sets HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\GamingConfiguration GamingHomeApp (REG_SZ) to the app's ID, Microsoft.GamingApp_8wekyb3d8bbwe!Microsoft.Xbox.App, for on and to an empty string for off. With the value missing, it shows On",
+          "Windows Sandbox, build 26100: Settings greys the switch out, off, and asks for the most recent Xbox app, which the sandbox lacks. Process Monitor: Explorer reads the value as soon as another program writes it. XBOX mode itself was not seen after such a write",
+          "Same sandbox: AllowGameDVR and AllowAutoGameMode under Software\\Policies\\Microsoft\\Windows\\GameDVR, in HKLM or HKCU, do not change what the switch's settings handler says, but it says that the switch is unavailable anyway, so what they do elsewhere is unknown",
+          "Builds 26100 and 26300 register the switch under HKLM\\SOFTWARE\\Microsoft\\SystemSettings\\SettingId, as SystemSettings_Gaming_GamingPosture_EnableFullScreenExperienceToggle_Old. No build without it was at hand"
+        ]
+      },
+      "description": "Whether you can switch Windows to XBOX mode, which fills the screen with the Xbox app for playing with a controller."
     }
   },
   "required": [

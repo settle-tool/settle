@@ -417,6 +417,39 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         Assert.Equal(stock, registry.Read(LocationServicesTests.Consent));
     }
 
+    /// <summary>Windows Sandbox lacks the Xbox app. A stand-in makes settle write, though Settings keeps its switch greyed out.</summary>
+    [DisposableFact]
+    public void Xbox_mode()
+    {
+        RefuseUnlessDisposable();
+        using var app = StandInPackage.Named(Path.Combine(folder, "xbox"), XboxModeTests.Package);
+        var stock = registry.Read(XboxModeTests.HomeApp);
+        output.WriteLine($"Stock: {stock?.ToString() ?? "absent"}; the Xbox app is {app}");
+        if (!registry.KeyExists(RegistryRoot.LocalMachine, XboxModeTests.Registration))
+        {
+            // Windows Server has no XBOX mode.
+            Assert.Equal(ExitCodes.Incomplete, Run("apply", WriteFile("\"xboxMode\": true")));
+            Assert.Contains("this PC does not have the feature", lastStderr, StringComparison.Ordinal);
+            return;
+        }
+        try
+        {
+            registry.Delete(XboxModeTests.HomeApp);
+            RoundTrip(WriteFile("\"xboxMode\": false"));
+            Assert.Null(registry.Read(XboxModeTests.HomeApp));
+            registry.Write(XboxModeTests.HomeApp, new StringData(""));
+            RoundTrip(WriteFile("\"xboxMode\": true"));
+            Assert.Equal(new StringData(""), registry.Read(XboxModeTests.HomeApp));
+        }
+        finally
+        {
+            if (stock is null)
+                registry.Delete(XboxModeTests.HomeApp);
+            else
+                registry.Write(XboxModeTests.HomeApp, stock);
+        }
+    }
+
     /// <summary>Windows Sandbox lacks the startup entry a normal PC has, so this adds it there.</summary>
     [DisposableFact]
     public void WindowsSecurityNotificationIcon()

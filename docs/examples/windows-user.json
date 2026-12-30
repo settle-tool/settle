@@ -52,6 +52,7 @@
   "feedback": { "frequency": "never" },
   "gameBar": { "openWithController": false },
   "gameMode": false,
+  "xboxMode": false,
   "resume": {
     "enabled": false,
     "apps": { "oneDrive": false }
