@@ -1738,6 +1738,22 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         return document.RootElement.TryGetProperty("enable_do_not_track", out var value) ? value.GetBoolean() : null;
     }
 
+    /// <summary>
+    /// Chrome 159 gives some profiles, chosen at random, a toolbar that is a web page. settle opens pages through its address bar too.
+    /// </summary>
+    [DisposableTheory]
+    [InlineData("--enable-features=InitialWebUI,WebUIToolbar")]
+    [InlineData("--disable-features=WebUIToolbar")]
+    [SupportedOSPlatform("windows10.0.22000")]
+    public void Chrome_toolbars(string flags)
+    {
+        RefuseUnlessDisposable();
+        // This page opens, but is not an extension's, so nothing is removed.
+        var error = Assert.Throws<UiException>(() => new WindowsChromiumUi(flags).RemoveExtension(
+            BrowserPath("chrome"), "Default", "chrome://settings/search", "none", () => false));
+        Assert.Equal("the browser did not show the extension's name", error.Message);
+    }
+
     /// <summary>Opens the browser and gives it time to write its profile, which it does within about 10 seconds.</summary>
     static void StartBrowser(string process, string userData)
     {

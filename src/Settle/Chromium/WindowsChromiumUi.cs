@@ -10,13 +10,19 @@ namespace Settle.Chromium;
 /// bar's suggestions by name. What is not on a page is found by class. On Chrome's pages the controls have IDs. On Edge's they have
 /// none, so its switches are found by their English labels.
 /// </summary>
+/// <param name="moreFlags">Further flags for the browser's command line, for tests of what the browser shows only to some.</param>
 [SupportedOSPlatform("windows10.0.22000")]
-internal sealed class WindowsChromiumUi : IChromiumUi
+internal sealed class WindowsChromiumUi(string moreFlags = "") : IChromiumUi
 {
     /// <summary>The class of the windows of every program built on Chromium.</summary>
     const string WindowClass = "Chrome_WidgetWin_1";
 
     const string AddressBarClass = "OmniboxViewViews";
+
+    /// <summary>The toolbar that Chrome 159 gives some profiles, chosen at random. It is a web page, with its address bar in it.</summary>
+    const string WebToolbarClass = "WebUIToolbarWebView";
+    const string WebToolbarAddressBar = "input";
+
     const string ExtensionName = "name";
     const string DialogButtonClass = "MdTextButton";
 
@@ -178,19 +184,19 @@ internal sealed class WindowsChromiumUi : IChromiumUi
 
     /// <summary>Opens the closed browser, takes steps in its window, which can open pages there, and closes the browser.</summary>
     /// <param name="flags">Additional flags for the browser's command line.</param>
-    static void InBrowser(string program, string profile, string flags, Action<UiAutomation, IUIAutomationElement, Action<string>> steps) => UiAutomation.Run(() =>
+    void InBrowser(string program, string profile, string flags, Action<UiAutomation, IUIAutomationElement, Action<string>> steps) => UiAutomation.Run(() =>
     {
         var ui = new UiAutomation();
         var openBefore = ui.WindowHandles(WindowClass);
         List<IUIAutomationElement> Opened() => [.. ui.Windows(WindowClass).Where(w => !openBefore.Contains(UiAutomation.Handle(w)) && IsOf(program, w))];
 
-        ShellProcess.Start(program, $"--profile-directory=\"{profile}\" {NoQuestions} {flags} {StartPage}");
+        ShellProcess.Start(program, $"--profile-directory=\"{profile}\" {NoQuestions} {flags} {moreFlags} {StartPage}");
         try
         {
             // The browser cannot open its own pages from its command line, so this goes through the address bar.
             var (window, address) = UiAutomation.WaitFor(
                 () => Opened()
-                    .Select(w => (Window: w, Address: ui.FindByClass(w, AddressBarClass)))
+                    .Select(w => (Window: w, Address: AddressBar(ui, w)))
                     .Where(o => o.Address is not null && UiAutomation.HasValue(o.Address, StartPage))
                     .Select(o => Tuple.Create(o.Window, o.Address!))
                     .FirstOrDefault(),
@@ -245,6 +251,12 @@ internal sealed class WindowsChromiumUi : IChromiumUi
             UiAutomation.RepeatUntil(isOpen, choose, between, timeout, "the browser did not open the page");
         }
     }
+
+    static IUIAutomationElement? AddressBar(UiAutomation ui, IUIAutomationElement window) =>
+        ui.FindByClass(window, AddressBarClass)
+        ?? (ui.FindByClass(window, WebToolbarClass) is { } toolbar
+            ? ui.Find(toolbar, UIA_CONTROLTYPE_ID.UIA_EditControlTypeId, WebToolbarAddressBar)
+            : null);
 
     /// <summary>
     /// Whether the address bar's suggestion with a name opens an address, rather than searching the web for it or opening a page from
