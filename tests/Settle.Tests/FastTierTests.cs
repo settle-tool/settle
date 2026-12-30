@@ -22,6 +22,10 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
     /// <summary>The published binary to test, or null to run settle in this process. CI sets it to cover Native AOT.</summary>
     static readonly string? Binary = Environment.GetEnvironmentVariable("SETTLE_BINARY");
 
+    /// <summary>Whether this is Windows Server, which one of CI's runners has and which lacks some of Windows 11's features.</summary>
+    static bool IsServer => Microsoft.Win32.Registry.GetValue(
+        @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion", "InstallationType", null) is not "Client";
+
     /// <summary>Where settle keeps its state: in this test's folder, or, for the binary, which has no option for that, in the real ones.</summary>
     AppEnvironment Env => Binary is null
         ? AppEnvironment.Real() with { UserStateFolder = Path.Combine(folder, "state"), MachineStateFolder = Path.Combine(folder, "machine-state") }
@@ -322,8 +326,7 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
     public void Taskbar_widgets()
     {
         RefuseUnlessDisposable();
-        var installationType = Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion", "InstallationType", null);
-        if (installationType is not "Client")
+        if (IsServer)
         {
             // Windows Server has no Widgets, and its Settings shows no toggle even with a stand-in.
             Assert.Equal(ExitCodes.Success, Run("apply", "--allow-uia", WriteFile("\"taskbar\": { \"widgets\": false }")));
@@ -405,7 +408,8 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
     /// <summary>
     /// Makes Start show a placeholder pin, as Windows does for a promoted app that is not installed: a stand-in app is pinned,
     /// then uninstalled, and Start's layout from before the uninstall comes back with a collection that names the app. false
-    /// hides the pin, and restore cannot bring it back.
+    /// hides the pin, and restore cannot bring it back. Windows Server's Start shows no placeholders, so there only the collection
+    /// goes.
     /// </summary>
     [DisposableFact]
     [SupportedOSPlatform("windows10.0.22000")]
@@ -449,7 +453,8 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
                 File.Copy(pinnedLayout, layout, overwrite: true);
                 registry.Write(collection, PlaceholderCollection.With(app));
             });
-            WaitUntil(() => StartTiles().Contains(tile), "Start shows the placeholder");
+            if (!IsServer)
+                WaitUntil(() => StartTiles().Contains(tile), "Start shows the placeholder");
 
             Assert.Equal(ExitCodes.Incomplete, Run("check", off));
             Assert.Equal(ExitCodes.Success, Run("apply", off));
@@ -646,7 +651,8 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
     /// <summary>
     /// The switches that settle can only turn in Settings. Windows Sandbox greys the first out, because Windows there is not
     /// activated, and does not have the second's page, so there settle must say so and change nothing. Elsewhere, where Settings
-    /// has the switch, it goes both ways.
+    /// has the switch, it goes both ways. Windows Server's own choice for the second is off, which Settings stores when it first
+    /// shows the switch; settle takes an absent value for on, as in Windows 11, so there the first try finds the switch off already.
     /// </summary>
     [DisposableTheory]
     [InlineData("lockScreen.backgroundOnSignInScreen", "greyed out")]
@@ -657,6 +663,14 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         var location = key.StartsWith("lockScreen", StringComparison.Ordinal) ? SettingsToggleTests.Hidden(Session.UserSid()) : SettingsToggleTests.Consent;
         var stock = registry.Read(location);
         output.WriteLine($"Stock {location.Name}: {stock?.ToString() ?? "absent"}");
+        if (IsServer && location == SettingsToggleTests.Consent && stock is null)
+        {
+            Assert.Equal(ExitCodes.Incomplete, Run("apply", "--allow-uia", File(false)));
+            Assert.Contains("does not match the stored value", lastStderr, StringComparison.Ordinal);
+            stock = registry.Read(location);
+            Assert.Equal(new StringData("Deny"), stock);
+            Assert.Equal(ExitCodes.Success, Run("forget", "--all")); // the original it saved, on
+        }
         string File(bool value) => WriteFile(RegistrySettingTests.Json(key, value ? "true" : "false"));
         var on = Run("check", File(true)) == ExitCodes.Success;
         var exitCode = Run("apply", "--allow-uia", File(!on));
@@ -948,7 +962,7 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
             return;
         }
         Assert.NotEqual(ExitCodes.Error, Run("check", all)); // every key reads, on Windows Server too
-        if (Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion", "InstallationType", null) is not "Client")
+        if (IsServer)
             return;
 
         var components = new WindowsComponents();
@@ -1240,7 +1254,8 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
 
     /// <summary>
     /// --allow-browser-close against real Edge: settle never ends it while it shows a window, and ends it when it runs only in
-    /// the background, started as Startup boost starts it at sign-in.
+    /// the background, started as Startup boost starts it at sign-in. Windows Server has no Startup boost, and Edge exits at once
+    /// when it is started that way there.
     /// </summary>
     [DisposableFact]
     [Trait("Browser", "Edge")]
@@ -1257,6 +1272,8 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         Assert.Contains("Edge is running, so settle changed nothing. Close it", lastStderr, StringComparison.Ordinal);
         Assert.NotEmpty(Process.GetProcessesByName("msedge"));
         StopBrowser("msedge");
+        if (IsServer)
+            return;
 
         using (Process.Start(BrowserPath("msedge"), "--no-startup-window --win-session-start"))
             WaitUntil(() => File.Exists(Path.Combine(userData, "lockfile")), "Edge takes its lockfile");
