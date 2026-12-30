@@ -1502,29 +1502,30 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
 
     [DisposableFact]
     [Trait("Browser", "Chrome")]
-    public void Chrome_search_engines() => SearchEnginesRoundTrip("chrome", "chrome", @"Google\Chrome\User Data", ("yahoo", 2), "google");
+    public void Chrome_search_engines() => SearchEnginesRoundTrip("chrome", "chrome", @"Google\Chrome\User Data", "google", ("yahoo", 2), ("bing", 3), ("duckDuckGo", 92));
 
     [DisposableFact]
     [Trait("Browser", "Edge")]
-    public void Edge_search_engines() => SearchEnginesRoundTrip("edge", "msedge", @"Microsoft\Edge\User Data", ("yahoo", 2), "bing");
+    public void Edge_search_engines() => SearchEnginesRoundTrip("edge", "msedge", @"Microsoft\Edge\User Data", "bing", ("yahoo", 2), ("google", 3), ("duckDuckGo", 92));
 
     /// <summary>
     /// Against the real browser's Web Data: check reads it while the browser runs; a deleted engine stays deleted through a launch;
     /// restore has the browser add it again at its next launch; and settle never deletes the default engine.
     /// </summary>
-    void SearchEnginesRoundTrip(string fileType, string process, string userDataPath, (string Key, int PrepopulateId) engine, string defaultEngine)
+    /// <param name="others">Engines to try, by key and ID. Which ones the browser lists varies between PCs.</param>
+    void SearchEnginesRoundTrip(string fileType, string process, string userDataPath, string defaultEngine, params (string Key, int PrepopulateId)[] others)
     {
         RefuseUnlessDisposable();
         var userData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), userDataPath);
         var webData = Path.Combine(userData, "Default", "Web Data");
         var engines = new WebDataSearchEngines();
         int[] Ids() => [.. engines.BuiltIns(webData).Order()];
-        bool Listed() => Ids().Contains(engine.PrepopulateId);
         StartBrowser(process, userData);
         StopBrowser(process);
         var stock = Ids();
         output.WriteLine($"Stock built-in engines: {string.Join(", ", stock)}");
-        Assert.True(Listed());
+        var engine = others.First(e => stock.Contains(e.PrepopulateId));
+        bool Listed() => Ids().Contains(engine.PrepopulateId);
 
         var file = WriteFile($"\"profile\": {{ \"search\": {{ \"engines\": {{ \"{engine.Key}\": false }} }} }}", fileType);
         StartBrowser(process, userData);
