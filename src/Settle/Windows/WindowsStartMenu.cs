@@ -80,18 +80,25 @@ internal sealed unsafe class WindowsStartMenu : IStartMenu
                 TimeSpan.FromSeconds(10),
                 "Explorer did not show the app");
             var menusBefore = ui.WindowHandles(MenuClass);
-            ((IUIAutomationElement3)item).ShowContextMenu();
 
             // In shell:AppsFolder, the classic menu opens, whose items have only names. In a folder of shortcuts, Windows 11's
             // menu opens inside Explorer's window, and its items' IDs are the commands' verbs.
-            var command = UiAutomation.WaitFor(
-                () => ui.Find(window, UIA_CONTROLTYPE_ID.UIA_MenuItemControlTypeId, verb)
+            // Explorer sometimes ignores the request, so it is repeated.
+            IUIAutomationElement? command = null;
+            UiAutomation.RepeatUntil(
+                () => (command = ui.Find(window, UIA_CONTROLTYPE_ID.UIA_MenuItemControlTypeId, verb)
                     ?? ui.Windows(MenuClass).Where(m => !menusBefore.Contains(UiAutomation.Handle(m)))
                         .Select(m => ui.Find(m, UIA_CONTROLTYPE_ID.UIA_MenuItemControlTypeId, e => UiAutomation.Name(e) == text))
-                        .FirstOrDefault(found => found is not null),
-                TimeSpan.FromSeconds(10),
+                        .FirstOrDefault(found => found is not null)) is not null,
+                () =>
+                {
+                    ((IUIAutomationElement3)item).ShowContextMenu();
+                    return true;
+                },
+                TimeSpan.FromSeconds(4),
+                TimeSpan.FromSeconds(15),
                 "the app's context menu did not open");
-            UiAutomation.Invoke(command);
+            UiAutomation.Invoke(command!);
             UiAutomation.WaitUntil(changed, TimeSpan.FromSeconds(15), "the menu item was invoked, but Start did not change");
         }
         finally
