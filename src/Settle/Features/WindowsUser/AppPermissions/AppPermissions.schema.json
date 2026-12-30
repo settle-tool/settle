@@ -18,7 +18,8 @@
               "A PC on build 26300, not a clean install: the switch sets Value (REG_SZ) under HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\bluetoothSync to Allow or Deny. It was Allow before",
               "Windows Sandbox, build 26100, which hides the switch: a clean install stores nothing in HKCU, and the switch's settings handler says On. Writing Deny there does not change what the handler says, not even after the Capability Access Manager service restarts. The camera's switch, which the sandbox shows, stays On in Settings after the same write, while turning it Off in Settings works",
               "Same sandbox: with LetAppsSyncWithDevices under HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\AppPrivacy, 1 locks the switch on, 2 locks it off, and 0 has no effect",
-              "Not observed: settle turning the switch. If another program wrote the value, Windows and the value disagree; settle then finds the switch in the wrong state and changes nothing"
+              "GitHub's runners: settle turned the switch in Settings and back, on Windows 11 build 26200 and Windows Server 2025. The first started with nothing stored and the switch on; on the second, Settings stored Deny, the server's own choice, when it first showed the switch",
+              "If another program wrote the value, Windows and the value disagree; settle then finds the switch in the wrong state and changes nothing"
             ]
           }
         }
