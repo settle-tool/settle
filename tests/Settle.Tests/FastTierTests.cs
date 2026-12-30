@@ -650,6 +650,63 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
     }
 
     /// <summary>
+    /// Each desktop background from every other one. The picture is the user's last one, so it survives Windows spotlight and a
+    /// color. Where Windows does not have Windows spotlight for the desktop, the test leaves it out.
+    /// </summary>
+    [DisposableFact]
+    public void Desktop_background()
+    {
+        RefuseUnlessDisposable();
+        const string Mine = @"C:\Windows\Web\Wallpaper\Windows\img0.jpg";
+        var desktop = AppEnvironment.Real().Desktop;
+        RegistryValueName[] values = [DesktopTests.Enabled, DesktopTests.Type, DesktopTests.WallPaper, DesktopTests.History(0)];
+        output.WriteLine($"Stock: {desktop.Shown()}; {string.Join("; ", values.Select(n => $"{n.Name} {registry.Read(n)?.ToString() ?? "absent"}"))}");
+        var wasSpotlight = registry.Read(DesktopTests.Enabled) is DwordData { Value: 1 };
+        string[] backgrounds = File.Exists(desktop.SpotlightPicture) ? ["spotlight", "picture", "solidColor"] : ["picture", "solidColor"];
+        string FileFor(string background) => WriteFile($"\"desktop\": {{ \"background\": \"{background}\" }}");
+        void Show(string background)
+        {
+            registry.Write(DesktopTests.Enabled, new DwordData(0));
+            desktop.ShowPicture(Mine);
+            if (background == "solidColor")
+                desktop.ShowColor();
+            if (background != "spotlight")
+                return;
+            registry.Write(DesktopTests.Enabled, new DwordData(1));
+            desktop.ShowPicture(desktop.SpotlightPicture);
+        }
+        void AssertShows(string background)
+        {
+            Assert.Equal(background == "solidColor" ? ShownBackground.Color : ShownBackground.Picture, desktop.Shown());
+            Assert.Equal(new DwordData(background == "spotlight" ? 1u : 0u), registry.Read(DesktopTests.Enabled));
+            var file = background switch { "spotlight" => desktop.SpotlightPicture, "picture" => Mine, _ => "" };
+            Assert.Equal(file, Assert.IsType<StringData>(registry.Read(DesktopTests.WallPaper)).Value, ignoreCase: true);
+        }
+        try
+        {
+            foreach (var from in backgrounds)
+            {
+                foreach (var to in backgrounds.Where(b => b != from))
+                {
+                    output.WriteLine($"{from} -> {to}");
+                    Show(from);
+                    AssertShows(from);
+                    Assert.Equal(ExitCodes.Success, Run("check", FileFor(from)));
+                    Assert.Equal(ExitCodes.Success, Run("apply", FileFor(to)));
+                    AssertShows(to);
+                    Assert.Equal(ExitCodes.Success, Run("restore"));
+                    AssertShows(from);
+                    RoundTrip(FileFor(to));
+                }
+            }
+        }
+        finally
+        {
+            Show(wasSpotlight ? "spotlight" : "picture");
+        }
+    }
+
+    /// <summary>
     /// The switches that settle can only turn in Settings. Windows Sandbox greys the first out, because Windows there is not
     /// activated, and does not have the second's page, so there settle must say so and change nothing. Elsewhere, where Settings
     /// has the switch, it goes both ways. Windows Server's own choice for the second is off, which Settings stores when it first

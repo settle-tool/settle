@@ -1,0 +1,30 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "windows-user",
+  "properties": {
+    "desktop": {
+      "markdownDescription": "What the desktop shows.",
+      "properties": {
+        "background": {
+          "type": "string",
+          "enum": ["spotlight", "picture", "solidColor"],
+          "markdownDescription": "What the desktop shows behind its icons: pictures from Windows spotlight (`\"spotlight\"`), your picture (`\"picture\"`), or only a color (`\"solidColor\"`). settle does not choose the picture or the color. As in Settings, `\"picture\"` brings back the last picture you had, or Windows' own if you never chose one.\n\nsettle leaves a slideshow alone, because it could not bring it back; choose another background in Settings first.",
+          "x-settle": {
+            "manual": {
+              "uri": "ms-settings:personalization-background",
+              "steps": ["Settings", "Personalization", "Background", "Personalize your background"]
+            },
+            "sources": [
+              "Windows Sandbox, build 26100, where Settings greys the choice out because Windows is not activated: its settings handler, SettingsHandlers_nt.dll, was asked for each choice instead. DS is HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\DesktopSpotlight\\Settings, and WP is HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Wallpapers. Windows spotlight sets EnabledState in DS to 1 and BackgroundType in WP to 3, Picture sets 0 and 0, and Solid color sets 0 and 1 (REG_DWORD). WallPaper under HKCU\\Control Panel\\Desktop holds the picture shown, or nothing for a color. A clean install has EnabledState = 1 and no BackgroundType, as did a PC on build 26300",
+              "Same sandbox: Picture shows BackgroundHistoryPath0 in WP, the user's last picture, or C:\\Windows\\Web\\Wallpaper\\Windows\\img0.jpg on a clean install. Windows adds a picture to that list only while EnabledState is 0",
+              "Same sandbox: the handler shows Windows spotlight whenever EnabledState is 1, whatever BackgroundType holds, and otherwise goes by what Explorer shows, which IDesktopWallpaper::GetStatus tells (1 picture, 0 color, 3 slideshow)",
+              "Same sandbox: IDesktopWallpaper::SetWallpaper leaves EnabledState alone, and Enable(FALSE) sets it to 0. EnabledState = 0 with another picture stayed so after Explorer restarted. SetWallpaper returns up to 1.2 seconds before Explorer is done, and an Enable(FALSE) made meanwhile was undone",
+              "Same sandbox: with DisableSpotlightCollectionOnDesktop = 1 or DisableWindowsSpotlightFeatures = 1 under HKCU\\Software\\Policies\\Microsoft\\Windows\\CloudContent, Windows sets EnabledState to 0 by itself. NoChangingWallPaper = 1 under HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\ActiveDesktop, or a Wallpaper under ...\\Policies\\System, makes the handler say that a policy sets the choice, but IDesktopWallpaper ignores both",
+              "Not observed: Windows spotlight downloading its next picture after settle turns it on, because the sandbox had no network"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

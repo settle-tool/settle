@@ -32,6 +32,7 @@ internal sealed record AppEnvironment(
     IRegionalFormats RegionalFormats,
     ISettingsApp SettingsApp,
     IStartMenu StartMenu,
+    IDesktopBackground Desktop,
     IChromiumUi ChromiumUi,
     ISearchEngines SearchEngines,
     IComponents Components,
@@ -59,6 +60,7 @@ internal sealed record AppEnvironment(
         OperatingSystem.IsWindows() ? new WindowsRegionalFormats() : new NoRegionalFormats(),
         OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? new WindowsSettingsApp() : new NoSettingsApp(),
         OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? new WindowsStartMenu() : new NoStartMenu(),
+        OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? new WindowsDesktopBackground() : new NoDesktopBackground(),
         OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? new WindowsChromiumUi() : new NoChromiumUi(),
         new WebDataSearchEngines(),
         OperatingSystem.IsWindows() ? new WindowsComponents() : new NoComponents(),
@@ -134,6 +136,15 @@ internal sealed record AppEnvironment(
         public PinOffer? Offer(string appUserModelId) => throw new PlatformNotSupportedException();
         public void ChangeInExplorer(string appUserModelId, bool pin, Func<bool> changed) => throw new PlatformNotSupportedException();
         public void RequestPin(string appUserModelId, Func<bool> changed) => throw new PlatformNotSupportedException();
+    }
+
+    /// <inheritdoc cref="NoRegistry"/>
+    sealed class NoDesktopBackground : IDesktopBackground
+    {
+        public string SpotlightPicture => throw new PlatformNotSupportedException();
+        public ShownBackground Shown() => throw new PlatformNotSupportedException();
+        public void ShowPicture(string? file) => throw new PlatformNotSupportedException();
+        public void ShowColor() => throw new PlatformNotSupportedException();
     }
 
     /// <inheritdoc cref="NoRegistry"/>

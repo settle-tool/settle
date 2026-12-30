@@ -3,7 +3,7 @@ namespace Settle.Tests;
 /// <summary>An in-memory environment: no test touches the real file system or machine.</summary>
 internal sealed class FakeEnvironment
 {
-    public FakeEnvironment() => (RegionalFormats, Defender) = (new(Registry), new(Registry));
+    public FakeEnvironment() => (RegionalFormats, Defender, Desktop) = (new(Registry), new(Registry), new(Registry));
 
     public Dictionary<string, string> Files { get; } = [];
     public StringWriter Stdout { get; } = new();
@@ -13,6 +13,7 @@ internal sealed class FakeEnvironment
     public FakeRegionalFormats RegionalFormats { get; }
     public FakeSettingsApp SettingsApp { get; } = new();
     public FakeStartMenu StartMenu { get; } = new();
+    public FakeDesktopBackground Desktop { get; }
     public FakeChromiumUi ChromiumUi { get; } = new();
     public FakeSearchEngines SearchEngines { get; } = new();
     public FakeComponents Components { get; } = new();
@@ -62,6 +63,7 @@ internal sealed class FakeEnvironment
         RegionalFormats,
         SettingsApp,
         StartMenu,
+        Desktop,
         ChromiumUi,
         SearchEngines,
         Components,

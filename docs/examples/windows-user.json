@@ -35,6 +35,7 @@
   "feedback": { "frequency": "never" },
   "gameBar": { "openWithController": false },
   "lockScreen": { "background": "picture", "backgroundOnSignInScreen": false },
+  "desktop": { "background": "picture" },
   "appPermissions": { "unpairedDevices": false },
   "windowsSecurity": { "accountProtectionNotifications": false },
   "search": {

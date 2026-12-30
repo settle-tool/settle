@@ -45,3 +45,6 @@ WbemLocator
 IWbemLocator
 IWbemServices
 IWbemClassObject
+DESKTOP_SLIDESHOW_STATE
+DesktopWallpaper
+IDesktopWallpaper

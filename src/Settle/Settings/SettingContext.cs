@@ -10,6 +10,7 @@ internal sealed class SettingContext(AppEnvironment env)
     public IRegionalFormats RegionalFormats { get; } = env.RegionalFormats;
     public ISettingsApp SettingsApp { get; } = env.SettingsApp;
     public IStartMenu StartMenu { get; } = env.StartMenu;
+    public IDesktopBackground Desktop { get; } = env.Desktop;
     public IComponents Components { get; } = env.Components;
     public IDefender Defender { get; } = env.Defender;
 
