@@ -57,10 +57,10 @@ Run the commands in PowerShell from the root of the repository, on master. They 
 1. Allow deploy keys in the organization, which new organizations do not: in the organization's **Settings** > **Member privileges** > **Deploy keys**, choose **Enabled**, then **Save**.
 2. In the settle repository's **Settings** > **Environments**, create `release`. Turn on **Required reviewers** and add yourself, leave **Prevent self-review** off, and save. Under **Deployment branches and tags**, choose **Selected branches and tags** and add the branch `master`.
 3. Create a second environment, `schemas`, with the same branch rule and no reviewers.
-4. Create the key that lets the workflow push to the site's repository. Press Enter twice when asked for a passphrase, because the workflow cannot type one.
+4. Create the key that lets the workflow push to the site's repository. Press Enter twice when asked for a passphrase, because the workflow cannot type one. The key is ECDSA P-384 because NIST deprecated Ed25519 in December 2026.
 
    ```powershell
-   ssh-keygen -t ed25519 -C "settle schemas" -f "$env:TEMP\settle-schemas"
+   ssh-keygen -t ecdsa -b 384 -C "settle schemas" -f "$env:TEMP\settle-schemas"
    ```
 
 5. Add the public half to the site's repository, with write access.
