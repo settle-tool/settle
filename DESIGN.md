@@ -605,6 +605,8 @@ Find my device is left out: Settings makes its switch unavailable to a local acc
 
 The account may write the `HKCU` key; only administrators may write the `HKLM` one, which users can read. Still to confirm: whether a direct write lasts, and that a later, different problem still shows. `false` means dismissed.
 
+These two wait for a run on a PC, because Windows Sandbox (build 26100) lacks the Windows Security app. What its code there and on 26300 says, none of it seen happening: the app does not write the values itself, but asks a health service to dismiss a warning or take that back, and keeps a cache of what is dismissed, so a direct write may go unnoticed or be undone. The Microsoft account warning has two stages, dismissed one after the other. The reputation-based heading has at least seven causes: SmartScreen off for apps, Edge, or Store apps; phishing protection off; and potentially unwanted apps not blocked in SmartScreen, not blocked in Defender, or found. Next: with a checkpoint, write each value directly, then look at Windows Security again, also after a restart. The exception under "Observing settings on the PC itself" covers flipping settings in Windows' own UI, not direct writes, so the maintainer has to agree to that run first.
+
 
 **Pages and controls seen on 26300**, for the manual steps and the UI tier. Every ID below ends in `_ToggleSwitch`.
 
