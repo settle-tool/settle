@@ -57,7 +57,7 @@ jobs:
           for rid in win-x64 win-arm64; do
             mv "settle-$rid/settle.exe" "settle-$rid.exe"
           done
-          gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "settle ${TAG#v}" --generate-notes \
+          gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "settle ${TAG#v}" --notes "" \
             settle-win-x64.exe settle-win-arm64.exe
         env:
           GH_TOKEN: ${{ github.token }}

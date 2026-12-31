@@ -29,7 +29,7 @@ Run the commands in PowerShell from the root of the repository, on master. They 
    Get-AuthenticodeSignature "$dir\signed\*.exe" | Format-List Path, Status, SignerCertificate
    ```
 
-6. Replace the files in the draft, and edit its notes on GitHub.
+6. Replace the files in the draft, and write its notes on GitHub.
 
    ```powershell
    gh release upload v0.1.0 "$dir\signed\settle-win-x64.exe" "$dir\signed\settle-win-arm64.exe" --clobber
