@@ -45,6 +45,7 @@ internal static class Catalog
         new BackgroundOnSignInScreen(),
         new LockScreenAds(),
         new LockScreenWidgets(),
+        new LockScreenWeather(),
         new MobileDeviceAccess(),
         new OpenGameBarWithController(),
         new GameMode(),

@@ -1702,6 +1702,45 @@
                 ]
               },
               "description": "Whether the lock screen shows widgets."
+            },
+            "weather": {
+              "type": "boolean",
+              "markdownDescription": "Whether the lock screen has the Weather widget. settle can remove it, with `--allow-uia`, but not add it.",
+              "x-settle": {
+                "manual": {
+                  "false": {
+                    "uri": "ms-settings:lockscreen",
+                    "steps": [
+                      "Settings",
+                      "Personalization",
+                      "Lock screen",
+                      "Widgets",
+                      "Weather",
+                      "More options",
+                      "Remove"
+                    ]
+                  },
+                  "true": {
+                    "uri": "ms-settings:lockscreen",
+                    "steps": [
+                      "Settings",
+                      "Personalization",
+                      "Lock screen",
+                      "Add widget",
+                      "Weather",
+                      "Add widget"
+                    ]
+                  }
+                },
+                "sources": [
+                  "A PC on build 26300, not a clean install, and Windows Sandbox, build 26100, with the packages Microsoft.WidgetsPlatformRuntime and Microsoft.StartExperiencesApp that Windows keeps in %SystemRoot%\\InboxApps: each widget on the lock screen has a key named with a GUID of its own under HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\DSH\\Widgets\\Properties\\3A44A231-7D1F-4DF3-A8C0-465BEBA4664A, the same last part on both. The GUID also names a file in the first package's LocalState\\WidgetSessions, in a folder named after the widget",
+                  "Same sandbox: Settings showed a widget added for the first time before its key existed; the key came when the page opened again. A key can outlast its widget, but the file goes with it",
+                  "Same sandbox: after another program deleted the key, or the key and the file, Settings still listed the widget, and the key came back. Only ending the widget service made it forget. Remove in Settings deletes both within 0.3 seconds",
+                  "Same sandbox: Settings lists the widgets only while LockScreenWidgetsEnabled is on, and goes by that value each time the page opens. In the widget's menu the commands have no UI Automation ID",
+                  "The sandbox does not show the lock screen, so the widget's going from there was not seen"
+                ]
+              },
+              "description": "Whether the lock screen has the Weather widget. settle can remove it, with `--allow-uia`, but not add it."
             }
           },
           "type": "object",

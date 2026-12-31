@@ -63,7 +63,7 @@
   "lockScreen": {
     "background": "picture",
     "backgroundOnSignInScreen": false,
-    "widgets": { "enabled": false }
+    "widgets": { "enabled": false, "weather": false }
   },
   "mobileDevices": { "access": false },
   "appActions": { "copilot": false, "paint": false, "photoViewer": false },

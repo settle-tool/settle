@@ -173,6 +173,7 @@ internal sealed record AppEnvironment(
     sealed class NoSettingsApp : ISettingsApp
     {
         public void Flip(string uri, string automationId, bool on, Func<bool> changed) => throw new PlatformNotSupportedException();
+        public void Choose(string uri, string automationId, string command, Func<bool> changed) => throw new PlatformNotSupportedException();
     }
 
     /// <inheritdoc cref="NoRegistry"/>

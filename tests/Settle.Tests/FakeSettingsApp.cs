@@ -11,6 +11,23 @@ internal sealed class FakeSettingsApp : ISettingsApp
     /// <summary>What flipping a toggle to a state does, or null if Settings does not show it.</summary>
     public Action<bool>? OnFlip { get; set; }
 
+    /// <summary>Every command chosen from an item's menu, in order.</summary>
+    public List<string> Choices { get; } = [];
+
+    /// <summary>What choosing a command does, or null if Settings does not show the item.</summary>
+    public Action? OnChoose { get; set; }
+
+    public void Choose(string uri, string automationId, string command, Func<bool> changed)
+    {
+        if (OnChoose is null)
+            throw new UiException("Settings did not show the item");
+        Assert.False(changed(), "The item is already gone.");
+        Choices.Add($"{uri} {automationId} {command}");
+        OnChoose();
+        if (!changed())
+            throw new UiException("Settings took the command, but the setting did not change");
+    }
+
     public void Flip(string uri, string automationId, bool on, Func<bool> changed)
     {
         if (OnFlip is null)
