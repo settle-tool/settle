@@ -79,7 +79,7 @@ internal sealed class FakeEnvironment
         StartMenu,
         Desktop,
         Taskbar,
-        AppMenus = new AppMenus(_ => null),
+        AppMenus = new AppMenus(_ => null, _ => false),
         AppActions,
         Shortcuts,
         ChromiumUi,

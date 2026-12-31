@@ -1,3 +1,4 @@
+using Settle.Settings;
 using Settle.Windows;
 
 namespace Settle.Tests;
@@ -13,11 +14,19 @@ public class AppMenusTests
     readonly List<string> reads = [];
     IReadOnlyDictionary<string, string>? menu = Pinned;
 
-    AppMenus Menus() => new(app =>
-    {
-        reads.Add(app);
-        return menu;
-    });
+    /// <summary>For how many reads the shell leaves out the app, though it is installed.</summary>
+    int gap;
+
+    bool installed;
+
+    AppMenus Menus() => new(
+        app =>
+        {
+            reads.Add(app);
+            return gap-- > 0 ? null : menu;
+        },
+        _ => installed,
+        patience: TimeSpan.FromMilliseconds(500));
 
     [Fact]
     public void Each_app_is_read_once()
@@ -37,6 +46,32 @@ public class AppMenusTests
         Assert.Null(menus.Verbs(App));
         Assert.Null(menus.Verbs(App));
         Assert.Single(reads);
+    }
+
+    /// <summary>
+    /// The shell's list of apps once lacked Edge for a moment on CI. Taken as not installed, that satisfied false, so apply did
+    /// nothing and said nothing.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void An_installed_app_that_the_shell_leaves_out_for_a_moment_is_read_again(bool keeps)
+    {
+        (installed, gap) = (true, 2);
+        var menus = Menus();
+        if (!keeps)
+            menus.StopKeeping();
+        Assert.Same(Pinned, menus.Verbs(App));
+        Assert.Equal(3, reads.Count);
+    }
+
+    [Fact]
+    public void An_installed_app_that_the_shell_keeps_leaving_out_is_an_error()
+    {
+        (installed, menu) = (true, null);
+        Assert.Equal(
+            "App is installed, but the shell does not list it now. Try again in a moment.",
+            Assert.Throws<SettingReadException>(() => Menus().Verbs(App)).Message);
     }
 
     /// <summary>While Start's host restarts, menus lack its commands, so such a menu may be out of date a moment later.</summary>

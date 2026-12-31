@@ -751,11 +751,15 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
     {
         RefuseUnlessDisposable();
         using var windows = new WindowLog(output);
-        var menus = new AppMenus(ContextMenu.VerbsOf);
+        var menus = new AppMenus(ContextMenu.VerbsOf, WindowsStartMenu.IsInstalled);
         menus.StopKeeping();
         var start = new WindowsStartMenu(menus);
         UiAutomation.WaitUntil(start.IsAnswering, TimeSpan.FromSeconds(60), "Start is not answering");
         using var calculator = StandInPackage.Calculator(Path.Combine(folder, "calculator"));
+        Assert.True(WindowsStartMenu.IsInstalled(StartPinsTests.Edge));
+        Assert.True(WindowsStartMenu.IsInstalled(StartPinsTests.Calculator));
+        Assert.False(WindowsStartMenu.IsInstalled("NoSuchApp"));
+        Assert.False(WindowsStartMenu.IsInstalled("NoSuchApp_8wekyb3d8bbwe!App"));
         output.WriteLine($"Calculator from {calculator}. Edge offers {start.Offer(StartPinsTests.Edge)}, Calculator {start.Offer(StartPinsTests.Calculator)}.");
 
         if (Pinned(StartPinsTests.Edge))
@@ -801,7 +805,7 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         RefuseUnlessDisposable();
         using var windows = new WindowLog(output);
         const string Options = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\explorer.exe";
-        var menus = new AppMenus(ContextMenu.VerbsOf);
+        var menus = new AppMenus(ContextMenu.VerbsOf, WindowsStartMenu.IsInstalled);
         menus.StopKeeping();
         var start = new WindowsStartMenu(menus);
         UiAutomation.WaitUntil(start.IsAnswering, TimeSpan.FromSeconds(60), "Start is not answering");

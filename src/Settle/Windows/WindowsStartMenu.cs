@@ -92,6 +92,14 @@ internal sealed unsafe class WindowsStartMenu(AppMenus menus) : IStartMenu
         }
     }
 
+    /// <summary>
+    /// Whether an app is installed, told without the shell's list of apps, which can lack one for a moment: a packaged app by its
+    /// package, and a desktop app by its shortcut in Start, without which the shell need not list it.
+    /// </summary>
+    public static bool IsInstalled(string appUserModelId) => appUserModelId.Split('!') is [var family, _]
+        ? Packages.IsInstalled(family)
+        : Shortcuts(appUserModelId).Any();
+
     /// <summary>The shortcuts in Start's Programs folders whose app user model ID is the app's.</summary>
     static IEnumerable<string> Shortcuts(string appUserModelId)
     {

@@ -62,7 +62,8 @@ internal sealed record AppEnvironment(
     Func<string, IDisposable?> HoldFile)
 {
     public static AppEnvironment Real() => Real(new AppMenus(
-        app => OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? ContextMenu.VerbsOf(app) : throw new PlatformNotSupportedException()));
+        app => OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? ContextMenu.VerbsOf(app) : throw new PlatformNotSupportedException(),
+        app => OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? WindowsStartMenu.IsInstalled(app) : throw new PlatformNotSupportedException()));
 
     static AppEnvironment Real(AppMenus menus) => new(
         File.Exists,
