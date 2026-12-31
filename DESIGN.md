@@ -616,7 +616,7 @@ So settle supports the three `HKCU` warnings, as `windowsSecurity.warnings` (see
 
 ### Candidates
 
-Found by comparing the original notes with what build 26300 registers; the maintainer has not chosen among them.
+Found by comparing the original notes with what build 26300 registers. None is planned; each can be added later if users ask (decided December 2026).
 
 - Ads: OneDrive's promotions in File Explorer, recommendations on the taskbar, the lock screen's widget recommendations.
 - Start: websites from browsing history, most used apps.
