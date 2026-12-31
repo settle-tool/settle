@@ -101,7 +101,8 @@
   "appPermissions": { "unpairedDevices": false },
   "windowsSecurity": {
     "accountProtectionNotifications": false,
-    "smartScreen": { "storeApps": false }
+    "smartScreen": { "storeApps": false },
+    "warnings": { "microsoftAccount": false, "edgeSmartScreen": false, "storeAppsSmartScreen": false }
   },
   "search": {
     "microsoftAccountContent": false,

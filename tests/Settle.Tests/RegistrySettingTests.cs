@@ -19,6 +19,7 @@ public class RegistrySettingTests
     const string Nexus = @"HKCU\Software\Microsoft\GameBar UseNexusForGameBarEnabled";
     const string GameMode = @"HKCU\Software\Microsoft\GameBar AutoGameModeEnabled";
     const string Account = @"HKCU\Software\Microsoft\Windows Defender Security Center\Account protection ";
+    const string Dismissed = @"HKCU\Software\Microsoft\Windows Security Health\State ";
 
     /// <summary>Game Bar's package family.</summary>
     internal const string GameBar = "Microsoft.XboxGamingOverlay_8wekyb3d8bbwe";
@@ -106,6 +107,12 @@ public class RegistrySettingTests
         { "windowsSecurity.accountProtectionNotifications", "false", $"{Account}DisableNotifications=1, {Account}DisableWindowsHelloNotifications=1, {Account}DisableDynamiclockNotifications=1" },
         { "windowsSecurity.smartScreen.storeApps", "true", "AppHost EnableWebContentEvaluation=1" },
         { "windowsSecurity.smartScreen.storeApps", "false", "AppHost EnableWebContentEvaluation=0" },
+        { "windowsSecurity.warnings.microsoftAccount", "true", $"{Dismissed}AccountProtection_MicrosoftAccount_Disconnected=-" },
+        { "windowsSecurity.warnings.microsoftAccount", "false", $"{Dismissed}AccountProtection_MicrosoftAccount_Disconnected=0" },
+        { "windowsSecurity.warnings.edgeSmartScreen", "true", $"{Dismissed}AppAndBrowser_EdgeSmartScreenOff=-" },
+        { "windowsSecurity.warnings.edgeSmartScreen", "false", $"{Dismissed}AppAndBrowser_EdgeSmartScreenOff=0" },
+        { "windowsSecurity.warnings.storeAppsSmartScreen", "true", $"{Dismissed}AppAndBrowser_StoreAppsSmartScreenOff=-" },
+        { "windowsSecurity.warnings.storeAppsSmartScreen", "false", $"{Dismissed}AppAndBrowser_StoreAppsSmartScreenOff=0" },
         { "search.microsoftAccountContent", "true", "SearchSettings IsMSACloudSearchEnabled=1" },
         { "search.microsoftAccountContent", "false", "SearchSettings IsMSACloudSearchEnabled=0" },
         { "search.workOrSchoolContent", "true", "SearchSettings IsAADCloudSearchEnabled=1" },
@@ -160,6 +167,9 @@ public class RegistrySettingTests
         { "lockScreen.widgets.enabled", "true" },
         { "windowsSecurity.accountProtectionNotifications", "true" },
         { "windowsSecurity.smartScreen.storeApps", "true" },
+        { "windowsSecurity.warnings.microsoftAccount", "true" },
+        { "windowsSecurity.warnings.edgeSmartScreen", "true" },
+        { "windowsSecurity.warnings.storeAppsSmartScreen", "true" },
         { "search.microsoftAccountContent", "true" },
         { "search.workOrSchoolContent", "true" },
         { "search.deviceHistory", "true" },
@@ -220,6 +230,9 @@ public class RegistrySettingTests
         { "windowsSecurity.accountProtectionNotifications", $"{Account}DisableNotifications=1" },
         { "windowsSecurity.accountProtectionNotifications", $"{Account}DisableNotifications=0, {Account}DisableWindowsHelloNotifications=1, {Account}DisableDynamiclockNotifications=0" },
         { "windowsSecurity.smartScreen.storeApps", "AppHost EnableWebContentEvaluation=2" },
+        { "windowsSecurity.warnings.microsoftAccount", $"{Dismissed}AccountProtection_MicrosoftAccount_Disconnected=1" },
+        { "windowsSecurity.warnings.edgeSmartScreen", $"{Dismissed}AppAndBrowser_EdgeSmartScreenOff=1" },
+        { "windowsSecurity.warnings.storeAppsSmartScreen", $"{Dismissed}AppAndBrowser_StoreAppsSmartScreenOff=1" },
         { "shareAcrossDevices", "CDP RomeSdkChannelUserAuthzPolicy=0, CDP CdpSessionUserAuthzPolicy=2" },
         { "shareAcrossDevices", "CDP CdpSessionUserAuthzPolicy=0" },
         { "shareAcrossDevices", "CDP RomeSdkChannelUserAuthzPolicy=3" },
@@ -290,6 +303,7 @@ public class RegistrySettingTests
         { "windowsSecurity.accountProtectionNotifications", @"HKLM\SOFTWARE\Policies\Microsoft\Windows Defender Security Center\Notifications DisableEnhancedNotifications=1" },
         { "windowsSecurity.smartScreen.storeApps", @"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppHost EnableWebContentEvaluation=0" },
         { "windowsSecurity.smartScreen.storeApps", @"HKLM\SOFTWARE\Policies\Microsoft\Windows\System EnableSmartScreen=0" },
+        { "windowsSecurity.warnings.edgeSmartScreen", @"HKLM\SOFTWARE\Microsoft\Windows Security Health\State AppAndBrowser_EdgeSmartScreenOff=0" },
         { "ads.finishSetup", $"HKCU\\{CloudContent}DisableWindowsSpotlightFeatures=1" },
         { "gameBar.openWithController", @"HKLM\SOFTWARE\Policies\Microsoft\Windows\GameDVR AllowGameDVR=0" },
         { "gameMode", @"HKLM\SOFTWARE\Policies\Microsoft\Windows\GameDVR AllowAutoGameMode=1" },

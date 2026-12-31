@@ -58,6 +58,7 @@ internal static class Catalog
         new UnpairedDevices(),
         AccountProtectionNotifications.Setting,
         StoreAppsSmartScreen.Setting,
+        .. DismissedWarnings.Settings,
         .. Search.Settings,
         new ShareAcrossDevices(),
         new FeedbackFrequency(),
