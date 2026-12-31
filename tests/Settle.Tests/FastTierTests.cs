@@ -2098,25 +2098,40 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         }
     }
 
-    /// <summary>Edge greys out its switch for reading pages while its Copilot button is hidden, so settle cannot turn it and says why.</summary>
-    [DisposableFact]
+    /// <summary>
+    /// Edge greys out its switch for reading pages while its Copilot button is hidden, so settle shows the button for a moment. It
+    /// hides the button again also when Edge does not keep the switch's value.
+    /// </summary>
+    [DisposableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
     [Trait("Browser", "Edge")]
-    public void Edge_synced_switch_greyed_out()
+    public void Edge_synced_switch_greyed_out(bool kept)
     {
         RefuseUnlessDisposable();
+        const string Button = "browser.show_discover_toolbar_button", Access = "browser.underside_chat_consent";
         var userData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Microsoft\Edge\User Data");
         var preferences = Path.Combine(userData, "Default", "Preferences");
         StartBrowser("msedge", userData);
         StopBrowser("msedge");
         var before = File.ReadAllText(preferences);
-        var hidden = JsonText.Set(before, ["browser", "show_discover_toolbar_button"], "false");
-        File.WriteAllText(preferences, JsonText.Set(hidden, ["browser", "underside_chat_consent"], "1"));
+        var hidden = JsonText.Set(before, Button.Split('.'), "false");
+        File.WriteAllText(preferences, JsonText.Set(hidden, Access.Split('.'), "1"));
         try
         {
-            var steps = ManualSteps.For(Catalog.All.Single(s => s.QualifiedKey == "edge:profile.copilot.pageContentAccess"), BoolValue.False);
-            var access = new SyncedSwitch(steps.Uri!, steps.Steps[^1], false, () => false);
+            SyncedSwitch Off(string key, Func<bool> saved, SyncedSwitch? greyedOutBy = null)
+            {
+                var steps = ManualSteps.For(Catalog.All.Single(s => s.QualifiedKey == key), BoolValue.False);
+                return new(steps.Uri!, steps.Steps[^1], false, () => ChromiumBrowser.HasSaved(saved), greyedOutBy);
+            }
+            var button = Off("edge:profile.copilot.showButton", () => StoredJson(preferences, Button) == "false");
+            var access = Off("edge:profile.copilot.pageContentAccess", () => kept && StoredJson(preferences, Access) == "2", button);
             Env.ChromiumUi.SetSynced(BrowserPath("msedge"), "Default", [access]);
-            Assert.Equal($"the browser greys out \"{steps.Steps[^1]}\"", access.Error?.Message);
+            output.WriteLine($"Switch: {access.Error?.Message ?? "set"}. Button: {button.Error?.Message ?? "hidden again"}");
+            Assert.Equal(kept ? null : "the browser did not keep the value", access.Error?.Message);
+            Assert.Null(button.Error);
+            Assert.Equal("2", StoredJson(preferences, Access));
+            Assert.Equal("false", StoredJson(preferences, Button));
         }
         finally
         {

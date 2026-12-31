@@ -30,12 +30,17 @@ internal interface IChromiumUi
 /// <param name="label">The switch's label in English.</param>
 /// <param name="on">The wanted value.</param>
 /// <param name="saved">Whether the browser has saved the wanted value.</param>
-internal sealed class SyncedSwitch(string uri, string label, bool on, Func<bool> saved)
+/// <param name="greyedOutBy">
+/// The switch on the same page that greys out this one while it is off, if it is off now, or null. If the browser greys out this one,
+/// that one is turned on for a moment and then off again, also when this one fails.
+/// </param>
+internal sealed class SyncedSwitch(string uri, string label, bool on, Func<bool> saved, SyncedSwitch? greyedOutBy = null)
 {
     public string Uri { get; } = uri;
     public string Label { get; } = label;
     public bool On { get; } = on;
     public Func<bool> Saved { get; } = saved;
+    public SyncedSwitch? GreyedOutBy { get; } = greyedOutBy;
 
     /// <summary>Why setting it failed, or null if it was set.</summary>
     public UiException? Error { get; set; }

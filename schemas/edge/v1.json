@@ -303,7 +303,7 @@
           "properties": {
             "pageContentAccess": {
               "type": "boolean",
-              "markdownDescription": "Whether Copilot in Edge may read the pages you visit to answer about them. While `showButton` is `false`, Edge greys out the switch for this, so if Edge also syncs its settings, settle may be unable to change it.",
+              "markdownDescription": "Whether Copilot in Edge may read the pages you visit to answer about them. While `showButton` is `false`, Edge greys out the switch for this, so if Edge also syncs its settings, settle may show the button for a moment to change it.",
               "x-settle": {
                 "manual": {
                   "uri": "edge://settings/ai",
@@ -316,12 +316,12 @@
                 },
                 "syncs": true,
                 "sources": [
-                  "Edge 159 in Windows Sandbox, build 26100, signed out: the switch writes browser.underside_chat_consent in the profile's Preferences file, 1 when turned on and 2 when turned off; a new profile has none, which means off. Edited while Edge was closed, 1 showed as on, and 2 and 0 as off. While its Copilot button is hidden, Edge greys out the switch but still shows the stored value",
+                  "Edge 159 in Windows Sandbox, build 26100, signed out: the switch writes browser.underside_chat_consent in the profile's Preferences file, 1 when turned on and 2 when turned off; a new profile has none, which means off. Edited while Edge was closed, 1 showed as on, and 2 and 0 as off. While its Copilot button is hidden, Edge greys out the switch but still shows the stored value. Turning the button on makes the switch available on the open page without a reload, and turning the button off again leaves the switch's new value",
                   "Edge 159 in Windows Sandbox, build 26100, signed in with settings sync on: it syncs. Turned on its page, then edited back while Edge was closed, it was put back in the next launch",
                   "Not observed, from Microsoft's documentation: the EdgeEntraCopilotPageContext and CopilotPageContext policies set it, in profiles signed in with a work or school account"
                 ]
               },
-              "description": "Whether Copilot in Edge may read the pages you visit to answer about them. While `showButton` is `false`, Edge greys out the switch for this, so if Edge also syncs its settings, settle may be unable to change it."
+              "description": "Whether Copilot in Edge may read the pages you visit to answer about them. While `showButton` is `false`, Edge greys out the switch for this, so if Edge also syncs its settings, settle may show the button for a moment to change it."
             },
             "showButton": {
               "type": "boolean",

@@ -130,16 +130,18 @@ internal static class Restorer
                 writes.Add((state, write, current));
         }
 
+        var brief = new List<(StateFile State, Setting Setting)>();
         using (var held = WritePrecondition.HoldAll(writes.Select(w => w.Write.Setting), context, allowed, report))
         {
-            if (held is null)
+            if (held is null || !RecordBrief())
                 writes.Clear();
             Engine.ReportTargets(writes.Select(w => w.Write.Setting), context, report);
             if (held is not null)
                 SettingWrite.AttemptAll([.. writes.Select(w => w.Write)], held, context);
         }
+        Engine.FinishBrief(brief, context, report);
         Engine.ReportRestarts(writes.Select(w => w.Write), context, report);
-        foreach (var (state, write, current) in writes)
+        foreach (var (state, write, current) in writes.Where(w => !context.LeftOn.ContainsKey(w.Write.Setting)))
         {
             var key = write.Setting.QualifiedKey;
             if (write.Error is { } error)
@@ -152,6 +154,18 @@ internal static class Restorer
         }
         foreach (var (state, _) in states)
             store.Save(state, report, $"Cannot update {state.Path}");
+
+        bool RecordBrief()
+        {
+            foreach (var group in writes.GroupBy(w => w.State))
+            {
+                var recorded = Engine.RecordBrief(group.Key, group.Select(w => w.Write), context);
+                brief.AddRange(recorded);
+                if (recorded.Count > 0 && !store.Save(group.Key, report, $"Cannot update {group.Key.Path}, so nothing was changed"))
+                    return false;
+            }
+            return true;
+        }
     }
 
     /// <summary>Resolves a key and finds it in its file type's state, reporting why not when it isn't there.</summary>

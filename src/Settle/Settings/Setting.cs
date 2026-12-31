@@ -68,6 +68,12 @@ internal abstract class Setting
     /// </summary>
     public virtual string? Invalid(SettingEntry entry, IReadOnlyList<SettingEntry> file) => null;
 
+    /// <summary>
+    /// The setting that is off now and that writing this one through the UI may turn on for a moment, because the UI greys this one
+    /// out without it; or null. Whoever writes this one turns it off again, or says in <see cref="SettingContext.LeftOn"/> why not.
+    /// </summary>
+    public virtual Setting? TurnsOnBriefly(SettingContext context) => null;
+
     /// <summary>The batch that writes this setting together with others, or null if it is written on its own.</summary>
     public virtual SettingBatch? Batch => null;
 

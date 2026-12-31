@@ -18,4 +18,7 @@ internal sealed class SettingContext(AppEnvironment env)
 
     /// <summary>The settings whose writes this run need a restart of Windows to finish.</summary>
     public HashSet<Setting> RestartNeeded { get; } = [];
+
+    /// <summary>The settings this run turned on for a moment and could not turn off again, and why.</summary>
+    public Dictionary<Setting, Exception> LeftOn { get; } = [];
 }

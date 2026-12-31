@@ -20,7 +20,22 @@ internal sealed class PageContentAccess() : ProfileNumberSetting(ChromiumBrowser
 
     public override IReadOnlyCollection<Value> AbsenceSatisfies => [BoolValue.False];
 
+    protected override ProfilePreferenceSetting GreyedOutBy => Catalog.All.OfType<CopilotButton>().Single();
+
     /// <summary>Microsoft documents both policies for profiles signed in with a work or school account only; settle counts them in any.</summary>
     public override PolicyReading? ReadPolicy(SettingContext context) =>
-        Browser.ReadBoolPolicy(context, "EdgeEntraCopilotPageContext") ?? Browser.ReadBoolPolicy(context, "CopilotPageContext");
+        Browser.ReadBoolPolicy(context, "EdgeEntraCopilotPageContext") ?? Browser.ReadBoolPolicy(context, "CopilotPageContext") ?? ReadButtonPolicy(context);
+
+    /// <summary>A policy that hides the button freezes this setting while only its switch can change it.</summary>
+    PolicyReading? ReadButtonPolicy(SettingContext context) =>
+        SyncUndoesEdits(context) && GreyedOutBy.ReadPolicy(context) is { } policy && policy.Forces == BoolValue.False
+            ? new PolicyReading(
+                Read(context).Effective, [], $"{policy.Because}, which hides Edge's Copilot button, and Edge greys out this switch without it")
+            : null;
+
+    /// <summary>Restore does not read policies, but it cannot turn a greyed out switch either.</summary>
+    public override string? Unsatisfiable(SettingContext context, Value desired) =>
+        ReadButtonPolicy(context) is { } policy && policy.Forces != desired
+            ? $"a policy keeps {desired} from taking effect ({policy.Because})."
+            : null;
 }

@@ -88,7 +88,7 @@ internal sealed class WindowsChromiumUi(string moreFlags = "") : IChromiumUi
                 try
                 {
                     open(s.Uri);
-                    SetSynced(ui, window, s.Label, s.On, Max(SyncStart - launched.Elapsed, 2 * Pause));
+                    SetSynced(ui, window, s, Max(SyncStart - launched.Elapsed, 2 * Pause));
                 }
                 catch (UiException e)
                 {
@@ -97,7 +97,7 @@ internal sealed class WindowsChromiumUi(string moreFlags = "") : IChromiumUi
             }
         });
         // Read once the browser has closed, because until then the file can still hold the value from before sync started.
-        foreach (var s in switches.Where(s => s.Error is null))
+        foreach (var s in switches.Concat(switches.Select(s => s.GreyedOutBy).OfType<SyncedSwitch>()).Where(s => s.Error is null))
         {
             try
             {
@@ -112,21 +112,22 @@ internal sealed class WindowsChromiumUi(string moreFlags = "") : IChromiumUi
 
     static TimeSpan Max(TimeSpan a, TimeSpan b) => a > b ? a : b;
 
-    /// <summary>Waits on an open page for sync to put its value back, then turns the switch to the wanted value.</summary>
+    /// <summary>
+    /// Waits on an open page for sync to put its value back, then turns the switch to the wanted value. If the browser greys it out,
+    /// the switch that does so is on meanwhile.
+    /// </summary>
     /// <param name="syncStart">How long sync still gets to put its value back.</param>
-    static void SetSynced(UiAutomation ui, IUIAutomationElement window, string label, bool on, TimeSpan syncStart)
+    static void SetSynced(UiAutomation ui, IUIAutomationElement window, SyncedSwitch wanted, TimeSpan syncStart)
     {
-        var wanted = on ? ToggleState.ToggleState_On : ToggleState.ToggleState_Off;
-        IUIAutomationElement? Find() => ui.Find(window, UIA_CONTROLTYPE_ID.UIA_ButtonControlTypeId, b => UiAutomation.Name(b) == label);
-        IUIAutomationTogglePattern? Switch() =>
-            Find() is { } found ? UiAutomation.Pattern<IUIAutomationTogglePattern>(found, UIA_PATTERN_ID.UIA_TogglePatternId) : null;
+        var (label, state) = (wanted.Label, State(wanted.On));
+        IUIAutomationTogglePattern? Switch() => FindSwitch(ui, window, label);
         UiAutomation.WaitUntil(() => Switch() is not null, Short, $"the browser did not show \"{label}\"");
         // The file has the wanted value, so another one comes from sync. A change made before that would be lost. The page can
         // show a switch before it has read its value, so the other one must last.
         Stopwatch? other = null;
         bool PutBack()
         {
-            if (Switch() is not { } s || s.get_CurrentToggleState() == wanted)
+            if (Switch() is not { } s || s.get_CurrentToggleState() == state)
                 other = null;
             else
                 other ??= Stopwatch.StartNew();
@@ -135,10 +136,50 @@ internal sealed class WindowsChromiumUi(string moreFlags = "") : IChromiumUi
         if (!Happens(PutBack, syncStart))
             return;
         // Turning a greyed out switch does nothing.
-        UiAutomation.WaitUntil(() => Find() is { } found && UiAutomation.IsEnabled(found), Short, $"the browser greys out \"{label}\"");
+        bool IsAvailable() => FindButton(ui, window, label) is { } found && UiAutomation.IsEnabled(found);
+        var unavailable = $"the browser greys out \"{label}\"";
+        if (wanted.GreyedOutBy is not { } by || Happens(IsAvailable, Pause))
+        {
+            UiAutomation.WaitUntil(IsAvailable, Short, unavailable);
+            Turn(ui, window, label, wanted.On);
+            return;
+        }
+        try
+        {
+            Turn(ui, window, by.Label, true);
+            UiAutomation.WaitUntil(IsAvailable, Short, unavailable);
+            Turn(ui, window, label, wanted.On);
+        }
+        finally
+        {
+            try
+            {
+                Turn(ui, window, by.Label, false);
+            }
+            catch (Exception e) when (e is UiException || UiAutomation.IsUiError(e))
+            {
+                by.Error = e as UiException ?? new UiException($"UI Automation failed ({e.Message})");
+            }
+        }
+    }
+
+    static ToggleState State(bool on) => on ? ToggleState.ToggleState_On : ToggleState.ToggleState_Off;
+
+    static IUIAutomationElement? FindButton(UiAutomation ui, IUIAutomationElement window, string label) =>
+        ui.Find(window, UIA_CONTROLTYPE_ID.UIA_ButtonControlTypeId, b => UiAutomation.Name(b) == label);
+
+    static IUIAutomationTogglePattern? FindSwitch(UiAutomation ui, IUIAutomationElement window, string label) =>
+        FindButton(ui, window, label) is { } found
+            ? UiAutomation.Pattern<IUIAutomationTogglePattern>(found, UIA_PATTERN_ID.UIA_TogglePatternId)
+            : null;
+
+    /// <summary>Turns an available switch on the open page.</summary>
+    static void Turn(UiAutomation ui, IUIAutomationElement window, string label, bool on)
+    {
+        bool IsTurned() => FindSwitch(ui, window, label) is { } s && s.get_CurrentToggleState() == State(on);
         UiAutomation.RepeatUntil(
-            () => Switch() is { } s && s.get_CurrentToggleState() == wanted,
-            () => Switch() is { } s && Do(s.Toggle),
+            IsTurned,
+            () => FindSwitch(ui, window, label) is { } s && Do(s.Toggle),
             Pause,
             Short,
             $"\"{label}\" did not change");
@@ -154,7 +195,7 @@ internal sealed class WindowsChromiumUi(string moreFlags = "") : IChromiumUi
                 Short,
                 "the browser did not accept the confirmation");
         }
-        UiAutomation.WaitUntil(() => Switch() is { } s && s.get_CurrentToggleState() == wanted, Short, $"\"{label}\" did not stay changed");
+        UiAutomation.WaitUntil(IsTurned, Short, $"\"{label}\" did not stay changed");
     }
 
     /// <summary>Whether a condition comes to hold within a time.</summary>

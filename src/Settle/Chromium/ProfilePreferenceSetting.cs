@@ -44,6 +44,12 @@ internal abstract class ProfilePreferenceSetting(ChromiumBrowser browser) : Sett
     /// </summary>
     protected virtual bool HasSettingsSwitch => true;
 
+    /// <summary>
+    /// The boolean whose switch, on the same page, greys out this setting's while it is off, or null. It must not sync, so that settle
+    /// can always put it back in the file.
+    /// </summary>
+    protected virtual ProfilePreferenceSetting? GreyedOutBy => null;
+
     /// <summary>The value that applies when the preference is not stored.</summary>
     protected abstract Value Missing { get; }
 
@@ -101,8 +107,45 @@ internal abstract class ProfilePreferenceSetting(ChromiumBrowser browser) : Sett
             throw new InvalidOperationException($"{QualifiedKey} has no switch to set {stored} with.");
         var (path, steps) = (Browser.PreferencesPath(context), ManualSteps.For(this, stored));
         Browser.WhileClosed(context, () => Edit(path, stored, context));
-        return new(steps.Uri!, steps.Steps[^1], on.On, saved: () => ChromiumBrowser.HasSaved(() => Read(path, context).Stored == stored));
+        return new(
+            steps.Uri!,
+            steps.Steps[^1],
+            on.On,
+            saved: () => HasSaved(path, stored, context),
+            TurnsOnBriefly(context) is ProfilePreferenceSetting by ? by.OffAgain(path, context) : null);
     }
+
+    /// <summary>Null also when a policy controls that setting, because settle never works around one.</summary>
+    public sealed override Setting? TurnsOnBriefly(SettingContext context) =>
+        GreyedOutBy is { } by && ChromiumBrowser.HasSaved(() => by.Read(context).Stored == BoolValue.False && by.ReadPolicy(context) is null) ? by : null;
+
+    /// <summary>The switch of a setting that is off, for turning it on for a moment.</summary>
+    SyncedSwitch OffAgain(string path, SettingContext context)
+    {
+        var steps = ManualSteps.For(this, BoolValue.False);
+        return new(steps.Uri!, steps.Steps[^1], on: false, saved: () => HasSaved(path, BoolValue.False, context));
+    }
+
+    /// <summary>
+    /// Makes sure that the setting that was on for a moment is off again. If its switch failed, settle turns it off in the file,
+    /// which lasts, because it does not sync.
+    /// </summary>
+    /// <param name="turned">This setting's switch, after the browser has closed.</param>
+    internal void EnsureOffAgain(SettingContext context, SyncedSwitch turned)
+    {
+        if (turned.GreyedOutBy is not { } off || (off.Error is null && off.Saved()))
+            return;
+        try
+        {
+            Browser.WhileClosed(context, () => GreyedOutBy!.Edit(Browser.PreferencesPath(context), BoolValue.False, context));
+        }
+        catch (Exception e) when (e is ByHandException || Engine.IsStorageError(e))
+        {
+            context.LeftOn[GreyedOutBy!] = e;
+        }
+    }
+
+    bool HasSaved(string path, Value? stored, SettingContext context) => ChromiumBrowser.HasSaved(() => Read(path, context).Stored == stored);
 
     void Edit(string path, Value? stored, SettingContext context)
     {
@@ -173,6 +216,11 @@ internal sealed class SyncedSwitchBatch(ChromiumBrowser browser) : SettingBatch
             foreach (var (write, _) in switches)
                 write.Fail(e);
             return;
+        }
+        finally
+        {
+            foreach (var (write, s) in switches)
+                ((ProfilePreferenceSetting)write.Setting).EnsureOffAgain(context, s);
         }
         foreach (var (write, s) in switches)
         {

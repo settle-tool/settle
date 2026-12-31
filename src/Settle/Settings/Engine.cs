@@ -111,17 +111,50 @@ internal static class Engine
         using var held = WritePrecondition.HoldAll(writes.Select(w => w.Setting), context, allowed, report);
         if (held is null)
             return;
-        if (!Record(unsatisfied, store, report))
+        if (Record(unsatisfied, writes, context, store, report) is not { } brief)
             return;
         ReportTargets(writes.Select(w => w.Setting), context, report);
         SettingWrite.AttemptAll(writes, held, context);
-        foreach (var (assessment, write) in unsatisfied.Zip(writes))
+        foreach (var (assessment, write) in unsatisfied.Zip(writes).Where(p => !context.LeftOn.ContainsKey(p.Second.Setting)))
         {
             report.Add(write.Error is { } error
                 ? WriteFailure(write, error, "write")
                 : new Finding(FindingKind.Changed, $"{assessment.Effective} -> {write.Stored}", write.Setting.QualifiedKey));
         }
         ReportRestarts(writes, context, report);
+        FinishBrief(brief, context, report);
+        foreach (var state in brief.Select(b => b.State).Distinct())
+            store.Save(state, report, $"Cannot update {state.Path}");
+    }
+
+    /// <summary>
+    /// Records the settings that the writes may turn on for a moment, so that restore can turn them off if this run is stopped
+    /// meanwhile. A key already tracked keeps its entry: it leads back to the value from before settle.
+    /// </summary>
+    /// <param name="state">The state file of the settings that are written. What they turn on is in the same one.</param>
+    /// <returns>What was recorded, for <see cref="FinishBrief"/>.</returns>
+    internal static List<(StateFile State, Setting Setting)> RecordBrief(StateFile state, IEnumerable<SettingWrite> writes, SettingContext context)
+    {
+        var brief = writes.Where(w => w.Path == WritePath.Uia).Select(w => w.Setting.TurnsOnBriefly(context)).OfType<Setting>()
+            .Distinct().Where(s => !state.Applied.ContainsKey(s)).ToList();
+        foreach (var setting in brief)
+            state.Record(setting, BoolValue.False, BoolValue.True);
+        return [.. brief.Select(s => (state, s))];
+    }
+
+    /// <summary>Stops tracking what was on for a moment and is off again, and reports what is still on.</summary>
+    internal static void FinishBrief(IEnumerable<(StateFile State, Setting Setting)> brief, SettingContext context, Report report)
+    {
+        foreach (var (state, setting) in brief.Where(b => !context.LeftOn.ContainsKey(b.Setting)))
+            state.Drop(setting);
+        foreach (var (setting, error) in context.LeftOn)
+        {
+            report.Add(new Finding(
+                FindingKind.ActionNeeded,
+                $"settle turned this on for a moment to change another setting, and could not turn it off again ({error.Message}). "
+                + $"Do it by hand{In(setting.DescribeTarget(context))}: {ManualSteps.For(setting, BoolValue.False)}.",
+                setting.QualifiedKey));
+        }
     }
 
     /// <summary>Says which successful writes need a restart of Windows to finish.</summary>
@@ -153,18 +186,22 @@ internal static class Engine
     /// Records each write before it happens. A first write that then fails or never happens leaves the setting at its
     /// original, which restore drops silently; a later one leaves a value restore reports as a conflict.
     /// </summary>
-    static bool Record(List<Assessment> writes, StateStore store, Report report)
+    /// <returns>What the writes may turn on for a moment, or null if recording failed.</returns>
+    static List<(StateFile State, Setting Setting)>? Record(
+        List<Assessment> unsatisfied, List<SettingWrite> writes, SettingContext context, StateStore store, Report report)
     {
-        foreach (var group in writes.GroupBy(a => a.Target))
+        var brief = new List<(StateFile, Setting)>();
+        foreach (var group in unsatisfied.Zip(writes).GroupBy(p => p.First.Target))
         {
             if (store.Load(group.Key, report) is not { } state)
-                return false;
-            foreach (var assessment in group)
+                return null;
+            foreach (var (assessment, _) in group)
                 state.Record(assessment.Entry.Setting, assessment.Reading.Stored, assessment.Entry.Desired);
+            brief.AddRange(RecordBrief(state, group.Select(p => p.Second), context));
             if (!store.Save(state, report, $"Cannot record original values in {state.Path}, so nothing was changed"))
-                return false;
+                return null;
         }
-        return true;
+        return brief;
     }
 
     /// <summary>

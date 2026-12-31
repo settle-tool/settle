@@ -36,10 +36,19 @@ internal sealed class FakeChromiumUi : IChromiumUi
                 s.Error = new UiException("Edge did not show the switch");
                 continue;
             }
-            Switches.Add($"{program} [{profile}] {s.Uri} {s.Label} {(s.On ? "on" : "off")}");
-            OnSetSynced(s.Label, s.On);
+            if (s.GreyedOutBy is { } by)
+                Set(by, true);
+            Set(s, s.On);
+            if (s.GreyedOutBy is { } again)
+                Set(again, false);
+
+            void Set(SyncedSwitch which, bool on)
+            {
+                Switches.Add($"{program} [{profile}] {which.Uri} {which.Label} {(on ? "on" : "off")}");
+                OnSetSynced(which.Label, on);
+            }
         }
-        foreach (var s in switches.Where(s => s.Error is null && !s.Saved()))
+        foreach (var s in switches.Concat(switches.Select(s => s.GreyedOutBy).OfType<SyncedSwitch>()).Where(s => s.Error is null && !s.Saved()))
             s.Error = new UiException("Edge did not keep the value");
     }
 
