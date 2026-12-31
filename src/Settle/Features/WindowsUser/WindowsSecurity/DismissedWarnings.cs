@@ -6,7 +6,7 @@ namespace Settle.Features.WindowsUser;
 
 /// <summary>
 /// Whether Windows Security shows a warning while its cause lasts. Dismiss stores a 0 named after the warning, and Windows
-/// Security shows the warning again once that is gone. It keeps the machine-wide warnings elsewhere, in memory.
+/// Security shows the warning again once that is gone. A <see cref="MachineWarning"/> works differently.
 /// </summary>
 internal static class DismissedWarnings
 {

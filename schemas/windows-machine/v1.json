@@ -948,6 +948,95 @@
           },
           "type": "object",
           "additionalProperties": false
+        },
+        "warnings": {
+          "markdownDescription": "Warnings in the Windows Security app that you can dismiss for every account. `false` means dismissed. Dismissing a warning changes nothing about the protection it is about.\n\nsettle checks these but cannot dismiss them, so it lists the steps. Windows Security offers Dismiss only while it shows the warning, and shows one warning under a heading at a time, so dismissing one can reveal the next. Windows stores a dismissal only when it shuts down, so settle notices it after a restart.",
+          "x-settle": {
+            "sources": [
+              "A PC on build 26300, not a clean install: a dismissal is a REG_DWORD of 0, named after the warning, under HKLM\\SOFTWARE\\Microsoft\\Windows Security Health\\State, absent before. Windows keeps dismissals in memory and writes them only when it shuts down",
+              "Same PC: values that another program deleted came back at the next shutdown, without their warnings showing in between. Writing the one for \"Check apps and files\" hid nothing, and the value was gone after a restart. The other two were not tried in that direction",
+              "Same PC, as recalled rather than recorded: the first Dismiss asked for an administrator's consent, which settle cannot give",
+              "Same PC, through UI Automation: every Dismiss has the AutomationId HyperlinkWrapButton, which links around it share",
+              "Not observed: whether a policy controls dismissals. Windows Sandbox has no Windows Security app"
+            ]
+          },
+          "properties": {
+            "appsAndFilesSmartScreen": {
+              "type": "boolean",
+              "markdownDescription": "Whether Windows Security warns you while \"Check apps and files\", which is Microsoft Defender SmartScreen for apps and files, is off.",
+              "x-settle": {
+                "manual": {
+                  "false": {
+                    "uri": "windowsdefender://appbrowser",
+                    "steps": [
+                      "Windows Security",
+                      "App & browser control",
+                      "Reputation-based protection",
+                      "Dismiss",
+                      "Restart Windows, which stores the dismissal only then"
+                    ]
+                  },
+                  "true": {
+                    "uri": "windowsdefender://smartscreenpua",
+                    "steps": [
+                      "Windows Security",
+                      "App & browser control",
+                      "Reputation-based protection settings",
+                      "Check apps and files",
+                      "Turn it on and off again",
+                      "Restart Windows, which forgets the dismissal only then"
+                    ]
+                  }
+                },
+                "sources": [
+                  "Same PC: the value is AppAndBrowser_AppRepSmartScreenOff. Turning \"Check apps and files\" on and off again brought its warning back, while the registry still held the dismissal"
+                ]
+              },
+              "description": "Whether Windows Security warns you while \"Check apps and files\", which is Microsoft Defender SmartScreen for apps and files, is off."
+            },
+            "automaticSampleSubmission": {
+              "type": "boolean",
+              "markdownDescription": "Whether Windows Security warns you while automatic sample submission is off. Once the warning is dismissed, no way to bring it back is known.",
+              "x-settle": {
+                "manual": {
+                  "uri": "windowsdefender://threat",
+                  "steps": [
+                    "Windows Security",
+                    "Virus & threat protection",
+                    "Virus & threat protection settings",
+                    "Dismiss",
+                    "Restart Windows, which stores the dismissal only then"
+                  ]
+                },
+                "sources": [
+                  "Same PC: the value is Defender_AutoSampleSubmissionDisabled"
+                ]
+              },
+              "description": "Whether Windows Security warns you while automatic sample submission is off. Once the warning is dismissed, no way to bring it back is known."
+            },
+            "cloudDeliveredProtection": {
+              "type": "boolean",
+              "markdownDescription": "Whether Windows Security warns you while cloud-delivered protection is off. Once the warning is dismissed, no way to bring it back is known.",
+              "x-settle": {
+                "manual": {
+                  "uri": "windowsdefender://threat",
+                  "steps": [
+                    "Windows Security",
+                    "Virus & threat protection",
+                    "Virus & threat protection settings",
+                    "Dismiss",
+                    "Restart Windows, which stores the dismissal only then"
+                  ]
+                },
+                "sources": [
+                  "Same PC: the value is Defender_CloudProtectionDisabled"
+                ]
+              },
+              "description": "Whether Windows Security warns you while cloud-delivered protection is off. Once the warning is dismissed, no way to bring it back is known."
+            }
+          },
+          "type": "object",
+          "additionalProperties": false
         }
       },
       "markdownDescription": "Settings of the Windows Security app that apply to every account.",

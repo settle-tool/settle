@@ -23,7 +23,8 @@
     "cloudDeliveredProtection": false,
     "automaticSampleSubmission": false,
     "informationalNotifications": false,
-    "smartScreen": { "appsAndFiles": false }
+    "smartScreen": { "appsAndFiles": false },
+    "warnings": { "cloudDeliveredProtection": false, "automaticSampleSubmission": false, "appsAndFilesSmartScreen": false }
   },
   "diagnosticData": { "optional": false },
   "locationServices": false,

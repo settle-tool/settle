@@ -9,7 +9,8 @@
     "lockScreen": false,
     "share": false,
     "settingsNotifications": false,
-    "mobileDevices": false
+    "mobileDevices": false,
+    "windowsSecurity": false
   },
   "notifications": {
     "onLockScreen": false,

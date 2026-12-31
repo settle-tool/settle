@@ -417,6 +417,39 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         Assert.Equal(stock, registry.Read(LocationServicesTests.Consent));
     }
 
+    /// <summary>
+    /// settle reads the dismissals that Windows keeps for the whole PC, and leaves them alone. Windows Sandbox has no Windows
+    /// Security app to dismiss a warning in, so the test stores what the app stored on a PC.
+    /// </summary>
+    [DisposableFact]
+    public void Dismissed_machine_wide_warnings()
+    {
+        RefuseUnlessDisposable();
+        Assert.All(DismissedWarningTests.Locations(Session.UserSid()), warning =>
+        {
+            var (key, location) = warning;
+            string File(bool value) => WriteFile(DismissedWarningTests.Setting(key, value), DismissedWarningTests.FileType(key));
+            var stock = registry.Read(location);
+            Assert.Null(stock);
+            try
+            {
+                Assert.Equal(ExitCodes.Success, Run("check", File(true)));
+                Assert.Equal(ExitCodes.Incomplete, Run("apply", File(false)));
+                Assert.Contains("so do it by hand", lastStderr, StringComparison.Ordinal);
+                Assert.Null(registry.Read(location));
+
+                registry.Write(location, new DwordData(0));
+                Assert.Equal(ExitCodes.Success, Run("check", File(false)));
+                Assert.Equal(ExitCodes.Incomplete, Run("apply", File(true)));
+                Assert.Equal(new DwordData(0), registry.Read(location));
+            }
+            finally
+            {
+                registry.Delete(location);
+            }
+        });
+    }
+
     /// <summary>Windows Sandbox lacks the Xbox app. A stand-in makes settle write, though Settings keeps its switch greyed out.</summary>
     [DisposableFact]
     public void Xbox_mode()

@@ -1,0 +1,26 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "windows-user",
+  "properties": {
+    "ads": {
+      "properties": {
+        "windowsSecurity": {
+          "type": "boolean",
+          "markdownDescription": "Whether the Windows Security app asks you to set up OneDrive, under \"Ransomware protection\". `false` means dismissed.\n\nsettle checks this but cannot dismiss it, so it lists the steps. Windows Security offers Dismiss only while it asks. Windows stores the dismissal only when it shuts down, so settle notices it after a restart. Once it is dismissed, no way to bring it back is known.",
+          "x-settle": {
+            "manual": {
+              "uri": "windowsdefender://threat",
+              "steps": ["Windows Security", "Virus & threat protection", "Ransomware protection", "Dismiss", "Restart Windows, which stores the dismissal only then"]
+            },
+            "sources": [
+              "A PC on build 26300, not a clean install: the dismissal is a REG_DWORD of 0 under HKLM\\SOFTWARE\\Microsoft\\Windows Security Health\\State\\Dynamic, one for each account, named <SID>!DataProtection_CloudBackupProviderSetupRequired!{00000000-0000-0000-0000-000000000000}. It was absent before. Windows keeps it in memory and writes it only when it shuts down, over what other programs write",
+              "Same PC: a value of the same name was under State\\Persist, but not under State\\Dynamic, while Windows Security was asking the account to set up OneDrive, so settle ignores Persist",
+              "Same PC, as recalled rather than recorded: the first Dismiss in Windows Security asked for an administrator's consent, which settle cannot give",
+              "Not observed: whether a policy controls the dismissal, and what a PC with OneDrive set up shows. Windows Sandbox has no Windows Security app"
+            ]
+          }
+        }
+      }
+    }
+  }
+}
