@@ -100,3 +100,38 @@ jobs:
           subject-path: signed/*.exe
       # Creates the tag, on the commit that was built.
       - run: gh release edit $env:TAG --draft=false --target $env:GITHUB_SHA
+
+  # After the release, so editors never offer a key that no released settle accepts. Only this job can read the deploy key.
+  schemas:
+    needs: [version, publish]
+    runs-on: ubuntu-latest
+    environment: schemas
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          path: source
+      - uses: actions/checkout@v7
+        with:
+          repository: settle-tool/settle-tool.github.io
+          ssh-key: ${{ secrets.SCHEMAS_DEPLOY_KEY }}
+          path: site
+      # Copies over what is there and removes nothing, so a version stays published after its successor exists.
+      - name: Publish the schemas
+        run: |
+          mkdir -p site/schemas
+          cp -r source/schemas/. site/schemas/
+          cd site
+          git add schemas
+          if git diff --cached --quiet; then
+            echo "The schemas have not changed since the last release."
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Publish the schemas of settle ${TAG#v}."
+          git push
+        env:
+          TAG: ${{ needs.version.outputs.tag }}
