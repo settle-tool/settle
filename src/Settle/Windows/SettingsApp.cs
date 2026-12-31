@@ -21,4 +21,4 @@ internal interface ISettingsApp
 }
 
 /// <summary>A change could not be made through the UI. The message says why, as a clause, for example "Settings did not open".</summary>
-internal sealed class UiException(string message) : Settle.Settings.ByHandException(message);
+internal class UiException(string message) : Settle.Settings.ByHandException(message);

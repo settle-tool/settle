@@ -66,6 +66,66 @@ public class AddressBarTests
             "the browser did not open the page",
             Assert.Throws<UiException>(() => Open(type: () => { }, isOffered: () => true, choose: () => true, isOpen: () => false)).Message);
 
+    /// <summary>Only another launch helps then, so it is told apart from other errors.</summary>
+    [Fact]
+    public void A_page_that_is_never_offered_is_an_error_of_this_launch() =>
+        Assert.Equal(
+            "the browser did not offer to open the page",
+            Assert.Throws<BrowserLaunchException>(
+                () => Open(type: () => { }, isOffered: () => false, choose: () => false, isOpen: () => false)).Message);
+
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(1, 2)]
+    public void A_launch_whose_address_bar_does_not_work_is_followed_by_another(int bad, int launches)
+    {
+        var steps = new List<string>();
+        WindowsChromiumUi.LaunchUpToTwice(
+            use: () =>
+            {
+                steps.Add("use");
+                if (steps.Count(s => s == "use") <= bad)
+                    throw new BrowserLaunchException("bad");
+            },
+            close: () =>
+            {
+                steps.Add("close");
+                return true;
+            });
+        Assert.Equal(Enumerable.Repeat<string[]>(["use", "close"], launches).SelectMany(s => s), steps);
+    }
+
+    [Fact]
+    public void A_second_bad_launch_is_an_error()
+    {
+        var launches = 0;
+        Assert.Equal("bad 2", Assert.Throws<BrowserLaunchException>(() => WindowsChromiumUi.LaunchUpToTwice(
+            use: () => throw new BrowserLaunchException($"bad {++launches}"),
+            close: () => true)).Message);
+    }
+
+    /// <summary>A browser that is still open would take the second launch as a request for another window, and ignore its flags.</summary>
+    [Fact]
+    public void A_browser_that_stays_open_is_not_launched_again()
+    {
+        var launches = 0;
+        Assert.Throws<BrowserLaunchException>(() => WindowsChromiumUi.LaunchUpToTwice(
+            use: () => throw new BrowserLaunchException($"bad {++launches}"),
+            close: () => false));
+        Assert.Equal(1, launches);
+    }
+
+    /// <summary>By then settle may have changed something, so only a launch that did not get that far is repeated.</summary>
+    [Fact]
+    public void Another_error_does_not_launch_the_browser_again()
+    {
+        var (launches, closes) = (0, 0);
+        Assert.Throws<UiException>(() => WindowsChromiumUi.LaunchUpToTwice(
+            use: () => throw new UiException($"failed {++launches}"),
+            close: () => ++closes > 0));
+        Assert.Equal((1, 1), (launches, closes));
+    }
+
     static void Open(Action type, Func<bool> isOffered, Func<bool> choose, Func<bool> isOpen) =>
         WindowsChromiumUi.OpenPage(type, isOffered, choose, isOpen, TimeSpan.FromMilliseconds(50), TimeSpan.FromMilliseconds(500));
 }

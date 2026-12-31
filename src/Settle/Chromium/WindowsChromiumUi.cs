@@ -53,7 +53,7 @@ internal sealed class WindowsChromiumUi(string moreFlags = "") : IChromiumUi
     static readonly TimeSpan SyncStart = TimeSpan.FromSeconds(60);
 
     public void RemoveExtension(string program, string profile, string uri, string automationId, Func<bool> removed) =>
-        InBrowser(program, profile, InEnglish, (ui, window, open) =>
+        InBrowser(program, profile, InEnglish, (ui, window, open, _) =>
         {
             open(uri);
             var name = UiAutomation.WaitFor(
@@ -80,8 +80,7 @@ internal sealed class WindowsChromiumUi(string moreFlags = "") : IChromiumUi
     {
         // Sync starts once per launch, so it puts back each switch's value within the same time of the launch. A value it put back
         // while settle was on another page shows at once.
-        var launched = Stopwatch.StartNew();
-        InBrowser(program, profile, InEnglish, (ui, window, open) =>
+        InBrowser(program, profile, InEnglish, (ui, window, open, launched) =>
         {
             foreach (var s in switches)
             {
@@ -223,26 +222,34 @@ internal sealed class WindowsChromiumUi(string moreFlags = "") : IChromiumUi
             ? first
             : null;
 
-    /// <summary>Opens the closed browser, takes steps in its window, which can open pages there, and closes the browser.</summary>
+    /// <summary>
+    /// Opens the closed browser, takes steps in its window, which can open pages there, and closes the browser. If its address bar
+    /// does not work, it does so once more.
+    /// </summary>
     /// <param name="flags">Additional flags for the browser's command line.</param>
-    void InBrowser(string program, string profile, string flags, Action<UiAutomation, IUIAutomationElement, Action<string>> steps) => UiAutomation.Run(() =>
+    /// <param name="steps">Gets the window, what opens a page in it, and the time since the launch.</param>
+    void InBrowser(
+        string program, string profile, string flags, Action<UiAutomation, IUIAutomationElement, Action<string>, Stopwatch> steps) => UiAutomation.Run(() =>
     {
         var ui = new UiAutomation();
         var openBefore = ui.WindowHandles(WindowClass);
         List<IUIAutomationElement> Opened() => [.. ui.Windows(WindowClass).Where(w => !openBefore.Contains(UiAutomation.Handle(w)) && IsOf(program, w))];
 
-        ShellProcess.Start(program, $"--profile-directory=\"{profile}\" {NoQuestions} {flags} {moreFlags} {StartPage}");
-        try
+        LaunchUpToTwice(Use, () => Close(Opened));
+
+        void Use()
         {
+            ShellProcess.Start(program, $"--profile-directory=\"{profile}\" {NoQuestions} {flags} {moreFlags} {StartPage}");
+            var launched = Stopwatch.StartNew();
             // The browser cannot open its own pages from its command line, so this goes through the address bar.
-            var (window, address) = UiAutomation.WaitFor(
+            var (window, address) = OrBadLaunch(() => UiAutomation.WaitFor(
                 () => Opened()
                     .Select(w => (Window: w, Address: AddressBar(ui, w)))
                     .Where(o => o.Address is not null && UiAutomation.HasValue(o.Address, StartPage))
                     .Select(o => Tuple.Create(o.Window, o.Address!))
                     .FirstOrDefault(),
                 Long,
-                "the browser did not open");
+                "the browser did not open"));
             // The start page can clear the address as it finishes loading.
             // Among the suggestions for an address, one searches the web for it, and a page in history whose address starts with
             // it can come first. Only the one named for the address opens it.
@@ -262,13 +269,41 @@ internal sealed class WindowsChromiumUi(string moreFlags = "") : IChromiumUi
                     Short);
             }
 
-            steps(ui, window, Open);
-        }
-        finally
-        {
-            Close(Opened);
+            steps(ui, window, Open, launched);
         }
     });
+
+    /// <summary>
+    /// Launches the browser and uses it, and closes it whatever happens. If its address bar does not work, settle has changed
+    /// nothing yet, so it launches the browser once more. In rare launches on CI, Chrome's web toolbar took an address but never
+    /// offered a suggestion. Typing again, finding the bar again, and focusing it did not help, and the next launch worked.
+    /// </summary>
+    /// <param name="close">Returns whether the browser has exited. One that is still open would ignore the second launch's flags.</param>
+    internal static void LaunchUpToTwice(Action use, Func<bool> close)
+    {
+        for (var launch = 1; ; launch++)
+        {
+            var closed = false;
+            try
+            {
+                try
+                {
+                    use();
+                }
+                finally
+                {
+                    closed = close();
+                }
+                return;
+            }
+            catch (BrowserLaunchException)
+            {
+                // Not a filter on the catch, because that would run before the browser is closed.
+                if (launch == 2 || !closed)
+                    throw;
+            }
+        }
+    }
 
     /// <summary>
     /// Types an address and chooses its suggestion. The suggestions can close without opening the page, and then only typing the
@@ -288,12 +323,14 @@ internal sealed class WindowsChromiumUi(string moreFlags = "") : IChromiumUi
 
         void TryOnce()
         {
-            UiAutomation.RepeatUntil(isOffered, () => Do(type), between, timeout, "the browser did not offer to open the page");
+            OrBadLaunch(() => Do(() => UiAutomation.RepeatUntil(
+                isOffered, () => Do(type), between, timeout, "the browser did not offer to open the page")));
             UiAutomation.RepeatUntil(isOpen, choose, between, timeout, "the browser did not open the page");
         }
     }
 
-    static IUIAutomationElement? AddressBar(UiAutomation ui, IUIAutomationElement window) =>
+    /// <summary>The address bar of a browser's window, in either toolbar, or null.</summary>
+    internal static IUIAutomationElement? AddressBar(UiAutomation ui, IUIAutomationElement window) =>
         ui.FindByClass(window, AddressBarClass)
         ?? (ui.FindByClass(window, WebToolbarClass) is { } toolbar
             ? ui.Find(toolbar, UIA_CONTROLTYPE_ID.UIA_EditControlTypeId, WebToolbarAddressBar)
@@ -324,13 +361,14 @@ internal sealed class WindowsChromiumUi(string moreFlags = "") : IChromiumUi
     /// Closes the browser and waits until it has exited, so that another run of settle finds it closed. If it restored
     /// several windows from last time, they stay open: closed one by one, all but the last would be forgotten.
     /// </summary>
-    static void Close(Func<List<IUIAutomationElement>> opened)
+    /// <returns>Whether it has exited.</returns>
+    static bool Close(Func<List<IUIAutomationElement>> opened)
     {
         try
         {
             var windows = UiAutomation.WaitFor(() => opened() is { Count: > 0 } found ? found : null, Pause, "the browser has no window");
             if (windows is not [var window])
-                return;
+                return false;
             using var browser = UiAutomation.ProcessOf(window);
             UiAutomation.RepeatUntil(
                 () => browser.HasExited,
@@ -338,10 +376,25 @@ internal sealed class WindowsChromiumUi(string moreFlags = "") : IChromiumUi
                 Pause,
                 Long,
                 "the browser did not close");
+            return true;
         }
         catch (Exception e) when (e is UiException or ArgumentException || UiAutomation.IsUiError(e))
         {
             // It is closed already, or stays open. Whether the change was made is known by now.
+            return false;
+        }
+    }
+
+    /// <summary>Makes a step's failure one that another launch may not have.</summary>
+    static T OrBadLaunch<T>(Func<T> step)
+    {
+        try
+        {
+            return step();
+        }
+        catch (UiException e)
+        {
+            throw new BrowserLaunchException(e.Message);
         }
     }
 
@@ -364,3 +417,6 @@ internal sealed class WindowsChromiumUi(string moreFlags = "") : IChromiumUi
         }
     }
 }
+
+/// <summary>This launch of the browser has no working address bar, which another launch may have.</summary>
+internal sealed class BrowserLaunchException(string message) : UiException(message);

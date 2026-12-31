@@ -78,10 +78,13 @@ internal sealed class UiAutomation
     public static bool IsEnabled(IUIAutomationElement element) => element.get_CurrentIsEnabled();
 
     /// <summary>Whether an input field holds a text, or a page an address. Not every page has one while it loads.</summary>
-    public static bool HasValue(IUIAutomationElement element, string value)
+    public static bool HasValue(IUIAutomationElement element, string value) => Value(element) == value;
+
+    /// <summary>The text in an input field, or a page's address, or null if it has none.</summary>
+    public static string? Value(IUIAutomationElement element)
     {
         element.GetCurrentPatternAs(UIA_PATTERN_ID.UIA_ValuePatternId, out IUIAutomationValuePattern? pattern);
-        return pattern is not null && Text(pattern.get_CurrentValue()) == value;
+        return pattern is null ? null : Text(pattern.get_CurrentValue());
     }
 
     public static unsafe void SetValue(IUIAutomationElement element, string value)

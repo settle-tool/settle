@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.Versioning;
+using Settle.Chromium;
 using Settle.Windows;
 using Windows.Win32;
 using Windows.Win32.Foundation;
@@ -8,9 +9,10 @@ using Windows.Win32.UI.Accessibility;
 namespace Settle.Tests;
 
 /// <summary>
-/// Writes to a test's output what comes and goes on the screen while settle works in Explorer: windows, the one in front, what is
-/// selected in Explorer, and the commands in a classic menu. settle closes its window before it reports that a step failed, so only
-/// a record made meanwhile can tell why. It also logs when nothing fails, to compare with. It runs beside settle and only looks.
+/// Writes to a test's output what comes and goes on the screen while settle works in Explorer or a browser: windows, the one in
+/// front, what is selected in Explorer, the commands in a classic menu, and Chrome's address bar and its suggestions. settle closes
+/// its window before it reports that a step failed, so only a record made meanwhile can tell why. It also logs when nothing fails,
+/// to compare with. It runs beside settle and only looks.
 /// </summary>
 [SupportedOSPlatform("windows10.0.22000")]
 internal sealed class WindowLog : IDisposable
@@ -63,7 +65,7 @@ internal sealed class WindowLog : IDisposable
             window = PInvoke.FindWindowEx(HWND.Null, window, null, null))
         {
             if (PInvoke.IsWindowVisible(window))
-                seen.Add($"window: {Describe(window)}{Commands(window)}");
+                seen.Add($"window: {Describe(window)}{Commands(window)}{Address(window)}");
         }
         seen.UnionWith(Try(Selected, []));
         return seen;
@@ -94,6 +96,25 @@ internal sealed class WindowLog : IDisposable
                 menus[window] = commands;
         }
         return $", with {(commands == "" ? "no commands yet" : commands)}";
+    }
+
+    /// <summary>What the address bar of a window of Chrome holds, and the names of the suggestions below it.</summary>
+    static string Address(HWND window)
+    {
+        if (!Describe(window).Contains(" of chrome, ", StringComparison.Ordinal))
+            return "";
+        return Try(
+            () =>
+            {
+                var ui = new UiAutomation();
+                var browser = ui.Window(window);
+                if (WindowsChromiumUi.AddressBar(ui, browser) is not { } bar)
+                    return ", with no address bar";
+                var address = UiAutomation.Value(bar);
+                var suggestions = ui.FindAll(browser, UIA_CONTROLTYPE_ID.UIA_ListItemControlTypeId).Select(UiAutomation.Name);
+                return $", with address bar \"{address}\", offering {string.Join(" | ", suggestions.DefaultIfEmpty("nothing"))}";
+            },
+            ", which does not answer");
     }
 
     /// <summary>What is selected in each Explorer window, through the shell's scripting objects.</summary>

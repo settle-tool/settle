@@ -2204,6 +2204,7 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
     /// </summary>
     [DisposableFact]
     [Trait("Browser", "Chrome")]
+    [SupportedOSPlatform("windows10.0.22000")]
     public void Chrome_googleDocsOffline()
     {
         RefuseUnlessDisposable();
@@ -2236,7 +2237,8 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         // Chrome is set to German, because settle opens it in English to choose among the address bar's suggestions.
         var localState = Path.Combine(userData, "Local State");
         File.WriteAllText(localState, JsonText.Set(File.ReadAllText(localState), ["intl"], "{\"app_locale\":\"de\"}"));
-        Assert.Equal(ExitCodes.Success, Run("apply", "--allow-uia", Asking(false)));
+        using (new WindowLog(output))
+            Assert.Equal(ExitCodes.Success, Run("apply", "--allow-uia", Asking(false)));
         Assert.Equal(ExitCodes.Success, Run("check", Asking(false)));
         Assert.True(File.Exists(state));
         using (var closed = Env.HoldFile(Path.Combine(userData, "lockfile")))
@@ -2350,6 +2352,7 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
     public void Chrome_toolbars(string flags)
     {
         RefuseUnlessDisposable();
+        using var windows = new WindowLog(output);
         // This page opens, but is not an extension's, so nothing is removed.
         var error = Assert.Throws<UiException>(() => new WindowsChromiumUi(flags).RemoveExtension(
             BrowserPath("chrome"), "Default", "chrome://settings/search", "none", () => false));
