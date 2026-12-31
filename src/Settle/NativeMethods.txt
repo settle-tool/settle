@@ -51,3 +51,6 @@ IDesktopWallpaper
 SHLoadIndirectString
 PKEY_Link_Arguments
 PKEY_Link_TargetParsingPath
+GetClassName
+GetForegroundWindow
+GetWindowText

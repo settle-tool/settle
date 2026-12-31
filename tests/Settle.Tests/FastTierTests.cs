@@ -717,6 +717,7 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
     public void Start_pins()
     {
         RefuseUnlessDisposable();
+        using var windows = new WindowLog(output);
         var menus = new AppMenus(ContextMenu.VerbsOf);
         menus.StopKeeping();
         var start = new WindowsStartMenu(menus);
@@ -765,6 +766,7 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
     public void Start_pin_when_Explorer_ignores_the_first_request()
     {
         RefuseUnlessDisposable();
+        using var windows = new WindowLog(output);
         const string Options = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\explorer.exe";
         var menus = new AppMenus(ContextMenu.VerbsOf);
         menus.StopKeeping();
@@ -867,6 +869,7 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
     public void Taskbar_pins()
     {
         RefuseUnlessDisposable();
+        using var windows = new WindowLog(output);
         using var store = StandInPackage.MicrosoftStore(Path.Combine(folder, "store"));
         output.WriteLine($"Microsoft Store from {store}. Pinned: Edge {Pinned(TaskbarPinsTests.Edge)}, Store {Pinned(TaskbarPinsTests.Store)}.");
 
