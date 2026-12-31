@@ -32,11 +32,10 @@ internal static unsafe class ExplorerMenu
     {
         var ui = new UiAutomation();
         var before = ui.WindowHandles(ExplorerClass);
-        ShellProcess.Start("explorer.exe", $"\"{folder}\"");
         IUIAutomationElement? window = null;
         try
         {
-            var opened = UiAutomation.WaitFor(() => NewWindow(before), TimeSpan.FromSeconds(30), "Explorer did not open a window");
+            var opened = Open(folder, before);
             window = UiAutomation.WaitFor(() => ui.Window(opened.Handle), TimeSpan.FromSeconds(30), "Explorer's window did not answer");
             // An index can change while Explorer is still filling the folder, so each attempt reads it again.
             var item = UiAutomation.WaitFor(
@@ -76,6 +75,26 @@ internal static unsafe class ExplorerMenu
         {
             if (window is not null)
                 UiAutomation.TryClose(window, unless: before);
+        }
+    }
+
+    /// <summary>
+    /// Opens a folder in a new Explorer window. Explorer can ignore the request, so it is repeated, but only after longer
+    /// than a slow Explorer takes, because one that answers both requests leaves a second window open.
+    /// </summary>
+    static Opened Open(string folder, HashSet<nint> before)
+    {
+        const int Attempts = 3;
+        for (var attempt = 1; ; attempt++)
+        {
+            ShellProcess.Start("explorer.exe", $"\"{folder}\"");
+            try
+            {
+                return UiAutomation.WaitFor(() => NewWindow(before), TimeSpan.FromSeconds(15), "Explorer did not open a window");
+            }
+            catch (UiException) when (attempt < Attempts)
+            {
+            }
         }
     }
 

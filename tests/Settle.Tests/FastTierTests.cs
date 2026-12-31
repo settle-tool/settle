@@ -511,6 +511,48 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
     }
 
     /// <summary>
+    /// Explorer can ignore a request to open a window, as it once did on CI. Here Windows starts another program in place of the
+    /// first explorer.exe, which stands in for that.
+    /// </summary>
+    [DisposableFact]
+    [Trait("Needs", "Screen")]
+    [SupportedOSPlatform("windows10.0.22000")]
+    public void Start_pin_when_Explorer_ignores_the_first_request()
+    {
+        RefuseUnlessDisposable();
+        const string Options = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\explorer.exe";
+        var menus = new AppMenus(ContextMenu.VerbsOf);
+        menus.StopKeeping();
+        var start = new WindowsStartMenu(menus);
+        UiAutomation.WaitUntil(start.IsAnswering, TimeSpan.FromSeconds(60), "Start is not answering");
+        var pinned = start.Offer(StartPinsTests.Edge) == PinOffer.Unpin;
+        var file = WriteFile($"\"start\": {{ \"pins\": {{ \"microsoftEdge\": {(pinned ? "false" : "true")} }} }}");
+        var ignored = Path.Combine(folder, "ignored.txt");
+
+        using (var options = Microsoft.Win32.Registry.LocalMachine.CreateSubKey(Options))
+            options.SetValue("Debugger", $"cmd.exe /d /c echo.>{ignored}&rem");
+        using var stopIgnoring = new Timer(
+            _ =>
+            {
+                if (File.Exists(ignored))
+                    Microsoft.Win32.Registry.LocalMachine.DeleteSubKey(Options, throwOnMissingSubKey: false);
+            },
+            null, TimeSpan.Zero, TimeSpan.FromMilliseconds(100));
+        try
+        {
+            Assert.Equal(ExitCodes.Success, Run("apply", "--allow-uia", file));
+        }
+        finally
+        {
+            Microsoft.Win32.Registry.LocalMachine.DeleteSubKey(Options, throwOnMissingSubKey: false);
+        }
+        Assert.True(File.Exists(ignored));
+        Assert.Equal(!pinned, start.Offer(StartPinsTests.Edge) == PinOffer.Unpin);
+        Assert.Equal(ExitCodes.Success, Run("restore", "--allow-uia"));
+        Assert.Equal(pinned, start.Offer(StartPinsTests.Edge) == PinOffer.Unpin);
+    }
+
+    /// <summary>
     /// Deletes each installed browser's shortcut from the account's desktop and copies it back from Start. The shared
     /// desktop's shortcuts, and every other file on the account's own, stay as they are. Where a browser was copied
     /// into place without an installer, as Chrome is in Windows Sandbox, Start has nothing to copy, and settle says so.
