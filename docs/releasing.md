@@ -52,6 +52,20 @@ Run the commands in PowerShell from the root of the repository, on master. They 
 
 **A job failed?** If `publish` failed, nothing was released: fix the draft and re-run the job, which asks for approval again. If only `schemas` failed, the release is out; re-run that job.
 
+## After the first release
+
+The README was written before anything was published, so it needs one last pass. `RELEASE` comments mark the places.
+
+1. Once the schemas are published, open a settings file with a `$schema` line in VS Code, and check that it suggests keys. The README says to add `https://settle-tool.github.io/` to `json.schemaDownload.trustedDomains` if VS Code does not download the schema; correct that if it works differently.
+2. Once winget has accepted the package, install it and check, in a new terminal, that the command is `settle`.
+
+   ```powershell
+   winget install --id settle-tool.settle --exact
+   settle --version
+   ```
+
+3. Delete the "not released yet" note and the `RELEASE` comments from the README, and this section from here.
+
 ## Setting up, once
 
 1. Allow deploy keys in the organization, which new organizations do not: in the organization's **Settings** > **Member privileges** > **Deploy keys**, choose **Enabled**, then **Save**.
