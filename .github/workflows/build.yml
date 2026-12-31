@@ -6,6 +6,8 @@ on:
   pull_request:
   # Started by hand on any branch, so work gets CI and its binaries without a pull request.
   workflow_dispatch:
+  # Called by release.yml, so a release is built and tested exactly like every other commit.
+  workflow_call:
 
 permissions:
   contents: read

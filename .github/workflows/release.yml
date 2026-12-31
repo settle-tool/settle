@@ -1,0 +1,102 @@
+name: release
+
+# Started by hand on master; docs/releasing.md has the steps. There is no tag to push: publishing the draft creates it, so a version
+# is tagged only once its signed binaries passed.
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  # Runs first, so forgetting to raise the version fails in seconds instead of after the build.
+  version:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - id: version
+        name: Read the version and check that it is new
+        run: |
+          tag=v$(dotnet msbuild src/Settle/Settle.csproj -getProperty:Version)
+          if [ -n "$(git ls-remote --tags origin "refs/tags/$tag")" ]; then
+            echo "::error::$tag is already released. Raise VersionPrefix in src/Settle/Settle.csproj."
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: version
+    permissions:
+      contents: read
+    uses: ./.github/workflows/build.yml
+
+  # The binaries are not signed yet. The maintainer signs them on their own PC and replaces them in this draft, which only people who
+  # can write to the repository see.
+  draft:
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      # Without a name, this downloads every artifact of the run, each into a folder named after it.
+      - uses: actions/download-artifact@v8
+      - name: Create the draft release
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "::error::A draft for $TAG is left from an earlier run. Delete it, then re-run this job."
+            exit 1
+          fi
+          for rid in win-x64 win-arm64; do
+            mv "settle-$rid/settle.exe" "settle-$rid.exe"
+          done
+          gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "settle ${TAG#v}" --generate-notes \
+            settle-win-x64.exe settle-win-arm64.exe
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.version.outputs.tag }}
+
+  # Waits until the maintainer approves it, which the "release" environment requires. Without that environment it would not wait, and
+  # would fail because the binaries are unsigned.
+  publish:
+    needs: [version, draft]
+    runs-on: windows-latest
+    environment: release
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ needs.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          path: built
+      - run: gh release download $env:TAG --dir signed
+      # Signing happened outside CI, so this is what lets the attestation vouch for the signed files.
+      - name: Check that the draft holds the binaries this run built, signed
+        shell: powershell
+        run: |
+          $names = (Get-ChildItem signed | Sort-Object Name).Name -join ', '
+          if ($names -ne 'settle-win-arm64.exe, settle-win-x64.exe') { throw "The draft should hold the two binaries, but holds: $names" }
+          foreach ($rid in 'win-x64', 'win-arm64') {
+            tools/release/Test-SignedBinary.ps1 -Unsigned "built/settle-$rid/settle.exe" -Signed "signed/settle-$rid.exe"
+          }
+      - uses: actions/attest@v4
+        with:
+          subject-path: signed/*.exe
+      # Creates the tag, on the commit that was built.
+      - run: gh release edit $env:TAG --draft=false --target $env:GITHUB_SHA
