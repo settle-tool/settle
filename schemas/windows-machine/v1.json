@@ -852,16 +852,6 @@
       "additionalProperties": false
     },
     "windowsSecurity": {
-      "markdownDescription": "Settings of the Windows Security app that apply to every account.",
-      "x-settle": {
-        "sources": [
-          "Build 26300 PC, Defender platform 4.18.26110.10, where both switches had been turned off in Windows Security: HKLM\\SOFTWARE\\Microsoft\\Windows Defender\\Spynet holds SpyNetReporting = 0 and SubmitSamplesConsent = 0, and Get-MpPreference reports the same as MAPSReporting and SubmitSamplesConsent",
-          "Windows Sandbox, build 26100, the values a clean install stores: SpyNetReporting = 2 and SubmitSamplesConsent = 1. The sandbox has no Windows Security app, so turning the switches there was not observed",
-          "Same sandbox, with Defender started: the Set method of MSFT_MpPreference, which Set-MpPreference calls, writes either value at once, and its Remove method deletes it. Defender then uses 2 for MAPSReporting and 0 for SubmitSamplesConsent. An administrator can neither write nor delete the values directly. With Defender's service stopped, nothing changes; PowerShell reports 0x800106BA, but through COM, which settle uses, Set reports success",
-          "Same sandbox, with Defender up to date (platform 4.18.26110.10) and Tamper Protection on from its signatures: Set and Remove still change both values, while Set reports success for turning off real-time protection and changes nothing. Microsoft's documentation says that Tamper Protection keeps cloud protection on",
-          "Policies, same sandbox, from what Get-MpPreference reports: values under HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Spynet win over Defender's own, and over AllowCloudProtection and SubmitSamplesConsent under Policy Manager beside it, which device management sets"
-        ]
-      },
       "properties": {
         "automaticSampleSubmission": {
           "type": "boolean",
@@ -926,7 +916,49 @@
             ]
           },
           "description": "Whether Windows Security shows notifications that need no action, such as scan results and blocked files. Critical ones always show.\n\nIf only some of the boxes under this switch are checked, settle reports an error and leaves them alone."
+        },
+        "smartScreen": {
+          "markdownDescription": "Microsoft Defender SmartScreen, for every account.",
+          "properties": {
+            "appsAndFiles": {
+              "type": "boolean",
+              "markdownDescription": "Whether Microsoft Defender SmartScreen checks programs and files from the web with Microsoft before they open, and warns about ones that are malicious or that it does not recognize. When it is off, nothing warns that a downloaded program is known to be malicious or is unknown, except antivirus.\n\nWindows can also be set to block such programs without a way to run them anyway. Windows Security has no choice for this, so if it is set, settle reports an error and leaves it alone.",
+              "x-settle": {
+                "manual": {
+                  "uri": "windowsdefender://smartscreenpua",
+                  "steps": [
+                    "Windows Security",
+                    "App & browser control",
+                    "Reputation-based protection settings",
+                    "Check apps and files"
+                  ],
+                  "automationId": "ApprepToggle"
+                },
+                "sources": [
+                  "A PC on build 26300, not a clean install: the switch writes SmartScreenEnabled (REG_SZ) under HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer, Off when it is turned off and Warn when it is turned on again. The value was absent before, with the switch on",
+                  "Windows Sandbox, build 26100, where a clean install has no value: the Settings app's own library reads only exactly Off as off, and any other text, a DWORD, or no value as on",
+                  "Same sandbox: a direct write takes effect at once. An unsigned program marked as downloaded got SmartScreen's dialog with Warn or no value, the dialog without \"Run anyway\" with Block, and only Explorer's own security warning with Off",
+                  "Same sandbox, with Defender's signatures up to date and Tamper Protection on: it neither blocked nor undid the change, while it blocked turning off real-time protection",
+                  "Policies, same sandbox: EnableSmartScreen under HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\System forces the switch off with 0 and on with 1, and is ignored with 2, in HKCU, or when only ShellSmartScreenLevel is set. EnableSmartScreenInShell under HKLM\\SOFTWARE\\Microsoft\\PolicyManager\\current\\device\\SmartScreen does the same with 0 and 1, but only with EnableSmartScreenInShell_ProviderSet = 1 beside it",
+                  "Not observed: real device management, because its values were written by hand, and which policy wins when both are set"
+                ]
+              },
+              "description": "Whether Microsoft Defender SmartScreen checks programs and files from the web with Microsoft before they open, and warns about ones that are malicious or that it does not recognize. When it is off, nothing warns that a downloaded program is known to be malicious or is unknown, except antivirus.\n\nWindows can also be set to block such programs without a way to run them anyway. Windows Security has no choice for this, so if it is set, settle reports an error and leaves it alone."
+            }
+          },
+          "type": "object",
+          "additionalProperties": false
         }
+      },
+      "markdownDescription": "Settings of the Windows Security app that apply to every account.",
+      "x-settle": {
+        "sources": [
+          "Build 26300 PC, Defender platform 4.18.26110.10, where both switches had been turned off in Windows Security: HKLM\\SOFTWARE\\Microsoft\\Windows Defender\\Spynet holds SpyNetReporting = 0 and SubmitSamplesConsent = 0, and Get-MpPreference reports the same as MAPSReporting and SubmitSamplesConsent",
+          "Windows Sandbox, build 26100, the values a clean install stores: SpyNetReporting = 2 and SubmitSamplesConsent = 1. The sandbox has no Windows Security app, so turning the switches there was not observed",
+          "Same sandbox, with Defender started: the Set method of MSFT_MpPreference, which Set-MpPreference calls, writes either value at once, and its Remove method deletes it. Defender then uses 2 for MAPSReporting and 0 for SubmitSamplesConsent. An administrator can neither write nor delete the values directly. With Defender's service stopped, nothing changes; PowerShell reports 0x800106BA, but through COM, which settle uses, Set reports success",
+          "Same sandbox, with Defender up to date (platform 4.18.26110.10) and Tamper Protection on from its signatures: Set and Remove still change both values, while Set reports success for turning off real-time protection and changes nothing. Microsoft's documentation says that Tamper Protection keeps cloud protection on",
+          "Policies, same sandbox, from what Get-MpPreference reports: values under HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Spynet win over Defender's own, and over AllowCloudProtection and SubmitSamplesConsent under Policy Manager beside it, which device management sets"
+        ]
       },
       "type": "object",
       "additionalProperties": false

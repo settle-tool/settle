@@ -1727,6 +1727,43 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         }
     }
 
+    /// <summary>The switch's text, from the stock value and from each state the switch leaves.</summary>
+    [DisposableFact]
+    public void SmartScreen_for_apps_and_files()
+    {
+        RefuseUnlessDisposable();
+        var name = CheckAppsAndFilesTests.Stored;
+        var stock = registry.Read(name);
+        output.WriteLine($"Stock {name}: {stock?.ToString() ?? "absent"}");
+        try
+        {
+            foreach (var start in (string?[])[null, "Warn", "Off"])
+            {
+                RegistryData? original = start is null ? null : new StringData(start);
+                Put(original);
+                var file = WriteFile($"\"windowsSecurity\": {{ \"smartScreen\": {{ \"appsAndFiles\": {(start == "Off" ? "true" : "false")} }} }}", "windows-machine");
+                RoundTrip(file, "windows-machine.state.json");
+                Assert.Equal(original, registry.Read(name));
+
+                Assert.Equal(ExitCodes.Success, Run("apply", file));
+                Assert.Equal(new StringData(start == "Off" ? "Warn" : "Off"), registry.Read(name));
+                Assert.Equal(ExitCodes.Success, Run("restore"));
+            }
+        }
+        finally
+        {
+            Put(stock);
+        }
+
+        void Put(RegistryData? data)
+        {
+            if (data is null)
+                registry.Delete(name);
+            else
+                registry.Write(name, data);
+        }
+    }
+
     /// <summary>Starts the Defender that Windows Sandbox has but leaves off, and waits until it makes a change.</summary>
     static void StartDefender(Func<bool> change)
     {

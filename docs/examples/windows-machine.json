@@ -22,7 +22,8 @@
   "windowsSecurity": {
     "cloudDeliveredProtection": false,
     "automaticSampleSubmission": false,
-    "informationalNotifications": false
+    "informationalNotifications": false,
+    "smartScreen": { "appsAndFiles": false }
   },
   "diagnosticData": { "optional": false },
   "locationServices": false,

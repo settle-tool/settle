@@ -99,7 +99,10 @@
   "desktop": { "background": "picture" },
   "desktopShortcuts": { "microsoftEdge": false, "googleChrome": false },
   "appPermissions": { "unpairedDevices": false },
-  "windowsSecurity": { "accountProtectionNotifications": false },
+  "windowsSecurity": {
+    "accountProtectionNotifications": false,
+    "smartScreen": { "storeApps": false }
+  },
   "search": {
     "microsoftAccountContent": false,
     "workOrSchoolContent": false,

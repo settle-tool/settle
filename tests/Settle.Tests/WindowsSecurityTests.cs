@@ -278,3 +278,126 @@ public class InformationalNotificationsTests
         Assert.Equal(ExitCodes.Success, on.Run("apply", "m.json"));
     }
 }
+
+/// <summary>windows-machine windowsSecurity.smartScreen.appsAndFiles, which Windows stores as text, against an in-memory registry.</summary>
+public class CheckAppsAndFilesTests
+{
+    const string Key = "windows-machine:windowsSecurity.smartScreen.appsAndFiles";
+
+    internal static readonly RegistryValueName Stored =
+        new(RegistryRoot.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer", "SmartScreenEnabled");
+
+    static readonly RegistryValueName Group = new(RegistryRoot.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\System", "EnableSmartScreen");
+
+    static readonly RegistryValueName Device =
+        new(RegistryRoot.LocalMachine, @"SOFTWARE\Microsoft\PolicyManager\current\device\SmartScreen", "EnableSmartScreenInShell");
+
+    static readonly RegistryValueName DeviceSet = Device with { Name = "EnableSmartScreenInShell_ProviderSet" };
+
+    /// <summary>An elevated run, and a file that asks for the value.</summary>
+    static FakeEnvironment With(bool value, string? stored)
+    {
+        var env = new FakeEnvironment { Elevated = true };
+        if (stored is not null)
+            env.Registry.Set(Stored, new StringData(stored));
+        env.Files["m.json"] = $$"""
+            { "$schema": "https://settle-tool.github.io/schemas/windows-machine/v1.json", "windowsSecurity": { "smartScreen": { "appsAndFiles": {{(value ? "true" : "false")}} } } }
+            """;
+        return env;
+    }
+
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("Warn", true)]
+    [InlineData("Off", false)]
+    public void Check_reads_what_the_switch_stores(string? stored, bool value)
+    {
+        Assert.Equal(ExitCodes.Success, With(value, stored).Run("check", "m.json"));
+        Assert.Equal(ExitCodes.Incomplete, With(!value, stored).Run("check", "m.json"));
+    }
+
+    [Theory]
+    [InlineData(false, null, "Off")]
+    [InlineData(false, "Warn", "Off")]
+    [InlineData(true, "Off", "Warn")]
+    public void Apply_writes_what_the_switch_stores_and_restore_puts_it_back(bool value, string? stored, string applied)
+    {
+        var env = With(value, stored);
+
+        Assert.Equal(ExitCodes.Success, env.Run("apply", "m.json"));
+        Assert.Equal(new StringData(applied), env.Registry.Read(Stored));
+        Assert.Equal(ExitCodes.Success, env.Run("check", "m.json"));
+
+        Assert.Equal(ExitCodes.Success, env.Run("restore"));
+        Assert.Equal(stored is null ? null : new StringData(stored), env.Registry.Read(Stored));
+        Assert.Empty(env.Stderr.ToString());
+    }
+
+    /// <summary>Windows takes all of these as on, but Block also removes "Run anyway", which a boolean could not restore.</summary>
+    [Theory]
+    [InlineData("Block")]
+    [InlineData("off")]
+    [InlineData("RequireAdmin")]
+    [InlineData("")]
+    public void Text_the_switch_does_not_store_is_an_error_and_stays(string stored)
+    {
+        foreach (var value in (bool[])[true, false])
+        {
+            var env = With(value, stored);
+
+            Assert.Equal(ExitCodes.Error, env.Run("apply", "m.json"));
+            Assert.Contains($"holds REG_SZ \"{stored}\", which settle does not recognize", env.Stderr.ToString(), StringComparison.Ordinal);
+            Assert.Empty(env.Registry.Changes);
+        }
+    }
+
+    [Theory]
+    [InlineData(false, 0u, false)]
+    [InlineData(false, 1u, true)]
+    [InlineData(true, 0u, false)]
+    [InlineData(true, 1u, true)]
+    public void A_policy_forces_its_value(bool device, uint data, bool forced)
+    {
+        foreach (var value in (bool[])[true, false])
+        {
+            var env = With(value, value ? "Off" : "Warn");
+            env.Registry.Set(device ? Device : Group, new DwordData(data));
+            if (device)
+                env.Registry.Set(DeviceSet, new DwordData(1));
+
+            Assert.Equal(value == forced ? ExitCodes.Success : ExitCodes.Incomplete, env.Run("apply", "m.json"));
+            Assert.Empty(env.Registry.Changes);
+            if (value != forced)
+                Assert.Contains($"{Key}: a policy keeps {(value ? "true" : "false")} from taking effect", env.Stderr.ToString(), StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>Windows ignores a 2 in Group Policy's value, and device management's value without its companion.</summary>
+    [Fact]
+    public void Policy_values_that_Windows_ignores_have_no_effect()
+    {
+        foreach (var (name, data) in ((RegistryValueName, uint)[])[(Group, 2), (Device, 0), (DeviceSet, 1), (Group with { Name = "ShellSmartScreenLevel" }, 1)])
+        {
+            var env = With(false, "Warn");
+            env.Registry.Set(name, new DwordData(data));
+
+            Assert.Equal(ExitCodes.Success, env.Run("apply", "m.json"));
+            Assert.Equal(new StringData("Off"), env.Registry.Read(Stored));
+        }
+    }
+
+    [Fact]
+    public void Policy_values_settle_does_not_know_are_errors()
+    {
+        foreach (var (policy, companion) in ((uint, uint)[])[(2, 1), (0, 2)])
+        {
+            var env = With(false, "Warn");
+            env.Registry.Set(Device, new DwordData(policy));
+            env.Registry.Set(DeviceSet, new DwordData(companion));
+
+            Assert.Equal(ExitCodes.Error, env.Run("apply", "m.json"));
+            Assert.Contains(" holds 2; expected ", env.Stderr.ToString(), StringComparison.Ordinal);
+            Assert.Empty(env.Registry.Changes);
+        }
+    }
+}

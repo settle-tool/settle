@@ -2956,7 +2956,6 @@
       "additionalProperties": false
     },
     "windowsSecurity": {
-      "markdownDescription": "Settings of the Windows Security app that apply to your account.",
       "properties": {
         "accountProtectionNotifications": {
           "type": "boolean",
@@ -2978,8 +2977,40 @@
             ]
           },
           "description": "Whether Windows Security shows notifications about protecting your account, such as problems with Windows Hello or Dynamic lock.\n\nIf only some of the boxes under this switch are checked, settle reports an error and leaves them alone."
+        },
+        "smartScreen": {
+          "markdownDescription": "Microsoft Defender SmartScreen, for your account.",
+          "properties": {
+            "storeApps": {
+              "type": "boolean",
+              "markdownDescription": "Whether Microsoft Defender SmartScreen checks the web content that Microsoft Store apps use with Microsoft. When it is off, nothing warns you when such an app opens a site reported as phishing or malware.",
+              "x-settle": {
+                "manual": {
+                  "uri": "windowsdefender://smartscreenpua",
+                  "steps": [
+                    "Windows Security",
+                    "App & browser control",
+                    "Reputation-based protection settings",
+                    "SmartScreen for Microsoft Store apps"
+                  ],
+                  "automationId": "StoreToggle"
+                },
+                "sources": [
+                  "A PC on build 26300, not a clean install, and Windows Sandbox, build 26100: the switch writes EnableWebContentEvaluation (REG_DWORD) under HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\AppHost, 1 for on and 0 for off, and PreventOverride = 0 beside it, which does not change what the switch shows",
+                  "Same sandbox: a clean install has no value, which means on. The value of the same name in HKLM, which holds 1, is ignored, and the Settings app's own library follows a direct write",
+                  "Same sandbox, with Defender's signatures up to date and Tamper Protection on: it neither blocked nor undid the change",
+                  "No policy was found: EnableSmartScreen, Edge's SmartScreen policies, and Browser/AllowSmartScreen left the switch alone",
+                  "Not observed: the effect inside a Microsoft Store app"
+                ]
+              },
+              "description": "Whether Microsoft Defender SmartScreen checks the web content that Microsoft Store apps use with Microsoft. When it is off, nothing warns you when such an app opens a site reported as phishing or malware."
+            }
+          },
+          "type": "object",
+          "additionalProperties": false
         }
       },
+      "markdownDescription": "Settings of the Windows Security app that apply to your account.",
       "type": "object",
       "additionalProperties": false
     },
