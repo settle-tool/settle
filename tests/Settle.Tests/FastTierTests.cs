@@ -943,13 +943,31 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         Thread.Sleep(TimeSpan.FromSeconds(3)); // for Start to save the layout without it
         try
         {
+            var placeholders = PlaceholderCollection.With(app);
             RestartStartHost(() =>
             {
                 File.Copy(pinnedLayout, layout, overwrite: true);
-                registry.Write(collection, PlaceholderCollection.With(app));
+                registry.Write(collection, placeholders);
             });
             if (!IsServer)
-                WaitUntil(() => StartTiles().Contains(tile), "Start shows the placeholder");
+                WaitUntil(() => StartTiles().Contains(tile), "Start shows the placeholder", WhatStartHas);
+
+            // This wait failed once on CI, with nothing to tell whether Windows had replaced what Start's host reads. A layout
+            // replaced a few seconds after the host started means that Start read it and dropped the pin.
+            string WhatStartHas()
+            {
+                var list = registry.Read(collection);
+                return $"""
+                    Layout: {Describe(() => File.ReadAllBytes(layout).AsSpan().SequenceEqual(File.ReadAllBytes(pinnedLayout))
+                        ? "as the test wrote it"
+                        : $"replaced at {File.GetLastWriteTimeUtc(layout):HH:mm:ss.fff}")}
+                    List: {(placeholders.Equals(list) ? "as the test wrote it" : $"now {list?.ToString() ?? "absent"}")}
+                    Start's host: {Describe(() => string.Join(", ", Process.GetProcessesByName("StartMenuExperienceHost")
+                        .Select(p => $"started at {p.StartTime.ToUniversalTime():HH:mm:ss.fff}").DefaultIfEmpty("not running")))}
+                    Now: {DateTime.UtcNow:HH:mm:ss.fff}
+                    Tiles: {string.Join(", ", StartTiles())}
+                    """;
+            }
 
             Assert.Equal(ExitCodes.Incomplete, Run("check", off));
             Assert.Equal(ExitCodes.Success, Run("apply", off));
@@ -2340,13 +2358,28 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
             "the browser exits");
     }
 
-    static void WaitUntil(Func<bool> condition, string what)
+    /// <param name="state">What to add to the message when the time runs out.</param>
+    static void WaitUntil(Func<bool> condition, string what, Func<string>? state = null)
     {
         var waited = Stopwatch.StartNew();
         while (!condition())
         {
-            Assert.True(waited.Elapsed < TimeSpan.FromSeconds(60), $"Timed out waiting until {what}.");
+            if (waited.Elapsed >= TimeSpan.FromSeconds(60))
+                Assert.Fail($"Timed out waiting until {what}.{(state is null ? "" : $"{Environment.NewLine}{state()}")}");
             Thread.Sleep(500);
+        }
+    }
+
+    /// <summary>A part of a failure's message, or why it could not be read, so that reading it never hides the failure itself.</summary>
+    static string Describe(Func<string> read)
+    {
+        try
+        {
+            return read();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            return $"unknown ({e.Message})";
         }
     }
 
