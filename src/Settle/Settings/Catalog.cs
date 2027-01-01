@@ -95,6 +95,7 @@ internal static class Catalog
         new NewTabPageAds(),
         new QuickLinks(),
         new Feed(),
+        new DefaultEngine(ChromiumBrowser.Edge),
         .. SearchEngines.For(ChromiumBrowser.Edge),
         new DoNotTrack(ChromiumBrowser.Chrome),
         new BackgroundApps(ChromiumBrowser.Chrome),
@@ -108,7 +109,7 @@ internal static class Catalog
         new Location(),
         new PreloadPages(),
         new SignIn(),
-        new DefaultEngine(),
+        new DefaultEngine(ChromiumBrowser.Chrome),
         .. SearchEngines.For(ChromiumBrowser.Chrome),
         new GoogleDocsOffline(),
     ];

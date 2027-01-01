@@ -9,7 +9,7 @@
           "properties": {
             "defaultEngine": {
               "type": "string",
-              "enum": ["google", "yahoo", "bing", "yandex", "duckDuckGo"],
+              "enum": ["google", "yahoo", "bing", "yandex", "duckDuckGo", "ecosia", "brave"],
               "markdownDescription": "The search engine Chrome uses when you search from the address bar. Chrome protects this choice from other programs, so settle only checks it, and lists the steps to change it.",
               "x-settle": {
                 "manual": {
@@ -18,7 +18,7 @@
                 },
                 "sources": [
                   "Chrome 159 in Windows Sandbox, build 26100: a choice other than the default is stored in default_search_provider_data.template_url_data in Secure Preferences, which Chrome protects with a hash; nothing is stored for the default. The dialog's radio buttons have no names, and selecting or invoking them through UI Automation did nothing",
-                  "Chromium 159 source: template_url_data.prepopulate_id identifies engines from Chrome's built-in list: 1 Google, 2 Yahoo, 3 Bing, 15 Yandex, 92 DuckDuckGo. Without a choice, Chrome uses Google if the country's list has it, which the public lists do everywhere but China, where Baidu comes first. The default search policies are ignored on Windows unless the PC is managed"
+                  "Chromium 159 source: template_url_data.prepopulate_id identifies engines from Chrome's built-in list: 1 Google, 2 Yahoo, 3 Bing, 15 Yandex, 92 DuckDuckGo, 101 Ecosia, 109 Brave. Without a choice, Chrome uses Google if the country's list has it, which the public lists do everywhere but China, where Baidu comes first. The default search policies are ignored on Windows unless the PC is managed"
                 ]
               }
             }

@@ -1,0 +1,32 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "edge",
+  "properties": {
+    "profile": {
+      "properties": {
+        "search": {
+          "markdownDescription": "Edge's search engines.",
+          "properties": {
+            "defaultEngine": {
+              "type": "string",
+              "enum": ["google", "yahoo", "bing", "yandex", "duckDuckGo"],
+              "markdownDescription": "The search engine Edge uses when you search from the address bar. Edge protects this choice from other programs, so settle only checks it, and lists the steps to change it. An engine you added yourself cannot be named here.",
+              "x-settle": {
+                "manual": {
+                  "uri": "edge://settings/privacy/services/search",
+                  "steps": ["Settings", "Privacy, search, and services", "Search and connected experiences", "Address bar and search", "Search engine used in the address bar"]
+                },
+                "sources": [
+                  "Edge 159 in Windows Sandbox, build 26100: a chosen engine is stored in default_search_provider_data.template_url_data in Secure Preferences, which Edge protects with a hash, as in Chrome; choosing Google stored prepopulate_id 3 and Yahoo! 2. Nothing is stored before the first choice, and then Edge uses Bing. The other IDs are those of its built-in list: 1 Bing, 15 Yandex, 92 DuckDuckGo",
+                  "Same setup: the menu opens through UI Automation's ExpandCollapse, and Invoke on an engine in it chooses that engine, so settle could change this with --allow-uia, but does not yet",
+                  "Edge 159 on CI's Windows runners, x64 and ARM64: lists 1 Bing, 2 Yahoo, 3 Google, 15 Yandex, and 92 DuckDuckGo, and neither Brave nor Ecosia",
+                  "https://learn.microsoft.com/en-us/deployedge/microsoft-edge-browser-policies/defaultsearchproviderenabled: the policy is available only on a PC that is joined to a domain or managed"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

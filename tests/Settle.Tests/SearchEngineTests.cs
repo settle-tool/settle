@@ -36,6 +36,8 @@ public class SearchEngineTests
     [InlineData("chrome", "bing", 3)]
     [InlineData("chrome", "yandex", 15)]
     [InlineData("chrome", "duckDuckGo", 92)]
+    [InlineData("chrome", "ecosia", 101)]
+    [InlineData("chrome", "brave", 109)]
     [InlineData("edge", "bing", 1)]
     [InlineData("edge", "yahoo", 2)]
     [InlineData("edge", "google", 3)]

@@ -581,14 +581,45 @@
           "additionalProperties": false
         },
         "search": {
+          "markdownDescription": "Edge's search engines.",
           "properties": {
+            "defaultEngine": {
+              "type": "string",
+              "enum": [
+                "google",
+                "yahoo",
+                "bing",
+                "yandex",
+                "duckDuckGo"
+              ],
+              "markdownDescription": "The search engine Edge uses when you search from the address bar. Edge protects this choice from other programs, so settle only checks it, and lists the steps to change it. An engine you added yourself cannot be named here.",
+              "x-settle": {
+                "manual": {
+                  "uri": "edge://settings/privacy/services/search",
+                  "steps": [
+                    "Settings",
+                    "Privacy, search, and services",
+                    "Search and connected experiences",
+                    "Address bar and search",
+                    "Search engine used in the address bar"
+                  ]
+                },
+                "sources": [
+                  "Edge 159 in Windows Sandbox, build 26100: a chosen engine is stored in default_search_provider_data.template_url_data in Secure Preferences, which Edge protects with a hash, as in Chrome; choosing Google stored prepopulate_id 3 and Yahoo! 2. Nothing is stored before the first choice, and then Edge uses Bing. The other IDs are those of its built-in list: 1 Bing, 15 Yandex, 92 DuckDuckGo",
+                  "Same setup: the menu opens through UI Automation's ExpandCollapse, and Invoke on an engine in it chooses that engine, so settle could change this with --allow-uia, but does not yet",
+                  "Edge 159 on CI's Windows runners, x64 and ARM64: lists 1 Bing, 2 Yahoo, 3 Google, 15 Yandex, and 92 DuckDuckGo, and neither Brave nor Ecosia",
+                  "https://learn.microsoft.com/en-us/deployedge/microsoft-edge-browser-policies/defaultsearchproviderenabled: the policy is available only on a PC that is joined to a domain or managed"
+                ]
+              },
+              "description": "The search engine Edge uses when you search from the address bar. Edge protects this choice from other programs, so settle only checks it, and lists the steps to change it. An engine you added yourself cannot be named here."
+            },
             "engines": {
               "markdownDescription": "The search engines that come with Edge, which you can search from the address bar by their keywords. `false` removes one, which settle does directly. Edge adds the default engine back at once, so settle never removes it; choose another default first. `true` has Edge add back, at its next start, every one of its own engines that is missing, including any a file sets to `false`, which the next run removes again. Until Edge starts, check reports the engine as missing. Which engines Edge offers depends on your country, and one it does not offer cannot become `true`.",
               "x-settle": {
                 "sources": [
                   "Edge 159 in Windows Sandbox, build 26100: each engine is a row of the keywords table in the profile's Web Data database (SQLite), and prepopulate_id names one from Edge's built-in list: 1 Bing, 2 Yahoo, 3 Google, and, as in Chromium, 15 Yandex and 92 DuckDuckGo. Each row also holds url_hash, an encrypted hash of its other columns, so settle never edits or adds rows",
                   "Same setup: rows deleted while Edge was closed stayed deleted through later launches, while the default engine's row came back at once. With Builtin Keyword Version in the meta table lowered by one, to 1, or deleted, Edge added every missing engine from its list at its next launch and set the version back. Its preferences recorded no deleted engines",
-                  "Same setup: Edge listed Bing (the default), Yahoo, and Google. Its Secure Preferences protects default_search_provider_data.template_url_data, where Chrome records a chosen default; not observed with a chosen one, because the menu on the page did not open through UI Automation, which is also why the last step comes from notes on an earlier version. Without a choice, Edge uses Bing",
+                  "Same setup: Edge listed Bing (the default), Yahoo, and Google. profile.search.defaultEngine has where it records a chosen default. The menu behind More actions did not open through UI Automation, so the last step comes from notes on an earlier version",
                   "Chromium 159 source: search engines sync with the browser's settings (SEARCH_ENGINES). Edge 159 in Windows Sandbox, signed in with settings sync on: an engine deleted while Edge was closed did not come back from sync within 90 seconds of a launch, and lowering the version brought it back. Not observed whether either change reaches the account's other devices, so settle counts them as syncing"
                 ]
               },

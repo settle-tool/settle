@@ -8,14 +8,12 @@ namespace Settle.Features.Chromium;
 /// <summary>The built-in search engines settle knows, by the ID each has in the browser's built-in list.</summary>
 internal static class SearchEngines
 {
+    public static IReadOnlyList<(string Id, int PrepopulateId)> BuiltInto(ChromiumBrowser browser) => browser == ChromiumBrowser.Edge
+        ? [("google", 3), ("yahoo", 2), ("bing", 1), ("yandex", 15), ("duckDuckGo", 92)]
+        : [("google", 1), ("yahoo", 2), ("bing", 3), ("yandex", 15), ("duckDuckGo", 92), ("ecosia", 101), ("brave", 109)];
+
     public static IReadOnlyList<Setting> For(ChromiumBrowser browser) =>
-    [
-        new SearchEngine(browser, "google", browser == ChromiumBrowser.Edge ? 3 : 1),
-        new SearchEngine(browser, "yahoo", 2),
-        new SearchEngine(browser, "bing", browser == ChromiumBrowser.Edge ? 1 : 3),
-        new SearchEngine(browser, "yandex", 15),
-        new SearchEngine(browser, "duckDuckGo", 92),
-    ];
+        [.. BuiltInto(browser).Select(e => new SearchEngine(browser, e.Id, e.PrepopulateId))];
 }
 
 /// <summary>

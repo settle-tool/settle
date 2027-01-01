@@ -2297,25 +2297,33 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
             WriteFile($"\"profile\": {{ \"extensions\": {{ \"googleDocsOffline\": {(value ? "true" : "false")} }} }}", "chrome");
     }
 
-    /// <summary>Against the real Chrome's choice, which settle reads from a file Chrome protects, and changes only by listing the steps.</summary>
     [DisposableFact]
     [Trait("Browser", "Chrome")]
-    public void Chrome_defaultEngine()
+    public void Chrome_defaultEngine() => DefaultEngine("chrome", "chrome", @"Google\Chrome\User Data", "google", "bing");
+
+    [DisposableFact]
+    [Trait("Browser", "Edge")]
+    public void Edge_defaultEngine() => DefaultEngine("edge", "msedge", @"Microsoft\Edge\User Data", "bing", "google");
+
+    /// <summary>Against the real browser's choice, which settle reads from a file the browser protects, and changes only by listing the steps.</summary>
+    /// <param name="fallback">The engine the browser uses before the user has chosen one.</param>
+    void DefaultEngine(string fileType, string process, string userDataPath, string fallback, string other)
     {
         RefuseUnlessDisposable();
-        var userData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Google\Chrome\User Data");
+        var userData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), userDataPath);
         var secure = Path.Combine(userData, "Default", "Secure Preferences");
-        StartBrowser("chrome", userData);
-        StopBrowser("chrome");
+        StartBrowser(process, userData);
+        StopBrowser(process);
         var before = File.ReadAllText(secure);
 
-        Assert.Equal(ExitCodes.Success, Run("check", WriteFile("\"profile\": { \"search\": { \"defaultEngine\": \"google\" } }", "chrome")));
-        var bing = WriteFile("\"profile\": { \"search\": { \"defaultEngine\": \"bing\" } }", "chrome");
-        Assert.Equal(ExitCodes.Incomplete, Run("check", bing));
-        Assert.Contains("is \"google\"; the file wants \"bing\"", lastStderr, StringComparison.Ordinal);
-        Assert.Equal(ExitCodes.Incomplete, Run("apply", "--allow-uia", bing));
-        Assert.Contains("settle cannot change this to \"bing\", so do it by hand", lastStderr, StringComparison.Ordinal);
+        Assert.Equal(ExitCodes.Success, Run("check", Asking(fallback)));
+        Assert.Equal(ExitCodes.Incomplete, Run("check", Asking(other)));
+        Assert.Contains($"is \"{fallback}\"; the file wants \"{other}\"", lastStderr, StringComparison.Ordinal);
+        Assert.Equal(ExitCodes.Incomplete, Run("apply", "--allow-uia", Asking(other)));
+        Assert.Contains($"settle cannot change this to \"{other}\", so do it by hand", lastStderr, StringComparison.Ordinal);
         Assert.Equal(before, File.ReadAllText(secure));
+
+        string Asking(string engine) => WriteFile($"\"profile\": {{ \"search\": {{ \"defaultEngine\": \"{engine}\" }} }}", fileType);
     }
 
     [DisposableFact]

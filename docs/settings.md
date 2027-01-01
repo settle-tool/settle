@@ -525,6 +525,14 @@ The page Edge shows when you open a new tab.
 | `profile.newTabPage.preload` | `true`, `false` | Whether Edge loads the new tab page in the background, so that a new tab opens faster. |
 | `profile.newTabPage.quickLinks` | `false`, `"oneRow"`, `"twoRows"` | Whether the new tab page shows quick links to sites under its search box: `false` for none, or `oneRow` or `twoRows` of them. |
 
+### profile.search
+
+Edge's search engines.
+
+| Key | Values | What it sets |
+|---|---|---|
+| `profile.search.defaultEngine` | `"google"`, `"yahoo"`, `"bing"`, `"yandex"`, `"duckDuckGo"` | The search engine Edge uses when you search from the address bar. Edge protects this choice from other programs, so settle only checks it, and lists the steps to change it. An engine you added yourself cannot be named here. |
+
 ### profile.search.engines
 
 The search engines that come with Edge, which you can search from the address bar by their keywords. `false` removes one, which settle does directly. Edge adds the default engine back at once, so settle never removes it; choose another default first. `true` has Edge add back, at its next start, every one of its own engines that is missing, including any a file sets to `false`, which the next run removes again. Until Edge starts, check reports the engine as missing. Which engines Edge offers depends on your country, and one it does not offer cannot become `true`.
@@ -583,7 +591,7 @@ Chrome's search engines.
 
 | Key | Values | What it sets |
 |---|---|---|
-| `profile.search.defaultEngine` | `"google"`, `"yahoo"`, `"bing"`, `"yandex"`, `"duckDuckGo"` | The search engine Chrome uses when you search from the address bar. Chrome protects this choice from other programs, so settle only checks it, and lists the steps to change it. |
+| `profile.search.defaultEngine` | `"google"`, `"yahoo"`, `"bing"`, `"yandex"`, `"duckDuckGo"`, `"ecosia"`, `"brave"` | The search engine Chrome uses when you search from the address bar. Chrome protects this choice from other programs, so settle only checks it, and lists the steps to change it. |
 
 ### profile.search.engines
 
@@ -592,7 +600,9 @@ The search engines that come with Chrome, which you can search from the address 
 | Key | Values | What it sets |
 |---|---|---|
 | `profile.search.engines.bing` | `true`, `false` | Whether Chrome lists Microsoft Bing among its search engines. |
+| `profile.search.engines.brave` | `true`, `false` | Whether Chrome lists Brave among its search engines. |
 | `profile.search.engines.duckDuckGo` | `true`, `false` | Whether Chrome lists DuckDuckGo among its search engines. |
+| `profile.search.engines.ecosia` | `true`, `false` | Whether Chrome lists Ecosia among its search engines. |
 | `profile.search.engines.google` | `true`, `false` | Whether Chrome lists Google among its search engines. |
 | `profile.search.engines.yahoo` | `true`, `false` | Whether Chrome lists Yahoo! among its search engines. |
 | `profile.search.engines.yandex` | `true`, `false` | Whether Chrome lists Yandex among its search engines. |
