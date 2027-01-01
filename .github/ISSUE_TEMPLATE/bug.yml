@@ -1,0 +1,40 @@
+name: Bug report
+description: settle did something wrong, or did not do what your file asked for.
+labels:
+  - bug
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: The command you ran, what it did, and what you expected instead.
+    validations:
+      required: true
+  - type: input
+    id: settle
+    attributes:
+      label: settle version
+      description: What `settle --version` prints.
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows edition and build
+      description: Run `winver` to see them.
+      placeholder: Windows 11 Pro, build 26100.1234
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser version
+      description: Only if the bug is about Edge or Chrome.
+  - type: textarea
+    id: check
+    attributes:
+      label: Output of settle check -v
+      description: Run `settle check -v <file>` with the file that shows the bug. Read the output before you post it, because it can include the names of your browser profile and your Windows account.
+      render: text
+    validations:
+      required: true
