@@ -38,14 +38,45 @@ internal sealed class WebDataSearchEngines : ISearchEngines
     public IReadOnlySet<int> BuiltIns(string database)
     {
         using var db = SqliteDatabase.OpenForReading(database);
-        return db.Integers("SELECT prepopulate_id FROM keywords WHERE prepopulate_id > 0").Select(id => (int)id).ToHashSet();
+        return BuiltIns(db);
     }
 
     public long? Country(string database)
     {
         using var db = SqliteDatabase.OpenForReading(database);
-        return db.Integers("SELECT value FROM meta WHERE key = 'Builtin Keyword Country' AND value > 0") is [var country] ? country : null;
+        return Country(db);
     }
+
+    /// <summary>
+    /// The country and the built-in engines in a database that a browser is creating, or null while it has not saved them. This takes
+    /// no lock: if another program locks the database for a moment meanwhile, Chrome 159 can give up on it, and never fill it.
+    /// </summary>
+    public static (long Country, IReadOnlySet<int> BuiltIns)? Saved(string database)
+    {
+        try
+        {
+            if (!File.Exists(database) || IsChanging(database))
+                return null;
+            using var db = SqliteDatabase.OpenWithoutLock(database);
+            return Country(db) is { } country && BuiltIns(db) is { Count: > 0 } builtIns && !IsChanging(database) ? (country, builtIns) : null;
+        }
+        catch (IOException)
+        {
+            return null; // it has no tables yet, or changed meanwhile
+        }
+    }
+
+    /// <summary>
+    /// Whether the file can hold part of a change. SQLite first writes what undoes the change to a journal, which Chromium empties when
+    /// the change is complete.
+    /// </summary>
+    static bool IsChanging(string database) => new FileInfo(database + "-journal") is { Exists: true, Length: > 0 };
+
+    static HashSet<int> BuiltIns(SqliteDatabase db) =>
+        db.Integers("SELECT prepopulate_id FROM keywords WHERE prepopulate_id > 0").Select(id => (int)id).ToHashSet();
+
+    static long? Country(SqliteDatabase db) =>
+        db.Integers("SELECT value FROM meta WHERE key = 'Builtin Keyword Country' AND value > 0") is [var country] ? country : null;
 
     public void Delete(string database, int prepopulateId)
     {
@@ -94,9 +125,16 @@ internal sealed partial class SqliteDatabase : IDisposable
             db.Dispose();
             if (e.Code != Busy)
                 throw;
-            return Open($"{new System.Uri(path).AbsoluteUri}?immutable=1", path, ReadOnly | Uri);
+            return OpenWithoutLock(path);
         }
     }
+
+    /// <summary>
+    /// Opens a database to read, and takes no lock, because SQLite is told that the file does not change. If it does change, a query can
+    /// fail or see part of the change.
+    /// </summary>
+    /// <exception cref="IOException">SQLite failed.</exception>
+    public static SqliteDatabase OpenWithoutLock(string path) => Open($"{new System.Uri(path).AbsoluteUri}?immutable=1", path, ReadOnly | Uri);
 
     static SqliteDatabase Open(string name, string path, int flags)
     {

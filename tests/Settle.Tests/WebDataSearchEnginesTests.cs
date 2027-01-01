@@ -75,6 +75,89 @@ public sealed class WebDataSearchEnginesTests : IDisposable
     }
 
     [Fact]
+    public void Saved_reads_the_country_and_the_engines()
+    {
+        var saved = Assert.NotNull(WebDataSearchEngines.Saved(Database(1, 3, 2)));
+
+        Assert.Equal(23130, saved.Country);
+        Assert.Equal([1, 2, 3], saved.BuiltIns.Order());
+    }
+
+    [Fact]
+    public void Saved_is_null_before_the_browser_has_filled_the_database()
+    {
+        var path = Path.Combine(folder, "Web Data");
+        Assert.Null(WebDataSearchEngines.Saved(path));
+
+        File.WriteAllBytes(path, []);
+        Assert.Null(WebDataSearchEngines.Saved(path));
+
+        File.Delete(path);
+        Assert.Null(WebDataSearchEngines.Saved(Database()));
+    }
+
+    /// <summary>
+    /// What is on disk partway through a change, which is also what a browser leaves when it is ended then: some of the change, and the
+    /// journal that undoes it.
+    /// </summary>
+    [Fact]
+    public void Saved_is_null_partway_through_a_change()
+    {
+        var path = Database(1);
+        var partway = Path.Combine(folder, "Partway");
+        using (var browser = SqliteDatabase.Open(path))
+        {
+            browser.Execute("PRAGMA cache_size = 1"); // so that it writes to the file before the change is complete
+            browser.Execute("BEGIN");
+            for (var id = 2; id <= 200; id++)
+                browser.Execute($"INSERT INTO keywords (short_name, prepopulate_id) VALUES (hex(zeroblob(1000)), {id})");
+            File.Copy(path, partway);
+            File.Copy(path + "-journal", partway + "-journal");
+            browser.Execute("ROLLBACK");
+        }
+
+        Assert.Null(WebDataSearchEngines.Saved(partway));
+    }
+
+    /// <summary>
+    /// Chrome 159 can give up on its database for good if another program holds a lock on it, even for a millisecond, while Chrome creates
+    /// it. So reading must never make a write fail. The database here waits for no lock, so it notices every one.
+    /// </summary>
+    [Fact]
+    public async Task Saved_never_locks_the_database()
+    {
+        var path = Database(1, 2, 3);
+        using var stop = new CancellationTokenSource();
+        var reading = Task.Factory.StartNew(
+            () =>
+            {
+                List<int> counts = [];
+                while (!stop.IsCancellationRequested)
+                {
+                    if (WebDataSearchEngines.Saved(path) is { } saved)
+                        counts.Add(saved.BuiltIns.Count);
+                }
+                return counts;
+            },
+            TestContext.Current.CancellationToken, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+        try
+        {
+            using var browser = SqliteDatabase.Open(path);
+            for (var i = 0; i < 300; i++)
+            {
+                browser.Execute("BEGIN EXCLUSIVE");
+                browser.Execute(i % 2 == 0 ? "DELETE FROM keywords WHERE prepopulate_id = 3" : "INSERT INTO keywords (short_name, prepopulate_id) VALUES ('Engine 3', 3)");
+                browser.Execute("COMMIT");
+            }
+        }
+        finally
+        {
+            await stop.CancelAsync();
+        }
+        Assert.All(await reading, count => Assert.InRange(count, 2, 3));
+    }
+
+    [Fact]
     public void A_file_that_is_not_a_database_is_an_IO_error()
     {
         var path = Path.Combine(folder, "Web Data");

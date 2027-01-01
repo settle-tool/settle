@@ -27,10 +27,11 @@ internal sealed class WindowsHiddenBrowser(IRegistry registry) : IHiddenBrowser
     /// </summary>
     const string Profile = "settle";
 
-    /// <summary>The browser took 6 to 7 seconds on a PC that was not busy.</summary>
-    static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
-
-    static readonly WebDataSearchEngines Engines = new();
+    /// <summary>
+    /// Chrome took 6 to 7 seconds on a PC that was not busy, and 16 on a busy one. Edge took 16 in Windows Sandbox without a network, and
+    /// once more than 30 on a busy PC.
+    /// </summary>
+    static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
 
     public IReadOnlySet<int>? BuiltInEngines(ChromiumBrowser browser, string program, long country)
     {
@@ -42,20 +43,19 @@ internal sealed class WindowsHiddenBrowser(IRegistry registry) : IHiddenBrowser
             File.WriteAllText(
                 Path.Combine(profile, "Preferences"), $$"""{"countryid_at_install":{{country.ToString(CultureInfo.InvariantCulture)}}}""");
             var database = Path.Combine(profile, "Web Data");
-            using (var job = ShellProcess.StartInJob(
+            using var job = ShellProcess.StartInJob(
                 program,
-                $"--headless=new --user-data-dir=\"{folder}\" --profile-directory={Profile} --no-first-run --no-default-browser-check --disable-background-networking about:blank"))
+                $"--headless=new --user-data-dir=\"{folder}\" --profile-directory={Profile} --no-first-run --no-default-browser-check --disable-background-networking about:blank");
+            var waited = Stopwatch.StartNew();
+            while (true)
             {
-                var waited = Stopwatch.StartNew();
-                while (!IsFilled(database))
-                {
-                    if (!job.IsRunning || waited.Elapsed > Timeout)
-                        return null;
-                    Thread.Sleep(100);
-                }
+                // Read while the browser runs: ending it can leave the database partway through a change.
+                if (WebDataSearchEngines.Saved(database) is { } saved)
+                    return saved.Country == country ? saved.BuiltIns : null; // another country's list would not tell what the user's profile gets
+                if (!job.IsRunning || waited.Elapsed > Timeout)
+                    return null;
+                Thread.Sleep(100);
             }
-            // A list for another country would not tell what the browser does in the user's profile.
-            return Engines.Country(database) == country ? Engines.BuiltIns(database) : null;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or UiException)
         {
@@ -64,19 +64,6 @@ internal sealed class WindowsHiddenBrowser(IRegistry registry) : IHiddenBrowser
         finally
         {
             CleanUp(browser, folder);
-        }
-    }
-
-    /// <summary>Whether the browser has saved its list. It creates the database first, and then fills it.</summary>
-    static bool IsFilled(string database)
-    {
-        try
-        {
-            return File.Exists(database) && Engines.Country(database) is not null && Engines.BuiltIns(database).Count > 0;
-        }
-        catch (IOException)
-        {
-            return false;
         }
     }
 
