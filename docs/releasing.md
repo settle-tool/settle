@@ -43,7 +43,7 @@ Run the commands in PowerShell from the root of the repository, on master. They 
    'win-x64', 'win-arm64' | % { gh attestation verify "$dir\released\settle-$_.zip" --repo settle-tool/settle }
    ```
 
-9. Submit to winget, which needs the published files. For the first release, use the command below. The package is `settle-tool.settle`, each zip holds a portable `settle.exe`, and its command alias is `settle`. Later releases use `wingetcreate update`.
+9. Submit to winget, which needs the published files. For the first release, use the command below. The package is `settle-tool.settle`, each zip holds a portable `settle.exe`, and its command alias is `settle`. Say yes to changing the optional locale fields, and set `Moniker` to `settle`, so that `winget install settle` finds it. Later releases use `wingetcreate update`.
 
    ```powershell
    wingetcreate new https://github.com/settle-tool/settle/releases/download/v0.1.0/settle-win-x64.zip https://github.com/settle-tool/settle/releases/download/v0.1.0/settle-win-arm64.zip
@@ -58,7 +58,7 @@ Run the commands in PowerShell from the root of the repository, on master. They 
 The README was written before anything was published, so it needs one last pass. `RELEASE` comments mark the places.
 
 1. Once the schemas are published, open a settings file with a `$schema` line in VS Code, and check that it suggests keys. The README says to add `https://settle-tool.github.io/` to `json.schemaDownload.trustedDomains` if VS Code does not download the schema; correct that if it works differently.
-2. Once winget has accepted the package, install it and check, in a new terminal, that the command is `settle`.
+2. Once winget has accepted the package, install it and check, in a new terminal, that the command is `settle`. Check too that `winget show settle` finds it by its moniker.
 
    ```powershell
    winget install --id settle-tool.settle --exact
