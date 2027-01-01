@@ -107,7 +107,7 @@
               "Same setup, with that PC's Start layout (start2.bin) and list copied in: Start showed the placeholder pins, which UI Automation shows in Start's window even while it is closed (IDs such as tile-P~5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App). Deleting the list's Current key while Start's host ran, then ending the host once, hid all of them. Windows left an empty list in its place, and the pin for Outlook, installed as a stand-in with its package family, stayed. Writing the list back showed them again, so the pins stay in the layout",
               "Same setup: a list written into a layout without placeholder pins added none. Uninstalling an app the list names removed its pin and its entry. A layout saved while a stand-in app was pinned, put back after uninstalling it with a list naming it, showed it as a placeholder",
               "Same setup: Explorer starts Start's host again within about 2 seconds of its end, five times, also a minute or six minutes apart; after the sixth end it stayed down until Start was opened (the Start button's toggle), which started it. Nothing was logged. A host started directly, without Explorer, showed no pins",
-              "Same setup, offline: whether and when Windows downloads the list again was not observed"
+              "Same setup, offline: whether and when Windows downloads the list again was not observed, nor was whether removing a placeholder pin through Start's own menu lasts, because Start opens only with focus there"
             ]
           }
         }

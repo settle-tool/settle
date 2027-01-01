@@ -11,6 +11,7 @@
               "A PC on build 26300, not a clean install: Dismiss writes a REG_DWORD of 0, named after the warning, under HKCU\\Software\\Microsoft\\Windows Security Health\\State at once. The value was absent before. The account can write the key without elevation",
               "Same PC: deleting a value brought its warning back, and writing it hid the warning again, once the app was closed and opened again",
               "Same PC: a heading shows one warning at a time, so dismissing one can reveal the next",
+              "The app's code, on builds 26100 and 26300: it does not write the values itself, but asks a health service to dismiss a warning or take that back. The reputation-based heading has at least seven causes: SmartScreen off for apps, for Edge, or for Store apps, the only three seen dismissed; phishing protection off; and potentially unwanted apps not blocked in SmartScreen, not blocked in Defender, or found",
               "Not observed: whether turning a protection on and off again removes its dismissal, as it does for the machine-wide warning about \"Check apps and files\", and whether a policy controls dismissals. Windows Sandbox has no Windows Security app"
             ]
           },
