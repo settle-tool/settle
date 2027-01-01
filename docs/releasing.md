@@ -58,11 +58,15 @@ Run the commands in PowerShell from the root of the repository, on master. They 
 The README was written before anything was published, so it needs one last pass. `RELEASE` comments mark the places.
 
 1. Once the schemas are published, open a settings file with a `$schema` line in VS Code, and check that it suggests keys. The README says to add `https://settle-tool.github.io/` to `json.schemaDownload.trustedDomains` if VS Code does not download the schema; correct that if it works differently.
-2. Once winget has accepted the package, install it and check, in a new terminal, that the command is `settle`. Check too that `winget show settle` finds it by its moniker.
+2. Once winget has accepted the package, install it from a terminal opened with "Run as administrator". Then check, in a new terminal, that the command is `settle` and comes from `C:\Program Files\WinGet\Links`. Check too that `winget show settle` finds it by its moniker.
 
    ```powershell
-   winget install --id settle-tool.settle --exact
+   winget install --id settle-tool.settle --exact --scope machine
+   ```
+
+   ```powershell
    settle --version
+   (Get-Command settle).Source
    ```
 
 3. Delete the "not released yet" note and the `RELEASE` comments from the README, and this section from here.

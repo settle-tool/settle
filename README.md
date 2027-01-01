@@ -57,11 +57,13 @@ Add `-v` to either command to list every setting or change.
 
 <!-- RELEASE: check that the winget package makes `settle` available as a command. -->
 
-With winget:
+With winget, from a terminal opened with "Run as administrator":
 
 ```powershell
-winget install --id settle-tool.settle --exact
+winget install --id settle-tool.settle --exact --scope machine
 ```
+
+This installs one copy for every account on the PC, in a folder that only administrators can change. If you are not an administrator, leave out `--scope machine` to install settle for your account only.
 
 Or download settle for your processor (x64 or ARM64) from [GitHub Releases](https://github.com/settle-tool/settle/releases). The zip holds a single program, `settle.exe`, that needs no installer and no .NET. Extract it to a folder on your `PATH`.
 
