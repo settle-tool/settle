@@ -27,8 +27,8 @@ internal enum FindingKind
     Skipped,
 
     /// <summary>
-    /// A change takes effect only once Windows restarts, the user signs out, or Explorer restarts. Shown without -v, but
-    /// leaves the exit code alone, because running settle again first would change nothing.
+    /// A change takes effect only once Windows restarts, the user signs out, Explorer restarts, or a browser starts. Shown
+    /// without -v, but leaves the exit code alone, because running settle again first would change nothing.
     /// </summary>
     RestartNeeded,
 }

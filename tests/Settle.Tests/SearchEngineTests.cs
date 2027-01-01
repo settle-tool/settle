@@ -1,4 +1,5 @@
 using Settle.Results;
+using Settle.Windows;
 
 namespace Settle.Tests;
 
@@ -14,6 +15,13 @@ public class SearchEngineTests
 
     static string Chosen(int prepopulateId) =>
         $$$$"""{"default_search_provider_data":{"template_url_data":{"keyword":"e.com","prepopulate_id":{{{{prepopulateId}}}},"short_name":"Engine"}}}""";
+
+    /// <summary>What settle says, even without -v, when it has the browser add its missing engines, because it may not add this one.</summary>
+    static string StartBrowser(string type, string id)
+    {
+        var name = ChromiumTests.Named(type).Name;
+        return $"{type}:profile.search.engines.{id}: start {name} to finish changing this to true. {name} adds the engine only if it offers it in your country.";
+    }
 
     /// <summary>The engines each browser lists in Windows Sandbox, by the ID each has in its built-in list.</summary>
     static int[] Stock(string type) => type == "edge" ? [1, 2, 3] : [1, 3, 2];
@@ -73,7 +81,7 @@ public class SearchEngineTests
         Assert.Equal(["delete 2", "add missing at next launch"], env.SearchEngines.Changes);
         Assert.Equal(215, env.SearchEngines.Versions[WebData(b)]);
         Assert.False(env.Files.ContainsKey(b.State()));
-        Assert.Empty(env.Stderr.ToString());
+        Assert.Equal(StartBrowser(type, "yahoo"), env.Stderr.ToString().Trim());
     }
 
     /// <summary>The browser adds every missing built-in engine at its next launch, so check sees the engine missing until then.</summary>
@@ -86,6 +94,7 @@ public class SearchEngineTests
 
         Assert.Equal(ExitCodes.Success, env.Run("apply", "-v", "b.json"));
         Assert.Contains($"{type}:profile.search.engines.yahoo: false -> true", env.Stdout.ToString(), StringComparison.Ordinal);
+        Assert.Equal(StartBrowser(type, "yahoo"), env.Stderr.ToString().Trim());
         Assert.Equal(["add missing at next launch"], env.SearchEngines.Changes);
         Assert.Equal(215, env.SearchEngines.Versions[WebData(b)]);
         Assert.Equal(ExitCodes.Incomplete, env.Run("check", "b.json"));
@@ -95,6 +104,90 @@ public class SearchEngineTests
         Assert.Equal(ExitCodes.Success, env.Run("restore"));
         Assert.Equal(["add missing at next launch", "delete 2"], env.SearchEngines.Changes);
         Assert.False(env.Files.ContainsKey(b.State()));
+    }
+
+    const string Program = @"C:\Programs\browser.exe";
+
+    /// <summary>A profile with only the default engine, in a browser that offers these, and a file asking for these engines.</summary>
+    static FakeEnvironment Offering(string type, string engines, params int[] offers)
+    {
+        var env = With(type, engines, [1]);
+        var program = ChromiumTests.Named(type).Type == "edge" ? "msedge.exe" : "chrome.exe";
+        env.Registry.Set(
+            new(RegistryRoot.LocalMachine, $@"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\{program}", ""), new StringData(Program));
+        env.HiddenBrowser.Offers = offers;
+        return env;
+    }
+
+    /// <summary>The browser would never add it, so settle says so before it changes anything, in check too.</summary>
+    [Theory]
+    [InlineData("check", "chrome", "yahoo")]
+    [InlineData("apply", "chrome", "yahoo")]
+    [InlineData("check", "edge", "yandex")]
+    [InlineData("apply", "edge", "yandex")]
+    public void True_cannot_take_effect_for_an_engine_the_browser_does_not_offer(string command, string type, string id)
+    {
+        var b = ChromiumTests.Named(type);
+        var env = Offering(type, $"\"{id}\": true", 1, 3, 92);
+
+        Assert.Equal(ExitCodes.Incomplete, env.Run(command, "b.json"));
+        Assert.Equal(
+            $"{type}:profile.search.engines.{id}: {b.Name} does not offer this engine in your country, so true cannot take effect.",
+            env.Stderr.ToString().Trim());
+        Assert.Equal([(Program, FakeSearchEngines.UnitedStates)], env.HiddenBrowser.Asked);
+        Assert.Empty(env.SearchEngines.Changes);
+        Assert.False(env.Files.ContainsKey(b.State()));
+    }
+
+    /// <summary>settle then knows that the browser will add it, so it promises that.</summary>
+    [Theory]
+    [MemberData(nameof(ChromiumTests.Browsers), MemberType = typeof(ChromiumTests))]
+    public void An_engine_the_browser_offers_needs_only_its_next_start(string type)
+    {
+        var b = ChromiumTests.Named(type);
+        var env = Offering(type, "\"yahoo\": true", 1, 2, 3);
+
+        Assert.Equal(ExitCodes.Success, env.Run("apply", "b.json"));
+        Assert.Equal($"{type}:profile.search.engines.yahoo: start {b.Name} to finish changing this to true.", env.Stderr.ToString().Trim());
+        Assert.Equal(["add missing at next launch"], env.SearchEngines.Changes);
+    }
+
+    /// <summary>Asking takes seconds, so settle asks only about an engine the file wants and the profile lacks.</summary>
+    [Theory]
+    [InlineData("\"google\": true")]
+    [InlineData("\"yahoo\": false")]
+    [InlineData("\"google\": true, \"yahoo\": false, \"bing\": false")]
+    public void Nothing_is_asked_unless_a_wanted_engine_is_missing(string engines)
+    {
+        var env = Offering("chrome", engines, 1, 3);
+
+        Assert.Equal(ExitCodes.Success, env.Run("check", "b.json"));
+        Assert.Equal(ExitCodes.Success, env.Run("apply", "b.json"));
+        Assert.Empty(env.HiddenBrowser.Asked);
+    }
+
+    [Fact]
+    public void Several_missing_engines_are_asked_about_once_per_run()
+    {
+        var env = Offering("chrome", "\"yahoo\": true, \"bing\": true, \"yandex\": true", 1, 3);
+
+        Assert.Equal(ExitCodes.Incomplete, env.Run("apply", "b.json"));
+        Assert.Single(env.HiddenBrowser.Asked);
+        Assert.Equal(["add missing at next launch"], env.SearchEngines.Changes);
+        Assert.Contains("engines.yahoo: Chrome does not offer this engine", env.Stderr.ToString(), StringComparison.Ordinal);
+        Assert.Contains("engines.yandex: Chrome does not offer this engine", env.Stderr.ToString(), StringComparison.Ordinal);
+        Assert.Contains("engines.bing: start Chrome to finish changing this to true.", env.Stderr.ToString(), StringComparison.Ordinal);
+    }
+
+    /// <summary>For example, where a policy does not let the browser run hidden.</summary>
+    [Fact]
+    public void When_the_browser_cannot_be_asked_settle_says_that_it_may_not_offer_the_engine()
+    {
+        var env = Offering("chrome", "\"yahoo\": true");
+        env.HiddenBrowser.Offers = null;
+
+        Assert.Equal(ExitCodes.Success, env.Run("apply", "b.json"));
+        Assert.Equal(StartBrowser("chrome", "yahoo"), env.Stderr.ToString().Trim());
     }
 
     /// <summary>The browser adds the default engine's row again at once, so settle never deletes it.</summary>
@@ -147,6 +240,7 @@ public class SearchEngineTests
         Assert.Equal(ExitCodes.Success, env.Run("apply", "b.json"));
         env.SearchEngines.Rows[WebData(b)].Add(3);
         env.Files[SecurePreferences(b)] = Chosen(3);
+        env.ClearOutput();
 
         Assert.Equal(ExitCodes.Incomplete, env.Run("restore"));
         Assert.Equal(

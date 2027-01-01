@@ -43,6 +43,7 @@ internal sealed record AppEnvironment(
     IShortcuts Shortcuts,
     IChromiumUi ChromiumUi,
     ISearchEngines SearchEngines,
+    IHiddenBrowser HiddenBrowser,
     IComponents Components,
     IDefender Defender,
     IRunningPrograms Programs,
@@ -80,6 +81,7 @@ internal sealed record AppEnvironment(
         OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? new WindowsShortcuts() : new NoShortcuts(),
         OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? new WindowsChromiumUi() : new NoChromiumUi(),
         new WebDataSearchEngines(),
+        OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? new WindowsHiddenBrowser(new WindowsRegistry()) : new NoHiddenBrowser(),
         OperatingSystem.IsWindows() ? new WindowsComponents() : new NoComponents(),
         OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? new WindowsDefender() : new NoDefender(),
         OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? new WindowsRunningPrograms() : new NoRunningPrograms(),
@@ -227,6 +229,12 @@ internal sealed record AppEnvironment(
             throw new PlatformNotSupportedException();
         public void SetSynced(string program, string profile, IReadOnlyList<SyncedSwitch> switches) =>
             throw new PlatformNotSupportedException();
+    }
+
+    /// <inheritdoc cref="NoRegistry"/>
+    sealed class NoHiddenBrowser : IHiddenBrowser
+    {
+        public IReadOnlySet<int>? BuiltInEngines(ChromiumBrowser browser, string program, long country) => throw new PlatformNotSupportedException();
     }
 
     /// <inheritdoc cref="NoRegistry"/>

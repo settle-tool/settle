@@ -24,6 +24,7 @@ internal sealed class FakeEnvironment
     public FakeShortcuts Shortcuts { get; } = new();
     public FakeChromiumUi ChromiumUi { get; } = new();
     public FakeSearchEngines SearchEngines { get; } = new();
+    public FakeHiddenBrowser HiddenBrowser { get; } = new();
     public FakeComponents Components { get; } = new();
     public FakeDefender Defender { get; }
     public FakeRunningPrograms Programs { get; } = new();
@@ -84,6 +85,7 @@ internal sealed class FakeEnvironment
         Shortcuts,
         ChromiumUi,
         SearchEngines,
+        HiddenBrowser,
         Components,
         Defender,
         Programs,

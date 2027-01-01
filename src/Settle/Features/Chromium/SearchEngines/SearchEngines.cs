@@ -48,10 +48,40 @@ internal sealed class SearchEngine(ChromiumBrowser browser, string id, int prepo
         return new Reading(value, value);
     }
 
-    public override string? Unsatisfiable(SettingContext context, Value desired) =>
-        desired == BoolValue.False && IsDefault(context)
-            ? $"\"{id}\" is the default search engine, so false cannot take effect. Choose another default search engine in {browser.Name}, then run settle again."
+    /// <summary>
+    /// Which engines the browser offers depends on the country, and one it does not offer would never come. Asking it takes seconds,
+    /// so settle asks only for a wanted engine that is missing.
+    /// </summary>
+    public override string? Unsatisfiable(SettingContext context, Value desired)
+    {
+        if (desired == BoolValue.False)
+        {
+            return IsDefault(context)
+                ? $"\"{id}\" is the default search engine, so false cannot take effect. Choose another default search engine in {browser.Name}, then run settle again."
+                : null;
+        }
+        return Offered(context)?.Contains(prepopulateId) == false
+            ? $"{browser.Name} does not offer this engine in your country, so true cannot take effect."
             : null;
+    }
+
+    public override string? ToFinish(SettingContext context, Value? stored) =>
+        stored != BoolValue.True ? null
+        : $"start {browser.Name} to finish changing this to true."
+            + (Offered(context) is null ? $" {browser.Name} adds the engine only if it offers it in your country." : "");
+
+    /// <summary>The IDs of the engines the browser offers in the profile's country, or null if settle cannot tell. Asks once per run.</summary>
+    IReadOnlySet<int>? Offered(SettingContext context)
+    {
+        if (!context.OfferedEngines.TryGetValue(browser, out var offered))
+        {
+            offered = browser.Program(context) is { } program && context.Env.SearchEngines.Country(browser.WebDataPath(context)) is { } country
+                ? context.Env.HiddenBrowser.BuiltInEngines(browser, program, country)
+                : null;
+            context.OfferedEngines.Add(browser, offered);
+        }
+        return offered;
+    }
 
     bool IsDefault(SettingContext context) => browser.DefaultSearchEngine(context).PrepopulateId == prepopulateId;
 

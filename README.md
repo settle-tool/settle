@@ -149,7 +149,7 @@ By default, settle leaves these alone and tells you which option allows them:
 
 | Code | Meaning |
 |---|---|
-| 0 | Everything is as it should be, though Windows may need a restart, which settle then says |
+| 0 | Everything is as it should be, though Windows may need a restart, or a browser may need to start, which settle then says |
 | 1 | `check` found differences, or something is left for you to do |
 | 2 | A file or the command is invalid, settle runs as the wrong account or without administrator rights it needs, or something failed |
 

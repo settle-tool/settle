@@ -23,6 +23,7 @@ internal sealed class ChromiumBrowser : WritePrecondition
         ProgramName = "msedge.exe",
         UserDataPath = @"Microsoft\Edge\User Data",
         ClientKey = @"Microsoft\EdgeUpdate\Clients\{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}",
+        UserKey = @"Software\Microsoft\Edge",
         PolicyKey = @"SOFTWARE\Policies\Microsoft\Edge",
         ClosingHint = "Turn off Startup boost in its settings, or end it in Task Manager.",
         KeepsAccountValues = false,
@@ -35,6 +36,7 @@ internal sealed class ChromiumBrowser : WritePrecondition
         ProgramName = "chrome.exe",
         UserDataPath = @"Google\Chrome\User Data",
         ClientKey = @"Google\Update\Clients\{8A69D345-D564-463c-AFF1-A69D9E530F96}",
+        UserKey = @"Software\Google\Chrome",
         PolicyKey = @"SOFTWARE\Policies\Google\Chrome",
         ClosingHint = "Turn off background apps in its settings, or end it in Task Manager.",
         KeepsAccountValues = true,
@@ -47,6 +49,9 @@ internal sealed class ChromiumBrowser : WritePrecondition
 
     /// <summary>The file name of the browser's program.</summary>
     public required string ProgramName { get; init; }
+
+    /// <summary>Where the browser keeps values of its own for the signed-in account, under HKCU.</summary>
+    public required string UserKey { get; init; }
 
     /// <summary>The policies that control this browser.</summary>
     public required string PolicyKey { get; init; }
@@ -124,7 +129,7 @@ internal sealed class ChromiumBrowser : WritePrecondition
     }
 
     /// <summary>The browser's program, or null if Windows does not know where it is.</summary>
-    string? Program(SettingContext context)
+    public string? Program(SettingContext context)
     {
         try
         {

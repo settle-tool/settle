@@ -157,11 +157,16 @@ internal static class Engine
         }
     }
 
-    /// <summary>Says which successful writes need a restart of Windows to finish.</summary>
+    /// <summary>Says which successful writes need a restart of Windows, or something else from the user, to finish.</summary>
     internal static void ReportRestarts(IEnumerable<SettingWrite> writes, SettingContext context, Report report)
     {
         foreach (var write in writes.Where(w => w.Error is null && context.RestartNeeded.Contains(w.Setting)))
             report.AddOnce(RestartNeeded(write.Setting, write.Stored));
+        foreach (var write in writes.Where(w => w.Error is null))
+        {
+            if (write.Setting.ToFinish(context, write.Stored) is { } step)
+                report.Add(new Finding(FindingKind.RestartNeeded, step, write.Setting.QualifiedKey));
+        }
     }
 
     /// <summary>Why a value cannot take effect on a PC without the feature.</summary>

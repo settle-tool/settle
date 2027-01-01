@@ -54,3 +54,13 @@ PKEY_Link_TargetParsingPath
 GetClassName
 GetForegroundWindow
 GetWindowText
+AssignProcessToJobObject
+CreateJobObject
+CreateProcess
+JOBOBJECT_BASIC_ACCOUNTING_INFORMATION
+JOBOBJECT_EXTENDED_LIMIT_INFORMATION
+QueryInformationJobObject
+ResumeThread
+SetInformationJobObject
+TerminateJobObject
+TerminateProcess

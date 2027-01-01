@@ -74,6 +74,12 @@ internal abstract class Setting
     /// </summary>
     public virtual Setting? TurnsOnBriefly(SettingContext context) => null;
 
+    /// <summary>
+    /// What the user must do before a value settle has just written takes effect, as a sentence, or null if nothing. A restart of
+    /// Windows is in <see cref="SettingContext.RestartNeeded"/> instead, because only the write knows whether it needs one.
+    /// </summary>
+    public virtual string? ToFinish(SettingContext context, Value? stored) => null;
+
     /// <summary>The batch that writes this setting together with others, or null if it is written on its own.</summary>
     public virtual SettingBatch? Batch => null;
 

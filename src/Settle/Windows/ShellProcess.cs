@@ -33,7 +33,65 @@ internal static unsafe class ShellProcess
         }
     }
 
+    /// <summary>
+    /// Starts a program that ends, together with every process it started, when the result is disposed. Ending only the program
+    /// would leave the processes that a browser starts.
+    /// </summary>
+    /// <exception cref="UiException">The program did not start.</exception>
+    public static ProcessJob StartInJob(string program, string arguments)
+    {
+        ProcessJob? job = null;
+        try
+        {
+            job = new ProcessJob();
+            // Suspended, so that it starts nothing before it is in the job. Without a console, so that it writes nothing to settle's.
+            var started = Environment.IsPrivilegedProcess
+                ? CreateWithShellToken($"\"{program}\" {arguments}", PROCESS_CREATION_FLAGS.CREATE_SUSPENDED)
+                : Create($"\"{program}\" {arguments}", PROCESS_CREATION_FLAGS.CREATE_SUSPENDED | PROCESS_CREATION_FLAGS.DETACHED_PROCESS);
+            try
+            {
+                job.Add(started.hProcess);
+                if (PInvoke.ResumeThread(started.hThread) == uint.MaxValue)
+                    throw new Win32Exception();
+            }
+            catch
+            {
+                PInvoke.TerminateProcess(started.hProcess, 1);
+                throw;
+            }
+            finally
+            {
+                PInvoke.CloseHandle(started.hThread);
+                PInvoke.CloseHandle(started.hProcess);
+            }
+            return job;
+        }
+        catch (Exception e)
+        {
+            job?.Dispose();
+            if (e is Win32Exception)
+                throw new UiException($"{program} did not start ({e.Message})");
+            throw;
+        }
+    }
+
+    static PROCESS_INFORMATION Create(string command, PROCESS_CREATION_FLAGS flags)
+    {
+        var startup = new STARTUPINFOW { cb = (uint)sizeof(STARTUPINFOW) };
+        PROCESS_INFORMATION started;
+        fixed (char* commandLine = command + '\0')
+            Check(PInvoke.CreateProcess(null, commandLine, null, null, false, flags, null, null, &startup, &started));
+        return started;
+    }
+
     static void StartWithShellToken(string command)
+    {
+        var started = CreateWithShellToken(command, 0);
+        PInvoke.CloseHandle(started.hThread);
+        PInvoke.CloseHandle(started.hProcess);
+    }
+
+    static PROCESS_INFORMATION CreateWithShellToken(string command, PROCESS_CREATION_FLAGS flags)
     {
         if (PInvoke.GetWindowThreadProcessId(PInvoke.GetShellWindow(), out var shellId) == 0)
             throw new UiException("Explorer is not running");
@@ -51,9 +109,8 @@ internal static unsafe class ShellProcess
         var startup = new STARTUPINFOW { cb = (uint)sizeof(STARTUPINFOW) };
         PROCESS_INFORMATION started;
         fixed (char* commandLine = command + '\0')
-            Check(PInvoke.CreateProcessWithToken(copied, 0, null, commandLine, 0, null, null, &startup, &started));
-        PInvoke.CloseHandle(started.hThread);
-        PInvoke.CloseHandle(started.hProcess);
+            Check(PInvoke.CreateProcessWithToken(copied, 0, null, commandLine, flags, null, null, &startup, &started));
+        return started;
     }
 
     static void Check(bool succeeded)

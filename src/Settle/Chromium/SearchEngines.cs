@@ -16,6 +16,10 @@ internal interface ISearchEngines
     /// <exception cref="IOException">SQLite failed.</exception>
     IReadOnlySet<int> BuiltIns(string database);
 
+    /// <summary>The country whose list of engines the database was made from, as the browser encodes it, or null if it does not say.</summary>
+    /// <exception cref="IOException">SQLite failed.</exception>
+    long? Country(string database);
+
     /// <summary>Deletes a built-in engine's rows. Only while the browser is closed.</summary>
     /// <exception cref="IOException">SQLite failed.</exception>
     void Delete(string database, int prepopulateId);
@@ -35,6 +39,12 @@ internal sealed class WebDataSearchEngines : ISearchEngines
     {
         using var db = SqliteDatabase.OpenForReading(database);
         return db.Integers("SELECT prepopulate_id FROM keywords WHERE prepopulate_id > 0").Select(id => (int)id).ToHashSet();
+    }
+
+    public long? Country(string database)
+    {
+        using var db = SqliteDatabase.OpenForReading(database);
+        return db.Integers("SELECT value FROM meta WHERE key = 'Builtin Keyword Country' AND value > 0") is [var country] ? country : null;
     }
 
     public void Delete(string database, int prepopulateId)

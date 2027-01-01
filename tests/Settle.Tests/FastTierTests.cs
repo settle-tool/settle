@@ -2382,6 +2382,86 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         Assert.Equal(stock, Ids());
     }
 
+    [DisposableFact]
+    [Trait("Browser", "Chrome")]
+    [SupportedOSPlatform("windows10.0.22000")]
+    public void Chrome_offered_search_engines() =>
+        OfferedSearchEngines(ChromiumBrowser.Chrome, "chrome", @"Google\Chrome\User Data", ("ecosia", 101), ("yahoo", 2), ("yandex", 15));
+
+    [DisposableFact]
+    [Trait("Browser", "Edge")]
+    [SupportedOSPlatform("windows10.0.22000")]
+    public void Edge_offered_search_engines() =>
+        OfferedSearchEngines(ChromiumBrowser.Edge, "msedge", @"Microsoft\Edge\User Data", ("yandex", 15), ("duckDuckGo", 92));
+
+    /// <summary>
+    /// The real browser, hidden, lists for the profile's country the engines it gave the profile, and others for another country. It
+    /// leaves no process, no folder, and nothing in the registry, where the user's profiles keep hashes.
+    /// </summary>
+    /// <param name="others">Engines that the browser does not offer everywhere, by key and ID.</param>
+    [SupportedOSPlatform("windows10.0.22000")]
+    void OfferedSearchEngines(ChromiumBrowser browser, string process, string userDataPath, params (string Key, int PrepopulateId)[] others)
+    {
+        RefuseUnlessDisposable();
+        const int france = ('F' << 8) | 'R', russia = ('R' << 8) | 'U';
+        var userData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), userDataPath);
+        var webData = Path.Combine(userData, "Default", "Web Data");
+        var engines = new WebDataSearchEngines();
+        var hashes = $@"{browser.UserKey}\PreferenceMACs";
+        StartBrowser(process, userData);
+        StopBrowser(process);
+        var stock = engines.BuiltIns(webData).Order().ToList();
+        var country = Assert.NotNull(engines.Country(webData));
+        var (hashesBefore, foldersBefore) = (Hashes(), Folders());
+
+        var hidden = new WindowsHiddenBrowser(new WindowsRegistry());
+        IReadOnlySet<int> Offered(long country) => Assert.IsAssignableFrom<IReadOnlySet<int>>(hidden.BuiltInEngines(browser, BrowserPath(process), country));
+        Assert.Equal(stock, Offered(country).Order());
+        Assert.NotEqual(Offered(france).Order(), Offered(russia).Order());
+
+        foreach (var (key, _) in others.Where(e => !stock.Contains(e.PrepopulateId)))
+        {
+            var file = WriteFile($"\"profile\": {{ \"search\": {{ \"engines\": {{ \"{key}\": true }} }} }}", browser.FileType.Name);
+            Assert.Equal(ExitCodes.Incomplete, Run("apply", file));
+            Assert.Contains($"{key}: {browser.Name} does not offer this engine in your country", lastStderr, StringComparison.Ordinal);
+            output.WriteLine($"Not offered: {key}");
+        }
+        Assert.Equal(stock, engines.BuiltIns(webData).Order());
+        // Edge's Startup boost can have started the user's Edge again in the background, which is not one settle started.
+        var running = CommandLines(process);
+        output.WriteLine($"Running: {string.Join(Environment.NewLine, running)}");
+        Assert.DoesNotContain(running, line => line.Contains(@"\settle-", StringComparison.OrdinalIgnoreCase) || line.Contains("--headless", StringComparison.Ordinal));
+        Assert.Equal(foldersBefore, Folders());
+        Assert.Equal(hashesBefore, Hashes());
+
+        static List<string> CommandLines(string process)
+        {
+            using var query = Process.Start(new ProcessStartInfo(
+                "powershell.exe", $"-NoProfile -Command \"Get-CimInstance Win32_Process -Filter \\\"Name='{process}.exe'\\\" | ForEach-Object {{ '> ' + $_.CommandLine }}\"")
+            {
+                RedirectStandardOutput = true,
+            })!;
+            var lines = query.StandardOutput.ReadToEnd();
+            query.WaitForExit();
+            Assert.Equal(0, query.ExitCode);
+            return [.. lines.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)];
+        }
+
+        List<string> Folders() => [.. Directory.GetDirectories(Path.GetTempPath(), "settle-*").Order()];
+
+        List<string> Hashes()
+        {
+            using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(hashes);
+            List<string> found = [];
+            foreach (var profile in key?.GetSubKeyNames() ?? [])
+            {
+                using var values = key!.OpenSubKey(profile)!;
+                found.AddRange(values.GetValueNames().Select(name => $"{profile} {name} {values.GetValue(name)}"));
+            }
+            return [.. found.Order(StringComparer.Ordinal)];
+        }
+    }
+
     static bool? StoredDoNotTrack(string preferences)
     {
         using var document = JsonDocument.Parse(File.ReadAllText(preferences));

@@ -535,7 +535,7 @@ Edge's search engines.
 
 ### profile.search.engines
 
-The search engines that come with Edge, which you can search from the address bar by their keywords. `false` removes one, which settle does directly. Edge adds the default engine back at once, so settle never removes it; choose another default first. `true` has Edge add back, at its next start, every one of its own engines that is missing, including any a file sets to `false`, which the next run removes again. Until Edge starts, check reports the engine as missing. Which engines Edge offers depends on your country, and one it does not offer cannot become `true`.
+The search engines that come with Edge, which you can search from the address bar by their keywords. `false` removes one, which settle does directly. Edge adds the default engine back at once, so settle never removes it; choose another default first. `true` has Edge add back, at its next start, every one of its own engines that is missing, including any a file sets to `false`, which the next run removes again. Until Edge starts, check reports the engine as missing. Which engines Edge offers depends on your country, and one it does not offer cannot become `true`; to find out, settle runs Edge for some seconds without a window and with an empty profile of its own, only when an engine you set to `true` is missing.
 
 | Key | Values | What it sets |
 |---|---|---|
@@ -595,7 +595,7 @@ Chrome's search engines.
 
 ### profile.search.engines
 
-The search engines that come with Chrome, which you can search from the address bar by their keywords. `false` removes one, which settle does directly. Chrome adds the default engine back at once, so settle never removes it; choose another default first. `true` has Chrome add back, at its next start, every one of its own engines that is missing, including any a file sets to `false`, which the next run removes again. Until Chrome starts, check reports the engine as missing. Which engines Chrome offers depends on your country, and one it does not offer cannot become `true`.
+The search engines that come with Chrome, which you can search from the address bar by their keywords. `false` removes one, which settle does directly. Chrome adds the default engine back at once, so settle never removes it; choose another default first. `true` has Chrome add back, at its next start, every one of its own engines that is missing, including any a file sets to `false`, which the next run removes again. Until Chrome starts, check reports the engine as missing. Which engines Chrome offers depends on your country, and one it does not offer cannot become `true`; to find out, settle runs Chrome for some seconds without a window and with an empty profile of its own, only when an engine you set to `true` is missing.
 
 | Key | Values | What it sets |
 |---|---|---|

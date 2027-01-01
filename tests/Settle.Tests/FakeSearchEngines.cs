@@ -20,6 +20,11 @@ internal sealed class FakeSearchEngines : ISearchEngines
     public IReadOnlySet<int> BuiltIns(string database) =>
         FailReads ? throw new IOException($"SQLite error 11 (database disk image is malformed) in {database}.") : Rows[database].ToHashSet();
 
+    /// <summary>The United States, as Chromium encodes a country from its two letters.</summary>
+    public const long UnitedStates = ('U' << 8) | 'S';
+
+    public long? Country(string database) => UnitedStates;
+
     public void Delete(string database, int prepopulateId)
     {
         Changes.Add($"delete {prepopulateId}");
