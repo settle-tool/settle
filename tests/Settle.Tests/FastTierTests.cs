@@ -2566,12 +2566,16 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         Assert.Equal("the browser did not show the extension's name", error.Message);
     }
 
-    /// <summary>Opens the browser and gives it time to write its profile, which it does within about 10 seconds.</summary>
+    /// <summary>
+    /// Opens the browser and gives it time to write its profile, which it does within about 10 seconds, or longer on a slow PC. A new
+    /// profile's search engines are among the last it saves.
+    /// </summary>
     static void StartBrowser(string process, string userData)
     {
         using var started = Process.Start(BrowserPath(process), "--no-first-run --no-default-browser-check about:blank");
         WaitUntil(() => File.Exists(Path.Combine(userData, "lockfile")), "the browser takes its lockfile");
         Thread.Sleep(TimeSpan.FromSeconds(15));
+        WaitUntil(() => WebDataSearchEngines.Saved(Path.Combine(userData, "Default", "Web Data")) is not null, "the browser saves its search engines");
     }
 
     static string BrowserPath(string process)
@@ -2582,12 +2586,16 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         return path!;
     }
 
-    /// <summary>Closes the browser's windows, so that it saves its profile, then ends what stays in the background.</summary>
+    /// <summary>
+    /// Closes the browser's windows, waits until the processes that showed them have saved the profile and exited, then ends what runs in
+    /// the background. Ending one that is still saving can lose its search engines for good: Edge 159 saves the version of its list about 5
+    /// seconds before the engines, and a launch that finds the version but no engines adds only the default one.
+    /// </summary>
     static void StopBrowser(string process)
     {
-        foreach (var p in Process.GetProcessesByName(process))
-            p.CloseMainWindow();
-        Thread.Sleep(TimeSpan.FromSeconds(5));
+        var closing = Process.GetProcessesByName(process).Where(p => p.CloseMainWindow()).ToList();
+        WaitUntil(() => closing.All(p => p.HasExited), "the browser saves its profile and exits");
+        Thread.Sleep(TimeSpan.FromSeconds(5)); // Edge's Startup boost starts it again in the background
         WaitUntil(
             () =>
             {
