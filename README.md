@@ -165,7 +165,7 @@ Windows 11 (build 22000 or later), on x64 and ARM64, and the Stable channels of 
 - the browser's version, if it is about a browser;
 - the output of `settle check -v <file>`. Read it before you post it: it can include the names of your browser profile and your Windows account.
 
-[DESIGN.md](DESIGN.md) explains how settle works and why, and lists settings it cannot support.
+[DESIGN.md](DESIGN.md) explains how settle works and why, and lists settings it cannot support. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to build settle, test it, and add a setting.
 
 ## License
 

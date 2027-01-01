@@ -406,11 +406,7 @@ C# on .NET 10 (LTS), moving to the next LTS when it ships, published as a single
 
 Builds target win-x64 and win-arm64 while ARM64 stays nearly free; if it starts to cost real effort, drop it.
 
-**C++ build tools.** Publishing with Native AOT needs Microsoft's C++ linker and libraries and a Windows SDK; building and testing do not, and CI's runners already have them. `.vsconfig` at the root lists the two components a PC needs to publish win-x64, for Visual Studio Build Tools, which has no IDE. Rationale: .NET finds the linker through the Visual Studio Installer, so there is no simpler supported source, and the whole C++ workload adds parts settle does not use. The ARM64 tools are left out because CI publishes win-arm64 on ARM64 runners. To install them, from the root in PowerShell:
-
-```powershell
-winget install --id Microsoft.VisualStudio.BuildTools --exact --override "--passive --wait --norestart --config $PWD\.vsconfig"
-```
+**C++ build tools.** Publishing with Native AOT needs Microsoft's C++ linker and libraries and a Windows SDK; building and testing do not, and CI's runners already have them. `.vsconfig` at the root lists the two components a PC needs to publish win-x64, for Visual Studio Build Tools, which has no IDE. Rationale: .NET finds the linker through the Visual Studio Installer, so there is no simpler supported source, and the whole C++ workload adds parts settle does not use. The ARM64 tools are left out because CI publishes win-arm64 on ARM64 runners. [CONTRIBUTING.md](CONTRIBUTING.md#publish-the-program) has the command that installs them.
 
 The file only adds components; removing a line from it uninstalls nothing. The SDK stays in it rather than coming from its own installer, though settle links against only 17 of its libraries: the installer's x64 desktop feature requires the x86 and Store app ones, so a second command would save only about 0.4 of 1.8 GB.
 
