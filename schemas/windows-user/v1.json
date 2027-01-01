@@ -2083,6 +2083,8 @@
                 },
                 "sources": [
                   "A PC on build 26300, not a clean install: the switch sets HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\CrossDeviceResume\\Configuration\\DynamicAppListing\\onedrive IsEnabled (REG_DWORD) to 0 or 1. IsOneDriveResumeAllowed, two keys up, belongs to an earlier switch and stayed as it was",
+                  "Build 26300: with IsOneDriveResumeAllowed at 1, IsEnabled was 1 again after each restart, whether settle or Settings had set it to 0. With IsOneDriveResumeAllowed at 0, the next restart set IsEnabled to 0 by itself",
+                  "Same build, the code of CrossDeviceResumeView.dll, which CrossDeviceResume.exe loads at sign-in: it creates IsOneDriveResumeAllowed as 1 if it is missing, then copies it to IsEnabled. Behind a feature flag, it copies only if IsEnabled is missing",
                   "Windows Sandbox, build 26100, has no such entry, and its Resume page then lists no apps. With one added (AppName, AppIcon, and IsSupported = 1, as on the other PC), the page lists OneDrive with this automation ID, greyed out, showing the stored value, and On when it is missing. Turning Resume off left the value and what the switch shows as they were",
                   "Not observed: Resume itself after a direct write, for which the sandbox has no device"
                 ]

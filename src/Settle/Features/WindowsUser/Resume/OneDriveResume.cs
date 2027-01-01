@@ -10,7 +10,11 @@ namespace Settle.Features.WindowsUser;
 /// </summary>
 internal sealed class OneDriveResume : RegistryBoolSetting
 {
-    const string Entry = @"Software\Microsoft\Windows\CurrentVersion\CrossDeviceResume\Configuration\DynamicAppListing\onedrive";
+    const string Configuration = @"Software\Microsoft\Windows\CurrentVersion\CrossDeviceResume\Configuration";
+    const string Entry = $@"{Configuration}\DynamicAppListing\onedrive";
+
+    /// <summary>Where an earlier switch kept its value. Windows copies it over the current one at sign-in, and Settings leaves it alone.</summary>
+    static readonly RegistryValueName Earlier = new(RegistryRoot.CurrentUser, Configuration, "IsOneDriveResumeAllowed");
 
     public override FileType FileType => FileType.WindowsUser;
     public override string Key => "resume.apps.oneDrive";
@@ -21,4 +25,14 @@ internal sealed class OneDriveResume : RegistryBoolSetting
 
     /// <summary>Settings skips an entry without a name. A value settle wrote alone would not make one.</summary>
     public override bool IsPresent(SettingContext context) => context.Registry.Read(new(RegistryRoot.CurrentUser, Entry, "AppName")) is not null;
+
+    /// <summary>Writes the earlier switch's value too, or the change would last only until the next sign-in.</summary>
+    public override void Write(SettingContext context, Value? stored)
+    {
+        base.Write(context, stored);
+        if (stored is BoolValue value)
+            context.Registry.Write(Earlier, new DwordData(value.On ? 1u : 0u));
+        else
+            context.Registry.Delete(Earlier);
+    }
 }

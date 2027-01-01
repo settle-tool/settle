@@ -32,6 +32,7 @@ public class RegistrySettingTests
 
     const string WidgetsRegistration = @"SOFTWARE\Microsoft\SystemSettings\SettingId\SystemSettings_Personalize_LockScreenWidgetsEnabled";
     const string OneDriveEntry = @"CrossDeviceResume\Configuration\DynamicAppListing\onedrive";
+    const string EarlierOneDriveSwitch = @"CrossDeviceResume\Configuration IsOneDriveResumeAllowed";
     const string LockScreenWidgets = "Lock Screen LockScreenWidgetsEnabled";
     const string Dsh = @"SOFTWARE\Policies\Microsoft\Dsh";
 
@@ -99,8 +100,8 @@ public class RegistrySettingTests
         { "ads.mobileDevices", "false", "Mobility OptedIn=0" },
         { "mobileDevices.access", "true", "Mobility CrossDeviceEnabled=1" },
         { "mobileDevices.access", "false", "Mobility CrossDeviceEnabled=0" },
-        { "resume.apps.oneDrive", "true", $"{OneDriveEntry} IsEnabled=1" },
-        { "resume.apps.oneDrive", "false", $"{OneDriveEntry} IsEnabled=0" },
+        { "resume.apps.oneDrive", "true", $"{OneDriveEntry} IsEnabled=1, {EarlierOneDriveSwitch}=1" },
+        { "resume.apps.oneDrive", "false", $"{OneDriveEntry} IsEnabled=0, {EarlierOneDriveSwitch}=0" },
         { "lockScreen.widgets.enabled", "true", $"{LockScreenWidgets}=1" },
         { "lockScreen.widgets.enabled", "false", $"{LockScreenWidgets}=0" },
         { "windowsSecurity.accountProtectionNotifications", "true", $"{Account}DisableNotifications=0, {Account}DisableWindowsHelloNotifications=0, {Account}DisableDynamiclockNotifications=0" },
@@ -187,6 +188,8 @@ public class RegistrySettingTests
     public static TheoryData<string, string, string> AlsoRead => new()
     {
         { "shareAcrossDevices", "false", "CDP RomeSdkChannelUserAuthzPolicy=0" },
+        { "resume.apps.oneDrive", "true", $"{OneDriveEntry} IsEnabled=1, {EarlierOneDriveSwitch}=0" },
+        { "resume.apps.oneDrive", "false", $"{OneDriveEntry} IsEnabled=0, {EarlierOneDriveSwitch}=1" },
         { "personalizedOffers", "false", "Privacy TailoredExperiencesWithDiagnosticDataEnabled=2" },
         { "ads.settingsApp", "true", $"{Cdm}338393Enabled=0" },
         { "ads.settingsApp", "true", $"{Cdm}338393Enabled=0, {Cdm}353694Enabled=0" },
