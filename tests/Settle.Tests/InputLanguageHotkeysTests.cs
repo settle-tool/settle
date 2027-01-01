@@ -4,8 +4,9 @@ using Settle.Windows;
 namespace Settle.Tests;
 
 /// <summary>
-/// inputLanguageHotkeys and systemAccounts.inputLanguageHotkeys, against an in-memory registry. While Layout Hotkey is
-/// absent, the dialog derives the layout's hotkey from the language's, so changing one may need the other kept in place.
+/// inputLanguageHotkeys, systemAccounts.inputLanguageHotkeys, and newUserAccounts.inputLanguageHotkeys, against an in-memory
+/// registry. While Layout Hotkey is absent, the dialog derives the layout's hotkey from the language's, so changing one may
+/// need the other kept in place.
 /// </summary>
 public class InputLanguageHotkeysTests
 {
@@ -43,6 +44,22 @@ public class InputLanguageHotkeysTests
             env.Registry.AddKey(RegistryRoot.Users, hive);
         env.Files["m.json"] = $$"""
             { "$schema": "https://settle-tool.github.io/schemas/windows-machine/v1.json", "systemAccounts": { "inputLanguageHotkeys": { {{hotkeys}} } } }
+            """;
+        return env;
+    }
+
+    const string DefaultHive = FakeEnvironment.DefaultProfile + @"\NTUSER.DAT";
+    const string NewUserLanguageKey = "windows-machine:newUserAccounts.inputLanguageHotkeys.switchInputLanguage";
+
+    static RegistryValueName InDefaultProfile(RegistryValueName value) => FakeRegistry.InHive(DefaultHive, Toggle, value.Name);
+
+    /// <summary>A stock PC, whose Default profile stores no hotkeys, and a machine file with these ones for new accounts.</summary>
+    static FakeEnvironment NewUsers(string hotkeys)
+    {
+        var env = new FakeEnvironment { Elevated = true };
+        env.Registry.HiveFiles.Add(DefaultHive);
+        env.Files["m.json"] = $$"""
+            { "$schema": "https://settle-tool.github.io/schemas/windows-machine/v1.json", "newUserAccounts": { "inputLanguageHotkeys": { {{hotkeys}} } } }
             """;
         return env;
     }
@@ -248,5 +265,68 @@ public class InputLanguageHotkeysTests
 
         Assert.Equal(ExitCodes.Error, env.Run("check", "m.json"));
         Assert.Contains(@"cannot tell the current value: HKU\.DEFAULT does not exist.", env.Stderr.ToString(), StringComparison.Ordinal);
+    }
+
+    /// <summary>Only the Default profile's hive changes, so the accounts that exist keep their hotkeys.</summary>
+    [Fact]
+    public void New_accounts_get_the_hotkeys_from_the_Default_profile_and_restore_removes_them()
+    {
+        var env = NewUsers(Both("false", "false"));
+
+        Assert.Equal(ExitCodes.Incomplete, env.Run("check", "m.json"));
+        Assert.Empty(env.Registry.LoadedHives);
+        env.Stderr.GetStringBuilder().Clear();
+        Assert.Equal(ExitCodes.Success, env.Run("apply", "m.json"));
+        Assert.Equal(
+            [$"set {InDefaultProfile(Language)} = REG_SZ \"3\"", $"set {InDefaultProfile(Layout)} = REG_SZ \"3\""],
+            env.Registry.Changes);
+        Assert.Empty(env.Registry.LoadedHives);
+        Assert.Equal(ExitCodes.Success, env.Run("check", "m.json"));
+        env.Registry.Changes.Clear();
+        Assert.Equal(ExitCodes.Success, env.Run("apply", "m.json"));
+        Assert.Empty(env.Registry.Changes);
+
+        Assert.Equal(ExitCodes.Success, env.Run("restore"));
+        Assert.Null(env.Registry.Read(InDefaultProfile(Language)));
+        Assert.Null(env.Registry.Read(InDefaultProfile(Layout)));
+        Assert.False(env.Files.ContainsKey(FakeEnvironment.MachineState));
+        Assert.Empty(env.Registry.LoadedHives);
+        Assert.Empty(env.Stderr.ToString());
+    }
+
+    [Fact]
+    public void Changing_one_hotkey_of_new_accounts_keeps_the_other_where_it_was()
+    {
+        var env = NewUsers("\"switchInputLanguage\": false");
+
+        Assert.Equal(ExitCodes.Success, env.Run("apply", "m.json"));
+        Assert.Equal(new StringData("3"), env.Registry.Read(InDefaultProfile(Language)));
+        Assert.Equal(new StringData("2"), env.Registry.Read(InDefaultProfile(Layout)));
+        Assert.Empty(env.Registry.LoadedHives);
+    }
+
+    [Fact]
+    public void A_Default_profile_another_program_has_loaded_is_an_error()
+    {
+        var env = NewUsers("\"switchInputLanguage\": false");
+        env.Registry.HivesLoadedElsewhere.Add(DefaultHive);
+
+        Assert.Equal(ExitCodes.Error, env.Run("check", "m.json"));
+        Assert.Equal(
+            $"{NewUserLanguageKey}: cannot tell the current value: Cannot load {DefaultHive}, because another program has it loaded.",
+            env.Stderr.ToString().Trim());
+    }
+
+    [Theory]
+    [InlineData("\"switchInputLanguage\": false")]
+    [InlineData("\"switchInputLanguage\": false, \"switchKeyboardLayout\": false")]
+    public void A_failed_write_for_new_accounts_still_unloads_the_hive(string hotkeys)
+    {
+        var env = NewUsers(hotkeys);
+        env.Registry.FailWrites = true;
+
+        Assert.Equal(ExitCodes.Error, env.Run("apply", "m.json"));
+        Assert.Contains($"{NewUserLanguageKey}: could not write false: Access is denied.", env.Stderr.ToString(), StringComparison.Ordinal);
+        Assert.Empty(env.Registry.LoadedHives);
     }
 }

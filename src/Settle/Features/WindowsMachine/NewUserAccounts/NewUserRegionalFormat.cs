@@ -1,6 +1,5 @@
 using Settle.Files;
 using Settle.Settings;
-using Settle.Windows;
 
 namespace Settle.Features.WindowsMachine;
 
@@ -11,9 +10,6 @@ namespace Settle.Features.WindowsMachine;
 /// </summary>
 internal sealed class NewUserRegionalFormat(RegionalFormatStorage storage) : Setting
 {
-    /// <summary>The key under HKU that settle loads the Default profile's hive as, only while it reads or writes it.</summary>
-    public const string Mount = "settle.DefaultProfile";
-
     public static IReadOnlyList<Setting> Settings { get; } = [.. RegionalFormatStorage.All.Select(s => new NewUserRegionalFormat(s))];
 
     public override FileType FileType => FileType.WindowsMachine;
@@ -26,18 +22,15 @@ internal sealed class NewUserRegionalFormat(RegionalFormatStorage storage) : Set
     /// <summary>A clean install's Default profile has no formats of its own, so new accounts use their locale's.</summary>
     public override Reading Read(SettingContext context)
     {
-        using var hive = Load(context);
-        return storage.ReadFrom(context, Mount);
+        using var hive = DefaultProfileHive.Load(context);
+        return storage.ReadFrom(context, DefaultProfileHive.Mount);
     }
 
     public override void Write(SettingContext context, Value? stored)
     {
         if (stored is not (null or TextValue))
             throw new ArgumentException($"{QualifiedKey} takes text, not {stored}.", nameof(stored));
-        using var hive = Load(context);
-        storage.WriteTo(context, Mount, stored);
+        using var hive = DefaultProfileHive.Load(context);
+        storage.WriteTo(context, DefaultProfileHive.Mount, stored);
     }
-
-    static IDisposable Load(SettingContext context) =>
-        context.Registry.LoadHive(Path.Combine(context.Env.DefaultProfileFolder(), "NTUSER.DAT"), Mount);
 }

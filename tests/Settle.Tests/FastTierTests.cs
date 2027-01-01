@@ -1466,7 +1466,7 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         var file = WriteFile("\"newUserAccounts\": { " + RegionalFormatJson + " }", "windows-machine");
         RoundTrip(file, "windows-machine.state.json");
         Assert.Equal(before, DefaultProfileValues(hive));
-        Assert.Null(Microsoft.Win32.Registry.Users.OpenSubKey(Features.WindowsMachine.NewUserRegionalFormat.Mount));
+        Assert.Null(Microsoft.Win32.Registry.Users.OpenSubKey(Features.WindowsMachine.DefaultProfileHive.Mount));
 
         // An account created after apply starts with the formats, and one created before keeps its own.
         using var existing = new LocalAccount("settle-before");
@@ -1486,13 +1486,51 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         Assert.Equal(before, DefaultProfileValues(hive));
     }
 
-    /// <summary>The Default profile's formats, read from a copy of its hive, which settle must have unloaded.</summary>
-    SortedDictionary<string, string> DefaultProfileValues(string hive)
+    /// <summary>What an account's Toggle key holds, read by a program running as that account.</summary>
+    const string PrintHotkeys = """
+        'Language Hotkey', 'Layout Hotkey' | ForEach-Object { $_ + '=' + [Microsoft.Win32.Registry]::GetValue('HKEY_CURRENT_USER\Keyboard Layout\Toggle', $_, $null) }
+        """;
+
+    [DisposableFact]
+    public void New_user_accounts_input_language_hotkeys()
+    {
+        RefuseUnlessDisposable();
+        var hive = Path.Combine(Profiles.DefaultFolder(), "NTUSER.DAT");
+        var before = DefaultProfileValues(hive, Toggle);
+        output.WriteLine($"Before, the Default profile: {string.Join("; ", before.Select(v => $"{v.Key}={v.Value}"))}");
+        var own = ToggleState(OwnToggle);
+        var file = WriteFile($"\"newUserAccounts\": {{ {BothHotkeysOff} }}", "windows-machine");
+        RoundTrip(file, "windows-machine.state.json");
+        Assert.Equal(before, DefaultProfileValues(hive, Toggle));
+
+        // An account created after apply starts with the hotkeys, and one created before keeps its own.
+        using var existing = new LocalAccount("settle-before");
+        var kept = existing.Run(PrintHotkeys);
+        Assert.Equal(ExitCodes.Success, Run("apply", file));
+        try
+        {
+            using var created = new LocalAccount("settle-after");
+            var hotkeys = created.Run(PrintHotkeys);
+            output.WriteLine($"A new account's hotkeys: {string.Join(", ", hotkeys)}; an existing one's: {string.Join(", ", kept)}");
+            Assert.Equal(["Language Hotkey=3", "Layout Hotkey=3"], hotkeys);
+            Assert.NotEqual(hotkeys, kept);
+            Assert.Equal(kept, existing.Run(PrintHotkeys));
+        }
+        finally
+        {
+            Assert.Equal(ExitCodes.Success, Run("restore"));
+        }
+        Assert.Equal(before, DefaultProfileValues(hive, Toggle));
+        Assert.Equal(own, ToggleState(OwnToggle));
+    }
+
+    /// <summary>The values in one of the Default profile's keys, read from a copy of its hive, which settle must have unloaded.</summary>
+    SortedDictionary<string, string> DefaultProfileValues(string hive, string path = International)
     {
         var copy = Path.Combine(folder, $"default-{Guid.NewGuid():N}.dat");
         File.Copy(hive, copy);
         using var loaded = registry.LoadHive(copy, "settle-fast-tier-copy");
-        using var key = Microsoft.Win32.Registry.Users.OpenSubKey($@"settle-fast-tier-copy\{International}");
+        using var key = Microsoft.Win32.Registry.Users.OpenSubKey($@"settle-fast-tier-copy\{path}");
         return new(key?.GetValueNames().ToDictionary(n => n, n => $"{key.GetValue(n)}") ?? [], StringComparer.Ordinal);
     }
 

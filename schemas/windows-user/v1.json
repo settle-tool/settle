@@ -1581,7 +1581,7 @@
       "description": "Whether Game Mode is on: while you play a game, Windows favors it over what runs in the background."
     },
     "inputLanguageHotkeys": {
-      "markdownDescription": "The key combinations that switch between input languages, and between the keyboard layouts of one language. One combination can switch only one of them. The welcome screen and system accounts have their own, in `systemAccounts.inputLanguageHotkeys` in a `windows-machine` file.",
+      "markdownDescription": "The key combinations that switch between input languages, and between the keyboard layouts of one language. One combination can switch only one of them. The welcome screen and system accounts have their own, in `systemAccounts.inputLanguageHotkeys` in a `windows-machine` file, and new accounts start with the ones in `newUserAccounts.inputLanguageHotkeys` there.",
       "x-settle": {
         "sources": [
           "Process Monitor, build 26100 in Windows Sandbox: OK in Change Key Sequence makes rundll32.exe write Language Hotkey, Hotkey, and Layout Hotkey (REG_SZ) in HKCU\\Keyboard Layout\\Toggle. Not assigned is 3, Ctrl + Shift 2, Left Alt + Shift 1, and Grave Accent 4, for both hotkeys. Hotkey repeats Language Hotkey; ctfmon.exe, Explorer, and the Settings app read only Language Hotkey and Layout Hotkey, so settle writes only those",

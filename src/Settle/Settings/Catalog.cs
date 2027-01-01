@@ -19,6 +19,7 @@ internal static class Catalog
         .. SystemRegionalFormat.Settings,
         .. SystemInputLanguageHotkeys.All,
         .. NewUserRegionalFormat.Settings,
+        .. NewUserInputLanguageHotkeys.All,
         .. OptionalFeatures.Settings,
         .. WindowsFeatures.Settings,
         new CloudDeliveredProtection(),

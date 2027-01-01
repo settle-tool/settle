@@ -11,7 +11,7 @@ internal enum Hotkey
 }
 
 /// <summary>A Keyboard Layout\Toggle key that holds an account's hotkeys.</summary>
-/// <param name="Hive">The hive under HKU that must be loaded, or null for the account running settle.</param>
+/// <param name="Hive">The hive under HKU that must be loaded already, or null for the account running settle and for a hive that settle loads.</param>
 /// <param name="Account">Whose hotkeys these are, for messages.</param>
 internal sealed record ToggleKey(RegistryRoot Root, string Key, string? Hive, string Account);
 
@@ -48,6 +48,9 @@ internal abstract class InputLanguageHotkeyBatch : SettingBatch
     /// <summary>Where the hotkeys are. Several keys must hold the same values, because state keeps one original.</summary>
     protected abstract IReadOnlyList<ToggleKey> Keys { get; }
 
+    /// <summary>Loads the hive that holds the keys, if Windows does not keep it loaded, for one read or write.</summary>
+    protected virtual IDisposable? LoadHive(SettingContext context) => null;
+
     public static string Leaf(Hotkey hotkey) => hotkey == Hotkey.Language ? "switchInputLanguage" : "switchKeyboardLayout";
 
     static string ValueName(Hotkey hotkey) => hotkey == Hotkey.Language ? "Language Hotkey" : "Layout Hotkey";
@@ -56,6 +59,7 @@ internal abstract class InputLanguageHotkeyBatch : SettingBatch
 
     public Reading Read(SettingContext context, Hotkey hotkey)
     {
+        using var hive = LoadHive(context);
         var readings = Keys.Select(k => ReadState(context, k).Reading(hotkey)).ToList();
         if (readings.Distinct().Count() == 1)
             return readings[0];
@@ -100,6 +104,7 @@ internal abstract class InputLanguageHotkeyBatch : SettingBatch
 
     void KeepOther(SettingContext context, Hotkey hotkey, Value? stored)
     {
+        using var hive = LoadHive(context);
         var other = Other(hotkey);
         var states = Keys.Select(k => (Key: k, Before: ReadState(context, k))).ToList();
         foreach (var (_, before) in states)
@@ -120,6 +125,7 @@ internal abstract class InputLanguageHotkeyBatch : SettingBatch
     {
         if (stored is not null && !Codes.Any(c => c.Value == stored))
             throw new ArgumentException($"{Group}.{Leaf(hotkey)} takes {Type.Description}, not {stored}.", nameof(stored));
+        using var hive = LoadHive(context);
         foreach (var key in Keys)
         {
             var name = Name(key, ValueName(hotkey));

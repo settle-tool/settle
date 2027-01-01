@@ -32,6 +32,15 @@ What this PC tells Microsoft about how it is used.
 
 What accounts created on this PC from now on start with. Accounts that exist already keep their own settings.
 
+### newUserAccounts.inputLanguageHotkeys
+
+The key combinations that switch between input languages, and between the keyboard layouts of one language, in new accounts until they choose their own. Each existing account has its own in `inputLanguageHotkeys` in a `windows-user` file, and the welcome screen in `systemAccounts.inputLanguageHotkeys`. One combination can switch only one of them.
+
+| Key | Values | What it sets |
+|---|---|---|
+| `newUserAccounts.inputLanguageHotkeys.switchInputLanguage` | `false`, `"leftAltShift"`, `"ctrlShift"`, `"graveAccent"` | The key combination that switches between input languages in new accounts: none (`false`), Left Alt + Shift (`"leftAltShift"`), Ctrl + Shift (`"ctrlShift"`), or the grave accent key (`"graveAccent"`). |
+| `newUserAccounts.inputLanguageHotkeys.switchKeyboardLayout` | `false`, `"leftAltShift"`, `"ctrlShift"`, `"graveAccent"` | The key combination that switches between the keyboard layouts of the current input language in new accounts: none (`false`), Left Alt + Shift (`"leftAltShift"`), Ctrl + Shift (`"ctrlShift"`), or the grave accent key (`"graveAccent"`). |
+
 ### newUserAccounts.regionalFormat
 
 How new accounts write dates and times until they choose their own formats. Each existing account has its formats in `regionalFormat` in a `windows-user` file, and the welcome screen and Windows services in `systemAccounts.regionalFormat`.
@@ -266,7 +275,7 @@ Game Bar, the overlay for capturing and playing games.
 
 ### inputLanguageHotkeys
 
-The key combinations that switch between input languages, and between the keyboard layouts of one language. One combination can switch only one of them. The welcome screen and system accounts have their own, in `systemAccounts.inputLanguageHotkeys` in a `windows-machine` file.
+The key combinations that switch between input languages, and between the keyboard layouts of one language. One combination can switch only one of them. The welcome screen and system accounts have their own, in `systemAccounts.inputLanguageHotkeys` in a `windows-machine` file, and new accounts start with the ones in `newUserAccounts.inputLanguageHotkeys` there.
 
 | Key | Values | What it sets |
 |---|---|---|

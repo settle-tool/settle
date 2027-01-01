@@ -1,0 +1,40 @@
+{
+  "$schema": "../../fragment.schema.json",
+  "fileType": "windows-machine",
+  "properties": {
+    "newUserAccounts": {
+      "properties": {
+        "inputLanguageHotkeys": {
+          "markdownDescription": "The key combinations that switch between input languages, and between the keyboard layouts of one language, in new accounts until they choose their own. Each existing account has its own in `inputLanguageHotkeys` in a `windows-user` file, and the welcome screen in `systemAccounts.inputLanguageHotkeys`. One combination can switch only one of them.",
+          "x-settle": {
+            "sources": [
+              "Windows Sandbox, build 26100: with both of the account's hotkeys not assigned, Copy-UserInternationalSettingsToSystem -NewUser, the PowerShell command for Copy settings, writes Language Hotkey, Hotkey, and Layout Hotkey = 3 to Keyboard Layout\\Toggle in the Default profile's hive (see newUserAccounts.regionalFormat). That key holds no values on a clean install. They mean what they mean in an account's own Toggle key (see inputLanguageHotkeys in the windows-user schema)",
+              "Fast tier, same build: after settle writes Language Hotkey and Layout Hotkey there, an account created afterwards, whose profile Windows creates for a program started with its credentials, has both values. An account created before keeps its own",
+              "Not observed yet: an account's first interactive sign-in, which may rewrite some settings. It needs a VM"
+            ]
+          },
+          "properties": {
+            "switchInputLanguage": {
+              "enum": [false, "leftAltShift", "ctrlShift", "graveAccent"],
+              "markdownDescription": "The key combination that switches between input languages in new accounts: none (`false`), Left Alt + Shift (`\"leftAltShift\"`), Ctrl + Shift (`\"ctrlShift\"`), or the grave accent key (`\"graveAccent\"`).",
+              "x-settle": {
+                "manual": {
+                  "steps": ["Set this hotkey for your own account first", "Control Panel", "Clock and Region", "Change date, time, or number formats", "Administrative", "Copy settings...", "New user accounts"]
+                }
+              }
+            },
+            "switchKeyboardLayout": {
+              "enum": [false, "leftAltShift", "ctrlShift", "graveAccent"],
+              "markdownDescription": "The key combination that switches between the keyboard layouts of the current input language in new accounts: none (`false`), Left Alt + Shift (`\"leftAltShift\"`), Ctrl + Shift (`\"ctrlShift\"`), or the grave accent key (`\"graveAccent\"`).",
+              "x-settle": {
+                "manual": {
+                  "steps": ["Set this hotkey for your own account first", "Control Panel", "Clock and Region", "Change date, time, or number formats", "Administrative", "Copy settings...", "New user accounts"]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
