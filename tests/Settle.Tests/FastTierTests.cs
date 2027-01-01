@@ -7,6 +7,8 @@ using Settle.Features.WindowsUser;
 using Settle.Results;
 using Settle.Settings;
 using Settle.Windows;
+using Windows.Win32;
+using Windows.Win32.Foundation;
 
 namespace Settle.Tests;
 
@@ -834,6 +836,85 @@ public sealed class FastTierTests(ITestOutputHelper output) : IDisposable
         Assert.Equal(!pinned, start.Offer(StartPinsTests.Edge) == PinOffer.Unpin);
         Assert.Equal(ExitCodes.Success, Run("restore", "--allow-uia"));
         Assert.Equal(pinned, start.Offer(StartPinsTests.Edge) == PinOffer.Unpin);
+    }
+
+    /// <summary>
+    /// Explorer can select another app beside the one settle selected, as it did on CI, and its menu is then for both. Here the
+    /// test selects Edge beside Calculator, either before the menu opens or once it is open, when only a new window helps. settle
+    /// must still unpin Calculator, and only it.
+    /// </summary>
+    [DisposableTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    [Trait("Needs", "Screen")]
+    [SupportedOSPlatform("windows10.0.22000")]
+    public void Start_pin_when_Explorer_selects_another_app_too(bool menuIsOpen)
+    {
+        RefuseUnlessDisposable();
+        using var windows = new WindowLog(output);
+        var menus = new AppMenus(ContextMenu.VerbsOf, WindowsStartMenu.IsInstalled);
+        menus.StopKeeping();
+        var start = new WindowsStartMenu(menus);
+        UiAutomation.WaitUntil(start.IsAnswering, TimeSpan.FromSeconds(60), "Start is not answering");
+        using var calculator = StandInPackage.Calculator(Path.Combine(folder, "calculator"));
+        Assert.Equal(ExitCodes.Success, Run("apply", File(true)));
+        Assert.Equal(ExitCodes.Success, Run("forget", "--all"));
+        var edge = start.Offer(StartPinsTests.Edge);
+
+        using var stop = new CancellationTokenSource();
+        var before = new UiAutomation().WindowHandles("CabinetWClass");
+        var selecting = Task.Run(() => SelectToo(StartPinsTests.Calculator, StartPinsTests.Edge, menuIsOpen, before, stop.Token));
+        int exitCode;
+        try
+        {
+            exitCode = Run("apply", "--allow-uia", File(false));
+        }
+        finally
+        {
+            stop.Cancel();
+        }
+        Assert.True(selecting.Result, "The test did not select Edge too.");
+        Assert.Equal(ExitCodes.Success, exitCode);
+        Assert.NotEqual(PinOffer.Unpin, start.Offer(StartPinsTests.Calculator));
+        Assert.Equal(edge, start.Offer(StartPinsTests.Edge));
+        Assert.Equal(ExitCodes.Success, Run("restore"));
+        Assert.Equal(PinOffer.Unpin, start.Offer(StartPinsTests.Calculator));
+
+        string File(bool pinned) => WriteFile($"\"start\": {{ \"pins\": {{ \"calculator\": {(pinned ? "true" : "false")} }} }}");
+    }
+
+    /// <summary>
+    /// Selects another app beside the one settle selected in a new Explorer window: once, when the menu is open, or again each
+    /// time settle selects only its own, until the menu opens or a few seconds have passed.
+    /// </summary>
+    /// <param name="before">The Explorer windows that were already open.</param>
+    /// <returns>Whether it did.</returns>
+    [SupportedOSPlatform("windows10.0.22000")]
+    static bool SelectToo(string selected, string other, bool menuIsOpen, HashSet<nint> before, CancellationToken stop)
+    {
+        Stopwatch? since = null;
+        while (!stop.IsCancellationRequested && !(since?.Elapsed > TimeSpan.FromSeconds(5)))
+        {
+            try
+            {
+                var open = PInvoke.IsWindowVisible(PInvoke.FindWindowEx(HWND.Null, HWND.Null, "#32768", null));
+                if (open && since is not null)
+                    break;
+                if (open == menuIsOpen && ExplorerMenu.NewWindow(before) is { } window
+                    && ExplorerMenu.IsOnlySelection(window.View, $@"{ContextMenu.AppsFolder}\{selected}"))
+                {
+                    const uint AddToSelection = 0x1;
+                    ExplorerMenu.Select(window.View, $@"{ContextMenu.AppsFolder}\{other}", AddToSelection);
+                    since ??= Stopwatch.StartNew();
+                }
+            }
+            catch (Exception e) when (e is UiException || UiAutomation.IsUiError(e))
+            {
+                // A new window has no folder yet, and one that is closing stops answering.
+            }
+            Thread.Sleep(5);
+        }
+        return since is not null;
     }
 
     /// <summary>

@@ -77,6 +77,10 @@ internal sealed class UiAutomation
     /// <summary>Whether a control can be used, and is not greyed out.</summary>
     public static bool IsEnabled(IUIAutomationElement element) => element.get_CurrentIsEnabled();
 
+    /// <summary>Whether an item in a list is selected.</summary>
+    public static bool IsSelected(IUIAutomationElement item) =>
+        Pattern<IUIAutomationSelectionItemPattern>(item, UIA_PATTERN_ID.UIA_SelectionItemPatternId).get_CurrentIsSelected();
+
     /// <summary>Whether an input field holds a text, or a page an address. Not every page has one while it loads.</summary>
     public static bool HasValue(IUIAutomationElement element, string value) => Value(element) == value;
 
