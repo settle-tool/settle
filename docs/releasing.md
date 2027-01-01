@@ -1,6 +1,6 @@
 # Releasing settle
 
-The `release` workflow builds and tests the binaries and puts them in a draft release. You sign them on your own PC and approve the run, which checks them, attests them, publishes the release, and then publishes the schemas. The tag appears only when the release is published, so until then you can throw everything away and start over.
+The `release` workflow builds and tests the binaries and puts them in a draft release. You sign them on your own PC and approve the run, which checks them, zips them, attests them, publishes the release, and then publishes the schemas. The tag appears only when the release is published, so until then you can throw everything away and start over.
 
 ## Each release
 
@@ -35,22 +35,23 @@ Run the commands in PowerShell from the root of the repository, on master. They 
    gh release upload v0.1.0 "$dir\signed\settle-win-x64.exe" "$dir\signed\settle-win-arm64.exe" --clobber
    ```
 
-7. Approve the run: open it on GitHub, choose **Review deployments**, then **Approve and deploy**. It can wait for up to 30 days.
-8. Check what users get: the attestation, and that <https://settle-tool.github.io/schemas/windows-user/v1.json> has this release's keys. GitHub Pages can take a few minutes.
+7. Approve the run: open it on GitHub, choose **Review deployments**, then **Approve and deploy**. It can wait for up to 30 days. The run then replaces each binary in the draft with a zip that holds it as `settle.exe`, and publishes the release.
+8. Check what users get: the zips and their attestation, and that <https://settle-tool.github.io/schemas/windows-user/v1.json> has this release's keys. GitHub Pages can take a few minutes.
 
    ```powershell
-   gh attestation verify "$dir\signed\settle-win-x64.exe" --repo settle-tool/settle
+   gh release download v0.1.0 --dir "$dir\released"
+   'win-x64', 'win-arm64' | % { gh attestation verify "$dir\released\settle-$_.zip" --repo settle-tool/settle }
    ```
 
-9. Submit to winget, which needs the published files. For the first release, use the command below: the package is `settle-tool.settle`, both installers are portable, and the command is `settle`. Later releases use `wingetcreate update`.
+9. Submit to winget, which needs the published files. For the first release, use the command below. The package is `settle-tool.settle`, each zip holds a portable `settle.exe`, and its command alias is `settle`. Later releases use `wingetcreate update`.
 
    ```powershell
-   wingetcreate new https://github.com/settle-tool/settle/releases/download/v0.1.0/settle-win-x64.exe https://github.com/settle-tool/settle/releases/download/v0.1.0/settle-win-arm64.exe
+   wingetcreate new https://github.com/settle-tool/settle/releases/download/v0.1.0/settle-win-x64.zip https://github.com/settle-tool/settle/releases/download/v0.1.0/settle-win-arm64.zip
    ```
 
 **Not happy with it?** Before approving, reject the run and delete the draft with `gh release delete v0.1.0`, and `$dir` on your PC. There is no tag to remove, and the same version can be used again.
 
-**A job failed?** If `publish` failed, nothing was released: fix the draft and re-run the job, which asks for approval again. If only `schemas` failed, the release is out; re-run that job.
+**A job failed?** If `publish` failed, nothing was released: put the signed files in the draft again (step 6), because the job may already have removed them, and re-run the job, which asks for approval again. If only `schemas` failed, the release is out; re-run that job.
 
 ## After the first release
 

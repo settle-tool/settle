@@ -90,16 +90,37 @@ jobs:
       - name: Check that the draft holds the binaries this run built, signed
         shell: powershell
         run: |
-          $names = (Get-ChildItem signed | Sort-Object Name).Name -join ', '
+          # An earlier attempt may have got as far as adding the zips. They are made again below.
+          $zips = 'settle-win-x64.zip', 'settle-win-arm64.zip'
+          $names = (Get-ChildItem signed | Where-Object Name -NotIn $zips | Sort-Object Name).Name -join ', '
           if ($names -ne 'settle-win-arm64.exe, settle-win-x64.exe') { throw "The draft should hold the two binaries, but holds: $names" }
           foreach ($rid in 'win-x64', 'win-arm64') {
             tools/release/Test-SignedBinary.ps1 -Unsigned "built/settle-$rid/settle.exe" -Signed "signed/settle-$rid.exe"
           }
+      # Files in a release need different names, but inside a zip each binary can be settle.exe, so nobody has to rename it.
+      - name: Zip the signed binaries
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory zips | Out-Null
+          foreach ($rid in 'win-x64', 'win-arm64') {
+            New-Item -ItemType Directory "zipped/$rid" | Out-Null
+            Copy-Item "signed/settle-$rid.exe" "zipped/$rid/settle.exe"
+            Compress-Archive "zipped/$rid/settle.exe" "zips/settle-$rid.zip"
+          }
+      # Both the zips and the binaries in them, so either can be verified.
       - uses: actions/attest@v4
         with:
-          subject-path: signed/*.exe
-      # Creates the tag, on the commit that was built.
-      - run: gh release edit $env:TAG --draft=false --target $env:GITHUB_SHA
+          subject-path: |
+            zips/*.zip
+            signed/*.exe
+      # Bash, because it stops at the first command that fails. The last one creates the tag, on the commit that was built.
+      - name: Replace the binaries in the draft with the zips, and publish it
+        shell: bash
+        run: |
+          gh release upload "$TAG" zips/settle-win-x64.zip zips/settle-win-arm64.zip --clobber
+          gh release delete-asset "$TAG" settle-win-x64.exe --yes
+          gh release delete-asset "$TAG" settle-win-arm64.exe --yes
+          gh release edit "$TAG" --draft=false --target "$GITHUB_SHA"
 
   # After the release, so editors never offer a key that no released settle accepts. Only this job can read the deploy key.
   schemas:

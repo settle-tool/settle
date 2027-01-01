@@ -63,7 +63,7 @@ With winget:
 winget install --id settle-tool.settle --exact
 ```
 
-Or download settle for your processor (x64 or ARM64) from [GitHub Releases](https://github.com/settle-tool/settle/releases). It is a single program that needs no installer and no .NET. Rename it to `settle.exe` to use the commands here as written, and put it in a folder on your `PATH`.
+Or download settle for your processor (x64 or ARM64) from [GitHub Releases](https://github.com/settle-tool/settle/releases). The zip holds a single program, `settle.exe`, that needs no installer and no .NET. Extract it to a folder on your `PATH`.
 
 Releases are signed. Windows may still warn about a new one, because SmartScreen builds up trust in a program over time.
 
