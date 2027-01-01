@@ -24,9 +24,16 @@ public sealed class ReadAllTextTests : IDisposable
     {
         var path = CreateFile("{}");
         using var held = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-        using var release = new Timer(_ => held.Dispose(), null, dueTime: 300, Timeout.Infinite);
+        // A thread of its own, because other tests can keep the thread pool, which timers use, busy for longer than settle waits.
+        var release = new Thread(() =>
+        {
+            Thread.Sleep(300);
+            held.Dispose();
+        });
+        release.Start();
 
         Assert.Equal("{}", readAllText(path));
+        release.Join();
     }
 
     [Fact]
